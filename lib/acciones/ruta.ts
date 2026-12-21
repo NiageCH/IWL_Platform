@@ -275,7 +275,7 @@ export async function crearPlantilla(formData: FormData): Promise<Resultado> {
   }
 
   refrescarPlantillas();
-  return ok("Plantilla creada. Añádele etapas para que sirva de algo.");
+  return ok("Plantilla creada. Añádele tramos para que sirva de algo.");
 }
 
 const esquemaEtapaPlantilla = z.object({
@@ -303,7 +303,7 @@ export async function crearEtapaPlantilla(formData: FormData): Promise<Resultado
 
   if (falloBase) {
     if (falloBase.code === "23505") {
-      return error("Esa plantilla ya tiene una etapa con ese código.", {
+      return error("Esa plantilla ya tiene un tramo con ese código.", {
         code: "Código repetido en esta plantilla.",
       });
     }
@@ -311,7 +311,7 @@ export async function crearEtapaPlantilla(formData: FormData): Promise<Resultado
   }
 
   refrescarPlantillas();
-  return ok("Etapa añadida a la plantilla.");
+  return ok("Tramo añadido a la plantilla.");
 }
 
 const esquemaHitoPlantilla = z.object({
@@ -340,7 +340,7 @@ export async function crearHitoPlantilla(formData: FormData): Promise<Resultado>
 
   if (falloBase) {
     if (falloBase.code === "23505") {
-      return error("Esa etapa ya tiene un hito en esa posición.", {
+      return error("Ese tramo ya tiene un hito en esa posición.", {
         order_index: "Posición ocupada.",
       });
     }

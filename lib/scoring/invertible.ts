@@ -107,9 +107,16 @@ export function evaluarInvertible(
     });
   }
 
-  // Hitos de producto y tracción del Anexo
+  // Hitos de producto y tracción del Anexo, solo hasta el tramo en curso.
+  // Los marcados viven en el tramo 4: enseñárselos a quien empieza el 1 era
+  // ruido (REVISION, 24 nov). Los de un tramo anterior que sigan pendientes
+  // sí salen, porque se han quedado atrás.
+  const enCurso = entrada.tramoEnCurso ?? null;
   const hitosPendientes = entrada.hitos.filter(
-    (h) => h.condicionaInvertible && h.estado !== "cumplido",
+    (h) =>
+      h.condicionaInvertible &&
+      h.estado !== "cumplido" &&
+      (enCurso === null || h.tramo == null || h.tramo <= enCurso),
   );
   for (const hito of hitosPendientes) {
     siguientesPasos.push({

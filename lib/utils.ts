@@ -65,9 +65,16 @@ export function equity(valor: number | string | null | undefined): string {
 export function fecha(valor: string | Date | null | undefined): string {
   if (!valor) return "—";
   const d = typeof valor === "string" ? new Date(valor) : valor;
+  /* Una fecha sin hora («2026-11-15») se lee como medianoche UTC. Pintada
+     en la hora local, al oeste de Greenwich salía el día anterior: un hito
+     del 15 decía 14 en un navegador de América. Esas se pintan en UTC, que
+     es el día que se escribió. */
+  const soloDia = typeof valor === "string" && /^\d{4}-\d{2}-\d{2}$/.test(valor);
   return new Intl.DateTimeFormat("es-ES", {
     day: "2-digit",
     month: "short",
     year: "numeric",
+    ...(soloDia ? { timeZone: "UTC" } : {}),
   }).format(d);
 }
+

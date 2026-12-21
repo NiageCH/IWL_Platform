@@ -4,7 +4,7 @@
 
 Es donde Inception Woman Lab sigue tu proyecto desde que entra en el programa hasta que termina: graduada, si es invertible, o finalizada.
 Tú ves tu compañía. IWL ve tu compañía con lo mismo que tú, más sus notas de trabajo.
-Todo se mide contra la etapa en la que estás, no contra un ideal.
+Todo se mide contra el tramo en el que estás y tu etapa de inversión, no contra un ideal.
 
 ## Tu papel
 

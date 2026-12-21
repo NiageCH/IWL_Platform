@@ -236,7 +236,7 @@ export function FormularioCompania({
                   <option value="">Diseñarla más tarde</option>
                   {plantillas.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.nombre} · {p.etapas} etapas, {p.hitos} hitos
+                      {p.nombre} · {p.etapas} tramos, {p.hitos} hitos
                     </option>
                   ))}
                 </Seleccion>
@@ -258,7 +258,7 @@ export function FormularioCompania({
               Al darla de alta se crean su checklist de due diligence, las nueve
               secciones del business plan y los KPI que le corresponden por
               perfil. La plantilla de hoja de ruta, si se elige, se copia: a
-              partir de ahí las etapas son de este proyecto y editarlas no toca
+              partir de ahí los tramos son de este proyecto y editarlas no toca
               la plantilla.
             </p>
           </>

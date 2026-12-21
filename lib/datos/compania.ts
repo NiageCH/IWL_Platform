@@ -56,6 +56,7 @@ export async function leerCompania(slug: string) {
     leerHitos(supabase, compania.id),
     permisosDeCompania(compania.id),
   ]);
+  const tramoEnCurso = tramoEnCursoDe(hitos.tramos);
 
   const scoreTecnico = calcularScoreTecnico(dimensiones);
 
@@ -73,8 +74,9 @@ export async function leerCompania(slug: string) {
     scoreTecnico,
     scorePreparacion,
     hallazgosAbiertos: hallazgos,
-    hitos,
+    hitos: hitos.hitos,
     runwayMeses: kpis.derivados.runway_meses,
+    tramoEnCurso,
   };
 
   return {
@@ -88,7 +90,7 @@ export async function leerCompania(slug: string) {
     // Las señales de antes: lo que falta, con los hitos marcados como de invertible y lo demás recomendado
     invertible: evaluarInvertible(entrada, umbrales),
     // Invertible de verdad, con la regla del 23 nov: graduada, o cuántos hitos marcados lleva (REVISION, 24 nov)
-    estadoInvertible: estadoInvertible({ graduada: compania.cierre === "graduada", hitos }),
+    estadoInvertible: estadoInvertible({ graduada: compania.cierre === "graduada", hitos: hitos.hitos }),
   };
 }
 
@@ -248,22 +250,48 @@ async function leerKpisRecientes(supabase: Cliente, companyId: string) {
  * podía salir «invertible» teniendo pendientes los hitos de producto y
  * tracción que la definición exige.
  */
+/**
+ * Los hitos, cada uno con su tramo, y los tramos de la hoja de ruta para
+ * saber cuál está en curso. Es la misma regla que `resumenDeTramos`: el
+ * primero, por orden, que no esté cerrado.
+ */
 async function leerHitos(
   supabase: Cliente,
   companyId: string,
-): Promise<HitoAnexo[]> {
-  const { data } = await supabase
-    .from("milestones")
-    .select("id, title, status, gates_investable")
-    .eq("company_id", companyId)
-    .order("due_date", { nullsFirst: false });
+): Promise<{ hitos: HitoAnexo[]; tramos: TramoLeido[] }> {
+  const [{ data }, { data: etapas }] = await Promise.all([
+    supabase
+      .from("milestones")
+      .select("id, title, status, gates_investable, roadmap_stages ( tramo )")
+      .eq("company_id", companyId)
+      .order("due_date", { nullsFirst: false }),
+    supabase
+      .from("roadmap_stages")
+      .select("tramo, status, closed_at")
+      .eq("company_id", companyId)
+      .not("tramo", "is", null)
+      .order("order_index"),
+  ]);
 
-  return (data ?? []).map((h) => ({
-    id: h.id,
-    titulo: h.title,
-    estado: h.status,
-    condicionaInvertible: h.gates_investable,
-  }));
+  return {
+    hitos: (data ?? []).map((h) => ({
+      id: h.id,
+      titulo: h.title,
+      estado: h.status,
+      condicionaInvertible: h.gates_investable,
+      tramo: h.roadmap_stages?.tramo ?? null,
+    })),
+    tramos: (etapas ?? []).map((e) => ({
+      tramo: e.tramo!,
+      cerrado: Boolean(e.closed_at) || e.status === "completada",
+    })),
+  };
+}
+
+type TramoLeido = { tramo: number; cerrado: boolean };
+
+function tramoEnCursoDe(tramos: TramoLeido[]): number | null {
+  return tramos.find((t) => !t.cerrado)?.tramo ?? null;
 }
 
 async function leerPesoTecnico(supabase: Cliente): Promise<number> {

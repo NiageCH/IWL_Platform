@@ -111,8 +111,8 @@ export async function VistaQueFalta({
 
       {nadaQueHacer ? (
         <SinDatos>
-          No queda nada por hacer: la compañía cumple la definición de
-          proyecto invertible y no tiene tareas abiertas.
+          Nada pendiente en este tramo: ni pasos ni tareas abiertas. Lo
+          que viene después está en la Hoja de ruta.
         </SinDatos>
       ) : (
         <ul className="divide-y divide-filete">

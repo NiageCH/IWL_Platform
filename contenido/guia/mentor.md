@@ -4,7 +4,7 @@
 
 Es donde Inception Woman Lab sigue cada proyecto de la cohorte, desde que el comité lo preselecciona hasta que termina: graduado o finalizado.
 Tú ves las compañías que acompañas; la fundadora ve la suya, con los mismos datos que tú.
-Todo se mide contra la etapa de cada compañía, no contra un ideal.
+Todo se mide contra el tramo y la etapa de inversión de cada compañía, no contra un ideal.
 
 ## Tu papel
 

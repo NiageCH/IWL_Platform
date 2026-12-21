@@ -301,7 +301,7 @@ export async function VistaPrograma({
           >
             hoja de ruta
           </Link>
-          , agrupados por la etapa a la que pertenecen. Aquí se ve solo el
+          , agrupados por el tramo al que pertenecen. Aquí se ve solo el
           recuento, porque un hito suelto sin su tramo no dice gran cosa.
           {queCondicionan.length > 0 ? (
             <>

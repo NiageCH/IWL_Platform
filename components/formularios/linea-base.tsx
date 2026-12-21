@@ -46,7 +46,7 @@ export function CongelarLineaBase({
           <input type="hidden" name="slug" value={slug} />
 
           <p className="text-xs text-secundario">
-            Se guarda una copia del estado de hoy: scores, KPI, hitos, etapas y
+            Se guarda una copia del estado de hoy: scores, KPI, hitos, tramos y
             horas puestas. No se puede editar después. Si algo está sin cargar,
             cárgalo antes: lo que se congele es lo que se usará para medir el
             avance durante todo el programa.

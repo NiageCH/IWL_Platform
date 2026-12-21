@@ -4,7 +4,7 @@
 
 Es donde Inception Woman Lab sigue cada proyecto de la cohorte, desde que firma el Acuerdo hasta que termina el programa: graduado o finalizado.
 Tienes acceso de lectura a una compañía: ves lo mismo que su equipo, sin poder cambiar nada.
-Todo se mide contra la etapa en la que está la compañía, no contra un ideal.
+Todo se mide contra el tramo en el que está la compañía y su etapa de inversión, no contra un ideal.
 
 ## Tu papel
 

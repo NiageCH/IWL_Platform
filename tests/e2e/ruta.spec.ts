@@ -193,6 +193,15 @@ test("una compañía sin hoja de ruta lleva a prepararla, y se genera desde su t
   await expect(corto.locator("ol[aria-label='Los tramos'] > li")).toHaveCount(4);
   await expect(corto.getByText("Borrador hasta la firma")).toBeVisible();
   await expect(page.getByText(/Todavía no tiene hoja de ruta/)).toHaveCount(0);
+
+  /*
+   * En el tramo 1, «Qué falta» no enseña los hitos marcados del tramo 4
+   * (REVISION, 24 nov). Que existen lo dice «0 de 4 hitos»: sin eso, la
+   * ausencia pasaría también con la hoja sin marcas.
+   */
+  await expect(page.getByText("Invertible", { exact: true }).locator("xpath=..")).toContainText("0 de 4 hitos");
+  const queFalta = page.locator("section", { has: page.getByRole("heading", { name: "Qué falta" }) });
+  await expect(queFalta.getByText(/Cumplir el hito del Anexo/)).toHaveCount(0);
 });
 
 test("un hito cumplido se reabre desde su menú, con motivo, y vuelve a pendiente", async ({ page }) => {

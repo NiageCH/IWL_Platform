@@ -267,3 +267,37 @@ describe("los pasos: de invertible o recomendados", () => {
     expect(pasos.map((p) => p.texto)).toContain("Llevar el runway de 3,9 a 6 meses");
   });
 });
+
+/**
+ * Los hitos solo hasta el tramo en curso (REVISION, 24 nov): a quien empieza
+ * el tramo 1 no se le enseñan los cuatro del tramo 4.
+ */
+describe("los pasos de hitos, por tramo", () => {
+  function conHitos(tramoEnCurso: number | null) {
+    const entrada = entradaLimpia();
+    entrada.tramoEnCurso = tramoEnCurso;
+    entrada.hitos = [
+      { id: "t4", titulo: "Clientes que repiten", estado: "pendiente", condicionaInvertible: true, tramo: 4 },
+      { id: "t2", titulo: "Piloto pagado", estado: "pendiente", condicionaInvertible: true, tramo: 2 },
+      { id: "sin", titulo: "Uno de antes de los tramos", estado: "pendiente", condicionaInvertible: true, tramo: null },
+    ];
+    return evaluarInvertible(entrada).siguientesPasos.map((p) => p.texto);
+  }
+
+  it("en el tramo 1 no salen los del tramo 4 ni los de tramos que no han llegado", () => {
+    const pasos = conHitos(1);
+    expect(pasos).not.toContain("Cumplir el hito del Anexo: Clientes que repiten");
+    expect(pasos).not.toContain("Cumplir el hito del Anexo: Piloto pagado");
+    expect(pasos).toContain("Cumplir el hito del Anexo: Uno de antes de los tramos");
+  });
+
+  it("en el tramo 4 salen, y también lo que se quedó atrás de un tramo anterior", () => {
+    const pasos = conHitos(4);
+    expect(pasos).toContain("Cumplir el hito del Anexo: Clientes que repiten");
+    expect(pasos).toContain("Cumplir el hito del Anexo: Piloto pagado");
+  });
+
+  it("sin hoja de ruta, o con todo cerrado, no se filtra nada", () => {
+    expect(conHitos(null).filter((p) => p.startsWith("Cumplir el hito"))).toHaveLength(3);
+  });
+});

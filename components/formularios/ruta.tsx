@@ -100,7 +100,7 @@ export function DisenarHojaDeRuta({
 
               {detalle ? (
                 <p className="text-xs text-secundario">
-                  {detalle.descripcion} Crea {detalle.etapas} etapas y{" "}
+                  {detalle.descripcion} Crea {detalle.etapas} tramos y{" "}
                   {detalle.hitos} hitos
                   {detalle.meses ? `, sobre ${detalle.meses} meses` : ""}. Se
                   copian: a partir de ahí son de este proyecto y editarlos no

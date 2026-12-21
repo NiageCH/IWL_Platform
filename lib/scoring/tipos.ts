@@ -113,6 +113,8 @@ export interface HitoAnexo {
   estado: "pendiente" | "en_curso" | "entregado" | "cumplido" | "retrasado";
   /** Los hitos de producto y tracción son los que condicionan el estado invertible */
   condicionaInvertible: boolean;
+  /** El tramo de la hoja de ruta al que pertenece; nulo si no es de ningún tramo */
+  tramo?: number | null;
 }
 
 export interface EntradaInvertible {
@@ -122,6 +124,11 @@ export interface EntradaInvertible {
   hitos: HitoAnexo[];
   /** Meses de caja al ritmo actual. Nulo si no hay datos para calcularlo */
   runwayMeses: number | null;
+  /**
+   * El primer tramo sin cerrar de su hoja de ruta. Nulo sin hoja de ruta o
+   * con los cuatro cerrados: entonces no se filtra ningún hito.
+   */
+  tramoEnCurso?: number | null;
 }
 
 /** Una sección de la ficha de una compañía, donde se actúa sobre un paso */
@@ -159,8 +166,8 @@ export interface EstadoInvertible {
 export interface ResultadoInvertible {
   invertible: boolean;
   /**
-   * Lo que falta, redactado como siguiente paso. Si está vacío, la compañía
-   * cumple la definición de proyecto invertible de la sección 3.
+   * Lo que falta, redactado como siguiente paso, hasta el tramo en curso.
+   * Vacío no quiere decir invertible: eso lo dice `estadoInvertible`.
    */
   /**
    * Qué falta para ser invertible, y **dónde se hace**.

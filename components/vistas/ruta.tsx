@@ -170,7 +170,7 @@ export async function VistaRuta({
       {ruta.sueltos.length > 0 ? (
         <Bloque>
           <TituloBloque
-            accion={<Metadato>{ruta.sueltos.length} sin etapa</Metadato>}
+            accion={<Metadato>{ruta.sueltos.length} sin tramo</Metadato>}
           >
             Hitos fuera del plan
           </TituloBloque>
@@ -705,7 +705,7 @@ function Diario({
 
       {avances.length === 0 ? (
         <p className="text-xs text-secundario">
-          Sin avances registrados en esta etapa todavía.
+          Sin avances registrados en este tramo todavía.
         </p>
       ) : (
         <>

@@ -68,7 +68,7 @@ export async function VistaResumen({
           <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
             <Metadato>{compania.sector ?? "Sin sector"}</Metadato>
             <Metadato>
-              {compania.stage ? (ETAPAS[compania.stage] ?? compania.stage) : "Sin etapa todavía"}
+              {compania.stage ? (ETAPAS[compania.stage] ?? compania.stage) : "Sin etapa de inversión todavía"}
             </Metadato>
             <Metadato>
               {compania.tech_profile
