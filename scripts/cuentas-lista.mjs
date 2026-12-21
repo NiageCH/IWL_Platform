@@ -78,6 +78,9 @@ export const REVISION = [
   },
 ];
 
+/** Primera línea de `.accesos-revision.md` mientras estén borradas en la nube */
+export const AVISO_BORRADAS = "Cuentas borradas en la nube el";
+
 export const correoRevision = (alias) => `${PREFIJO_REVISION}${alias}@niage.es`;
 
 /**

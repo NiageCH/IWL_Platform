@@ -7,6 +7,8 @@
  *   npm run cuentas:nube -- --listar               todas, sin tocar nada
  *   npm run cuentas:nube -- --limpiar              qué borraría, sin borrar
  *   npm run cuentas:nube -- --limpiar --confirmar  borra lo que no está en la lista
+ *   npm run cuentas:nube -- --borrar-revision      qué cuentas de revisión borraría, sin borrar
+ *   npm run cuentas:nube -- --borrar-revision --confirmar  las borra
  *
  * Lee las credenciales de `.env.produccion`. Quién se queda está en
  * `cuentas-lista.mjs`: el equipo y las cuentas de revisión, nada más.
@@ -22,7 +24,8 @@
  * Limpiar se explica en su sección, más abajo.
  */
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { EQUIPO, PRINCIPAL, correosQueSeQuedan } from "./cuentas-lista.mjs";
+import { AVISO_BORRADAS, EQUIPO, PRINCIPAL, REVISION, correoRevision, correosQueSeQuedan } from "./cuentas-lista.mjs";
+import { CONGELADAS, IMPIDEN as HUELLAS_IMPIDEN, NO_SE_QUITAN, SE_BORRAN, SIN_AUTOR as HUELLAS_SIN_AUTOR } from "./cuentas-huellas.mjs";
 
 const SALIDA = ".accesos-nube.md";
 /*
@@ -103,6 +106,7 @@ const argumentos = new Set(process.argv.slice(2));
 const soloListar = argumentos.has("--listar");
 const limpiar = argumentos.has("--limpiar");
 const confirmar = argumentos.has("--confirmar");
+const borrarRevision = argumentos.has("--borrar-revision");
 const reponer = (() => {
   const i = process.argv.indexOf("--reponer");
   return i === -1 ? null : (process.argv[i + 1] ?? "").trim().toLowerCase();
@@ -117,8 +121,12 @@ if (reponer !== null && !EQUIPO.some((p) => p.email === reponer)) {
   process.exit(1);
 }
 
-if (confirmar && !limpiar) {
-  console.error("--confirmar solo vale con --limpiar.");
+if (confirmar && !limpiar && !borrarRevision) {
+  console.error("--confirmar solo vale con --limpiar o con --borrar-revision.");
+  process.exit(1);
+}
+if (limpiar && borrarRevision) {
+  console.error("--limpiar y --borrar-revision hacen cosas opuestas: una cada vez.");
   process.exit(1);
 }
 
@@ -363,8 +371,8 @@ const IMPIDEN = [
  */
 const COMPANIAS_DE_PRUEBA = ["qqq", "pirulo", "ttttttt", "w"];
 
-async function limpiarCuentas() {
-  // --- El seguro: la cuenta principal funciona ------------------------------
+/** El seguro de los dos borrados: la cuenta principal funciona. Devuelve su usuario */
+function exigirPrincipal() {
   const principal = porCorreo.get(PRINCIPAL);
   const papel = principal ? perfil.get(principal.id)?.role : null;
   const motivos = [];
@@ -381,6 +389,11 @@ async function limpiarCuentas() {
     console.error("Sin una cuenta de dirección que funcione, borrar las otras puede dejar la plataforma sin nadie que la administre.");
     process.exit(1);
   }
+  return principal;
+}
+
+async function limpiarCuentas() {
+  const principal = exigirPrincipal();
 
   const aBorrar = usuarios.users.filter((u) => !seQueda(u));
 
@@ -593,6 +606,179 @@ function escribirConstancia(fichas) {
 }
 
 // -----------------------------------------------------------------------------
+// Borrar las de revisión
+//
+// Lo contrario de `--limpiar`: borra **solo** las ocho de `REVISION`, por
+// correo exacto, y no toca ninguna otra (REVISION, 22 dic). Por correo
+// exacto y no por prefijo: un `rodrigo+rev-loquesea` que no esté en la
+// lista no es de este script.
+//
+// Antes de borrar dice qué deja cada una, con todas las claves ajenas de
+// `cuentas-huellas.mjs`, que una prueba compara con la base:
+//
+// · lo que se borra con ella (avisos, comentarios, objeciones, vínculos);
+// · lo que se queda sin autor;
+// · lo que lo impide: una firma de acta de comité, o una fila congelada
+//   (línea base, Anexo versionado, acta, decisión…) a la que el guardián
+//   no deja quitarle el autor. Esa cuenta no se borra; las demás sí.
+//
+// Vuelven con `npm run cuentas:revision -- --nube`.
+// -----------------------------------------------------------------------------
+
+async function borrarCuentasRevision() {
+  const principal = exigirPrincipal();
+  const correos = REVISION.map((c) => correoRevision(c.alias).toLowerCase());
+  if (correos.includes(PRINCIPAL.toLowerCase())) {
+    console.error(`${PRINCIPAL} está entre las de revisión. No sigo.`);
+    process.exit(1);
+  }
+
+  const aBorrar = usuarios.users.filter((u) => correos.includes((u.email ?? "").toLowerCase()));
+  const faltan = correos.filter((c) => !aBorrar.some((u) => u.email.toLowerCase() === c));
+  if (aBorrar.some((u) => u.id === principal.id)) {
+    console.error(`${PRINCIPAL} ha salido entre las que se borran. No sigo.`);
+    process.exit(1);
+  }
+
+  console.log(`Cuentas de revisión en la lista: ${correos.length}. En esta instancia: ${aBorrar.length}.`);
+  if (faltan.length) console.log(`No están (nada que borrar): ${faltan.join(", ")}`);
+  if (!aBorrar.length) return;
+
+  const fichas = [];
+  for (const u of aBorrar) fichas.push(await huellas(u));
+
+  const sello = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+  const ruta = `docs/constancia/cuentas-revision-${sello}${confirmar ? "-borrado" : "-simulacion"}`;
+  mkdirSync("docs/constancia", { recursive: true });
+  const md = [
+    `# Cuentas de revisión ${confirmar ? "borradas" : "que se borrarían"} · ${sello}`, "",
+    `Instancia: ${URL_}`,
+    `Por: \`npm run cuentas:nube -- --borrar-revision${confirmar ? " --confirmar" : ""}\``,
+    "Vuelven con `npm run cuentas:revision -- --nube`. Horas en UTC.", "",
+  ];
+  for (const f of fichas) {
+    md.push(`## ${f.correo}`, "", `· Papel: ${f.papel} · Nombre: ${f.nombre}`,
+      `· Alta: ${dia(f.alta)} · Último acceso: ${dia(f.ultimoAcceso)}`,
+      `· Se borra con ella: ${resumen(f.seBorran)}`,
+      `· Se queda sin autor: ${resumen(f.sinAutor)}`,
+      `· Se le quita antes: ${resumen(f.seQuitan)}`,
+      `· **Impide borrarla**: ${f.impiden.length ? f.impiden.join("; ") : "nada"}`, "");
+  }
+  writeFileSync(`${ruta}.md`, md.join("\n"));
+  writeFileSync(`${ruta}.json`, JSON.stringify({ instancia: URL_, confirmar, fichas }, null, 2));
+
+  console.log("");
+  for (const f of fichas) {
+    console.log(`· ${f.correo} (${f.papel}), último acceso ${dia(f.ultimoAcceso)}`);
+    console.log(`    se borra con ella: ${resumen(f.seBorran)}`);
+    console.log(`    se queda sin autor: ${resumen(f.sinAutor)}`);
+    if (Object.keys(f.seQuitan).length) console.log(`    se le quita antes: ${resumen(f.seQuitan)}`);
+    console.log(`    impide borrarla: ${f.impiden.length ? f.impiden.join("; ") : "nada"}`);
+  }
+  console.log(`\nConstancia en ${ruta}.md`);
+
+  if (!confirmar) {
+    console.log("\nSimulación: no he borrado nada. Para borrar, lo mismo con --confirmar.");
+    return;
+  }
+
+  console.log("");
+  let fallos = 0;
+  for (const f of fichas) {
+    if (f.impiden.length) {
+      fallos++;
+      console.error(`· ${f.correo}: no la borro. ${f.impiden.join("; ")}.`);
+      continue;
+    }
+    for (const clave of Object.keys(f.seQuitan)) {
+      const [tabla, columna] = clave.split(".");
+      const r = await fetch(`${URL_}/rest/v1/${tabla}?${columna}=eq.${f.id}`, {
+        method: "PATCH", headers: cab, body: JSON.stringify({ [columna]: null }),
+      });
+      if (!r.ok) console.error(`· ${f.correo}: no he podido quitarla de ${clave} (${r.status})`);
+    }
+    const r = await fetch(`${URL_}/auth/v1/admin/users/${f.id}`, { method: "DELETE", headers: cab });
+    if (!r.ok) {
+      fallos++;
+      console.error(`· ${f.correo}: NO borrada. ${r.status} ${(await r.text()).slice(0, 200)}`);
+      continue;
+    }
+    await fetch(`${URL_}/rest/v1/activity_log`, {
+      method: "POST",
+      headers: cab,
+      body: JSON.stringify({
+        entity: "profiles", entity_id: f.id, action: "borrar_cuenta",
+        detail: { correo: f.correo, rol: f.papel, por: "cuentas:nube --borrar-revision", constancia: `${ruta}.md` },
+      }),
+    });
+    console.log(`· ${f.correo}: borrada`);
+  }
+  console.log(fallos ? `\n${fallos} sin borrar. Lo demás, hecho.` : `\nHecho: ${fichas.length} cuentas de revisión borradas.`);
+
+  /*
+   * `.accesos-revision.md` lleva las contraseñas de las de revisión: dice
+   * arriba que en la nube ya no están. Solo contra la nube, y solo si se
+   * borró alguna; el resto del fichero, que es de las locales, se queda.
+   */
+  if (fallos < fichas.length && !/127\.0\.0\.1|localhost/.test(URL_)) {
+    const fichero = ".accesos-revision.md";
+    const hoy = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" }).format(new Date());
+    const linea = `${AVISO_BORRADAS} ${hoy}; vuelven con \`npm run cuentas:revision -- --nube\`.`;
+    let texto = "";
+    try { texto = readFileSync(fichero, "utf8"); } catch {}
+    if (!texto.startsWith(AVISO_BORRADAS)) {
+      writeFileSync(fichero, `${linea}\n\n${texto}`);
+      console.log(`Anotado arriba de ${fichero}.`);
+    }
+  }
+}
+
+/** «tabla.columna ×n, …», o «nada» */
+function resumen(cuentas) {
+  const e = Object.entries(cuentas);
+  return e.length ? e.map(([k, n]) => `${k} ×${n}`).join(", ") : "nada";
+}
+
+/** Lo que apunta a una cuenta, por cómo se comporta al borrarla */
+async function huellas(u) {
+  const id = u.id;
+  const contarTodas = async (lista) => {
+    const r = {};
+    await Promise.all(lista.map(async ([t, c]) => {
+      const n = await contar(t, `${c}=eq.${id}`);
+      if (n === null) throw new Error(`No he podido contar ${t}.${c}`);
+      if (n) r[`${t}.${c}`] = n;
+    }));
+    return r;
+  };
+  const [seBorran, sinAutor, noAction] = await Promise.all([
+    contarTodas(SE_BORRAN), contarTodas(HUELLAS_SIN_AUTOR), contarTodas(HUELLAS_IMPIDEN),
+  ]);
+
+  const impiden = [];
+  const seQuitan = {};
+  for (const [clave, n] of Object.entries(noAction)) {
+    if (NO_SE_QUITAN.includes(clave.split(".")[0])) impiden.push(`firmó ${n} actas de comité (${clave})`);
+    else seQuitan[clave] = n;
+  }
+  for (const [clave, n] of Object.entries(sinAutor)) {
+    if (CONGELADAS.includes(clave.split(".")[0])) {
+      impiden.push(`${clave} ×${n}: es congelada y el guardián no deja quitarle el autor`);
+    }
+  }
+
+  return {
+    id,
+    correo: u.email,
+    papel: perfil.get(id)?.role ?? "(sin perfil)",
+    nombre: perfil.get(id)?.full_name ?? "",
+    alta: u.created_at,
+    ultimoAcceso: u.last_sign_in_at ?? null,
+    seBorran, sinAutor, seQuitan, impiden,
+  };
+}
+
+// -----------------------------------------------------------------------------
 // Al final y no arriba: las listas de la limpieza son `const` y tienen que
 // existir antes de llamarla.
 // -----------------------------------------------------------------------------
@@ -601,6 +787,8 @@ if (soloListar) {
   console.log("Nada tocado: --listar.");
 } else if (limpiar) {
   await limpiarCuentas();
+} else if (borrarRevision) {
+  await borrarCuentasRevision();
 } else {
   await crearCuentas();
 }

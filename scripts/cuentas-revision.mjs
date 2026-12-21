@@ -39,6 +39,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 
 // La lista vive aparte porque la limpieza de la nube la necesita también
 import {
+  AVISO_BORRADAS,
   PREFIJO_REVISION as PREFIJO,
   REVISION as CUENTAS,
 } from "./cuentas-lista.mjs";
@@ -265,7 +266,12 @@ async function fijarPerfil(id, rol, nombre) {
 }
 
 async function asignar(companyId, profileId, papel) {
-  const respuesta = await fetch(`${url}/rest/v1/company_members`, {
+  /*
+   * Con `on_conflict` la clave única es la de verdad. Sin él, PostgREST
+   * fusiona por la primaria, que no choca nunca, y la segunda pasada
+   * fallaba con «duplicate key» después de haber cambiado ya contraseñas.
+   */
+  const respuesta = await fetch(`${url}/rest/v1/company_members?on_conflict=company_id,profile_id,member_role`, {
     method: "POST",
     headers: {
       ...cabeceras(),
@@ -334,7 +340,17 @@ contraseña por correo funciona en todas.
 Para quitarlas: \`npm run cuentas:revision -- --borrar\`.
 `;
 
-  writeFileSync(".accesos-revision.md", cuerpo);
+  /*
+   * La línea que deja `cuentas:nube -- --borrar-revision` al borrarlas en
+   * la nube. Regenerar las locales —cada `db:reset`— no la quita, porque
+   * en la nube siguen borradas; recrearlas allí con `--nube`, sí.
+   */
+  let aviso = "";
+  try {
+    const primera = readFileSync(".accesos-revision.md", "utf8").split("\n")[0];
+    if (primera.startsWith(AVISO_BORRADAS) && !process.argv.includes("--nube")) aviso = `${primera}\n\n`;
+  } catch {}
+  writeFileSync(".accesos-revision.md", aviso + cuerpo);
 }
 
 /** Tres palabras y un número: se dicta por teléfono sin deletrear */
