@@ -8,7 +8,8 @@ import {
 } from "lucide-react";
 import { personaActual } from "@/lib/supabase/servidor";
 import { capacidades } from "@/lib/permisos";
-import { leerEmbudo, leerCohortes } from "@/lib/datos/candidaturas";
+import { convocatoriaPublica, leerCohortes, leerConvocatorias, leerEmbudo } from "@/lib/datos/candidaturas";
+import { Estado } from "@/components/ui/estado";
 import { ChipCompania } from "@/components/chip-compania";
 import { EmbudoVisual, FilaCandidatura } from "@/components/embudo-visual";
 import { DistintivoDemo } from "@/components/ui/distintivo-demo";
@@ -24,7 +25,7 @@ import { Convocatoria } from "@/components/formularios/convocatoria";
 import { EnlacePublico } from "@/components/formularios/enlace-publico";
 import { direccionBase } from "@/lib/direccion";
 import { PASOS_ABIERTOS, nombrePaso, tonoPaso } from "@/lib/embudo";
-import { equity, numero, porcentaje } from "@/lib/utils";
+import { equity, fecha, numero, porcentaje } from "@/lib/utils";
 
 export const metadata = { title: "Embudo · Plataforma IWL" };
 
@@ -52,8 +53,19 @@ export default async function Embudo() {
     conversion,
   } = await leerEmbudo();
 
-  const cohortes = await leerCohortes();
-  const abierta = cohortes.find((c) => c.convocatoria_abierta);
+  /*
+   * Si está abierta lo decide la misma función que usa /presentarse, no la
+   * casilla. Eran dos reglas: el Embudo miraba la casilla y la página
+   * pública también la fecha, y Luciana vio «abierta» aquí con la página
+   * cerrada (REVISION, 21 dic).
+   */
+  const [cohortes, convocatorias, abierta] = await Promise.all([
+    leerCohortes(),
+    leerConvocatorias(),
+    convocatoriaPublica(),
+  ]);
+  // Marcadas como abiertas, pero con la fecha de cierre ya pasada
+  const caducadas = convocatorias.filter((c) => c.marcada && !c.admite);
   const base = direccionBase();
 
   return (
@@ -68,10 +80,8 @@ export default async function Embudo() {
             {abierta ? (
               <>
                 {" "}
-                La convocatoria de <strong>{abierta.name}</strong> está abierta
-                {abierta.convocatoria_cierra
-                  ? ` hasta el ${abierta.convocatoria_cierra}`
-                  : ""}
+                La convocatoria de <strong>{abierta.nombre}</strong> está abierta
+                {abierta.cierra ? ` hasta el ${fecha(abierta.cierra)}` : ""}
                 .
               </>
             ) : (
@@ -80,6 +90,16 @@ export default async function Embudo() {
           </p>
         </div>
       </header>
+
+      {caducadas.map((c) => (
+        <div key={c.id} className="tarjeta mb-6 flex flex-wrap items-center gap-3 p-4">
+          <Estado valor="atencion" rotulo="No admite" />
+          <p className="text-sm text-titular">
+            {c.nombre}: marcada como abierta, pero cerró el {fecha(c.cierra)}. Cambia la fecha de cierre en
+            «Abrir o cerrar la convocatoria».
+          </p>
+        </div>
+      ))}
 
       {/*
         La dirección donde se presenta la gente, a la vista.
@@ -302,11 +322,15 @@ export default async function Embudo() {
         {persona.role === "admin_iwl" ? (
           <Bloque>
             <Convocatoria
-              cohortes={cohortes.map((c) => ({
+              base={base}
+              publica={abierta ? { nombre: abierta.nombre, cierra: abierta.cierra } : null}
+              cohortes={convocatorias.map((c) => ({
                 id: c.id,
-                name: c.name,
-                abierta: c.convocatoria_abierta ?? false,
-                cierra: c.convocatoria_cierra,
+                name: c.nombre,
+                marcada: c.marcada,
+                admite: c.admite,
+                cierra: c.cierra,
+                texto: c.texto,
               }))}
             />
           </Bloque>

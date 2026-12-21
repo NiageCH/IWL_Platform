@@ -32,7 +32,7 @@ export function EnlacePublico({ base }: { base: string }) {
         }}
         className="boton-marca shrink-0 px-4 py-2 text-xs"
       >
-        {copiado ? "Copiada" : "Copiar"}
+        {copiado ? "Enlace copiado" : "Copiar enlace"}
       </button>
       <a
         href={enlace}

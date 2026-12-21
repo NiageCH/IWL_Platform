@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cifraEquity, equity, euros, numero, porcentaje } from "./utils";
+import { cifraEquity, equity, euros, numero, porcentaje, fecha, hoyMadrid } from "./utils";
 
 describe("euros", () => {
   /**
@@ -54,5 +54,30 @@ describe("equity", () => {
   it("para un campo de formulario, la cifra sola, con coma", () => {
     expect(cifraEquity(7.5)).toBe("7,5");
     expect(cifraEquity(null)).toBe("");
+  });
+});
+
+/**
+ * El día que cuenta es el de Madrid (REVISION, 21 dic): una convocatoria
+ * que cierra hoy admite hasta las 23:59 de hoy en Madrid, y el servidor va
+ * en UTC.
+ */
+describe("hoyMadrid", () => {
+  it("a las 00:30 de Madrid en invierno ya es hoy, aunque en UTC siga siendo ayer", () => {
+    expect(hoyMadrid(new Date("2026-12-20T23:30:00Z"))).toBe("2026-12-21");
+  });
+
+  it("en verano, con dos horas de diferencia, también", () => {
+    expect(hoyMadrid(new Date("2026-07-14T22:30:00Z"))).toBe("2026-07-15");
+  });
+
+  it("a las 23:59 de Madrid todavía es hoy", () => {
+    expect(hoyMadrid(new Date("2026-12-21T22:59:00Z"))).toBe("2026-12-21");
+  });
+});
+
+describe("fecha", () => {
+  it("una fecha sin hora sale en su día, esté donde esté el navegador", () => {
+    expect(fecha("2026-11-15")).toBe("15 nov 2026");
   });
 });

@@ -277,7 +277,7 @@ test.afterAll(async () => {
 test("la convocatoria se abre y se cierra desde el embudo", async ({ page }) => {
   await entrarComo(page, USUARIOS.admin, "/embudo");
 
-  await page.getByText("Abrir o cerrar la convocatoria").click();
+  await page.getByText("Abrir o cerrar la convocatoria", { exact: true }).click();
   const form = page.locator("form", {
     has: page.locator('select[name="abierta"]'),
   });
@@ -286,7 +286,7 @@ test("la convocatoria se abre y se cierra desde el embudo", async ({ page }) => 
   await form.locator('select[name="abierta"]').selectOption("true");
   await form.getByRole("button", { name: "Guardar" }).click();
 
-  await expect(page.getByText("Convocatoria abierta.")).toBeVisible();
+  await expect(page.getByText("Convocatoria abierta.", { exact: true })).toBeVisible();
 
   /*
    * Y se comprueba en la base, no solo el mensaje. Son dos cosas distintas:
@@ -332,6 +332,91 @@ test("la convocatoria se abre y se cierra desde el embudo", async ({ page }) => 
     page.getByRole("heading", { name: "Presenta tu startup" }),
   ).toBeVisible();
   await expect(page.locator('input[name="nombre"]')).toBeVisible();
+});
+
+/**
+ * El caso de Luciana (REVISION, 21 dic): la cohorte conservaba la fecha de
+ * cierre de la convocatoria anterior. Puso «Sí», guardó sin tocar la fecha,
+ * el Embudo le dijo que estaba abierta y /presentarse, que también mira la
+ * fecha, decía que no había ninguna.
+ */
+test("abrir la convocatoria con una fecha de cierre pasada falla, y con una futura /presentarse admite", async ({ page }) => {
+  const [antes] = await consultar<{
+    convocatoria_abierta: boolean;
+    convocatoria_cierra: string | null;
+    convocatoria_texto: string | null;
+  }>("cohorts", { id: `eq.${COHORTE}` }, "convocatoria_abierta,convocatoria_cierra,convocatoria_texto");
+
+  const dia = (n: number) => {
+    const d = new Date();
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  };
+  const texto = `Para startups lideradas por mujeres · ${SELLO}`;
+
+  await actualizar(
+    "cohorts",
+    { id: `eq.${COHORTE}` },
+    { convocatoria_abierta: false, convocatoria_cierra: dia(-30), convocatoria_texto: texto },
+  );
+
+  try {
+    await entrarComo(page, USUARIOS.admin, "/embudo");
+    await page.getByText("Abrir o cerrar la convocatoria", { exact: true }).click();
+    const form = page.locator("form", { has: page.locator('select[name="abierta"]') });
+    await form.locator('select[name="cohort_id"]').selectOption(COHORTE);
+
+    // El texto que lee quien se presenta viene cargado: antes cada guardado lo dejaba en blanco
+    await expect(form.locator('textarea[name="texto"]')).toHaveValue(texto);
+
+    // Sí, sin tocar la fecha que traía: no se guarda, y lo dice en el campo
+    await form.locator('select[name="abierta"]').selectOption("true");
+    await form.getByRole("button", { name: "Guardar" }).click();
+    await expect(form.getByText(/ya ha pasado: pon una de hoy en adelante/).first()).toBeVisible();
+    const [tras] = await consultar<{ convocatoria_abierta: boolean }>("cohorts", { id: `eq.${COHORTE}` }, "convocatoria_abierta");
+    expect(tras.convocatoria_abierta).toBe(false);
+
+    // Con la fecha en el futuro, sí; y la comprobación lee lo que va a ver la página pública
+    await form.locator('input[name="cierra"]').fill(dia(30));
+    await form.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByText("Convocatoria abierta.", { exact: true })).toBeVisible();
+    const comprobacion = page.locator("[data-comprobacion-convocatoria]");
+    await expect(comprobacion.getByText("Sí", { exact: true })).toBeVisible();
+    await expect(comprobacion.getByRole("button", { name: "Copiar enlace" })).toBeVisible();
+    const [abierta] = await consultar<{ convocatoria_texto: string | null }>("cohorts", { id: `eq.${COHORTE}` }, "convocatoria_texto");
+    expect(abierta.convocatoria_texto).toBe(texto);
+
+    await page.goto("/presentarse");
+    await expect(page.locator('input[name="nombre"]')).toBeVisible();
+
+    /*
+     * Y si se queda marcada mientras pasa la fecha, el Embudo lo dice en vez
+     * de llamarla abierta. Por la API ya no se puede dejar así: se prepara
+     * por debajo del disparador, como si hubieran pasado los días.
+     */
+    const { default: postgres } = await import("postgres");
+    const sql = postgres(process.env.SUPABASE_DB_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres", {
+      max: 1,
+      onnotice: () => {},
+    });
+    try {
+      await sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`update cohorts set convocatoria_cierra = ${dia(-2)}::date where id = ${COHORTE}`;
+      });
+    } finally {
+      await sql.end();
+    }
+    await page.goto("/embudo");
+    await expect(page.getByText(/marcada como abierta, pero cerró el/)).toBeVisible();
+    await expect(page.getByText(/está abierta/)).toHaveCount(0);
+    await page.getByText("Abrir o cerrar la convocatoria", { exact: true }).click();
+    await expect(page.locator("[data-comprobacion-convocatoria]").getByText("No", { exact: true })).toBeVisible();
+  } finally {
+    // Cerrada primero: el guardián no deja escribir una abierta con fecha pasada
+    await actualizar("cohorts", { id: `eq.${COHORTE}` }, { convocatoria_abierta: false });
+    await actualizar("cohorts", { id: `eq.${COHORTE}` }, antes);
+  }
 });
 
 test("una candidatura de demostración se ve pero no cuenta", async ({ page }) => {

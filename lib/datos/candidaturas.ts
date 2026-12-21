@@ -174,6 +174,29 @@ export async function leerCandidatura(id: string) {
   };
 }
 
+/**
+ * Cada cohorte con su convocatoria: si está marcada y si de verdad admite
+ * candidaturas. `admite` sale de la misma regla que la página pública
+ * (`app.admite_candidaturas`); el Embudo no decide por su cuenta (REVISION,
+ * 21 dic).
+ */
+export async function leerConvocatorias() {
+  const supabase = await clienteServidor();
+  const { data } = await supabase.rpc("estado_convocatorias");
+  return data ?? [];
+}
+
+/**
+ * Lo que ve /presentarse, leído con la misma función que usa ella. Es la
+ * comprobación de después de guardar: no lo que dice el formulario, sino lo
+ * que va a leer quien abra el enlace.
+ */
+export async function convocatoriaPublica() {
+  const supabase = await clienteServidor();
+  const { data } = await supabase.rpc("convocatoria_abierta");
+  return data?.[0] ?? null;
+}
+
 /** Las cohortes a las que se puede adscribir una candidatura */
 export async function leerCohortes() {
   const supabase = await clienteServidor();

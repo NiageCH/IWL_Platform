@@ -2,6 +2,7 @@
 
 import { ORDEN_ESTADIOS_TUPLA } from "@/lib/estadios";
 import { revalidatePath } from "next/cache";
+import { fecha, hoyMadrid } from "@/lib/utils";
 import { z } from "zod";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { clienteServicio, marcarContrasenaTemporal } from "@/lib/supabase/servicio";
@@ -579,6 +580,17 @@ export async function configurarConvocatoria(
   const validado = validar(esquemaConvocatoria, formData);
   if (validado.fallo) return validado.fallo;
   const { cohort_id, abierta, cierra, texto } = validado.datos;
+
+  /*
+   * Abierta con una fecha pasada no se guarda. Era como Luciana la dejó: el
+   * formulario traía la fecha de la convocatoria anterior, puso «Sí» y la
+   * página pública seguía cerrada (REVISION, 21 dic). La base lo impide
+   * también; aquí se dice en el campo.
+   */
+  if (abierta && cierra && cierra < hoyMadrid()) {
+    const mensaje = `La fecha de cierre, el ${fecha(cierra)}, ya ha pasado: pon una de hoy en adelante o deja la convocatoria cerrada.`;
+    return error(mensaje, { cierra: mensaje });
+  }
 
   const supabase = await clienteServidor();
 

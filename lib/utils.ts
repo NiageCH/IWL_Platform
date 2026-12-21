@@ -78,3 +78,19 @@ export function fecha(valor: string | Date | null | undefined): string {
   }).format(d);
 }
 
+/**
+ * Hoy en Madrid, como `AAAA-MM-DD`. Es el día que cuenta para el programa:
+ * una convocatoria que cierra hoy admite hasta las 23:59 de hoy en Madrid.
+ * El servidor va en UTC, que en la primera hora del día de Madrid (dos en
+ * verano) todavía está en ayer. La base usa la misma regla, en
+ * `app.hoy_madrid()`.
+ */
+export function hoyMadrid(ahora: Date = new Date()): string {
+  // en-CA escribe las fechas como AAAA-MM-DD
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Madrid",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(ahora);
+}

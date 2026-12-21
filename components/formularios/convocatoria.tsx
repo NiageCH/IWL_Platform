@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { configurarConvocatoria } from "@/lib/acciones/candidaturas";
+import { Estado } from "@/components/ui/estado";
+import { EnlacePublico } from "@/components/formularios/enlace-publico";
+import { fecha } from "@/lib/utils";
 import {
   AreaTexto,
   Boton,
@@ -20,13 +23,22 @@ import {
  */
 export function Convocatoria({
   cohortes,
+  base,
+  publica,
 }: {
   cohortes: {
     id: string;
     name: string;
-    abierta: boolean;
+    /** La casilla, tal como está */
+    marcada: boolean;
+    /** Si de verdad admite: la casilla y la fecha, con la regla de la base */
+    admite: boolean;
     cierra: string | null;
+    texto: string | null;
   }[];
+  base: string;
+  /** Lo que lee /presentarse ahora mismo, con su misma función */
+  publica: { nombre: string; cierra: string | null } | null;
 }) {
   const [elegida, setElegida] = useState(cohortes[0]?.id ?? "");
   const cohorte = cohortes.find((c) => c.id === elegida);
@@ -53,7 +65,7 @@ export function Convocatoria({
                   {cohortes.map((c) => (
                     <option key={c.id} value={c.id}>
                       {c.name}
-                      {c.abierta ? " · abierta" : ""}
+                      {c.admite ? " · abierta" : c.marcada ? " · marcada, pero ya cerró" : ""}
                     </option>
                   ))}
                 </Seleccion>
@@ -62,7 +74,7 @@ export function Convocatoria({
                 <Seleccion
                   name="abierta"
                   key={elegida}
-                  defaultValue={cohorte?.abierta ? "true" : ""}
+                  defaultValue={cohorte?.marcada ? "true" : ""}
                 >
                   <option value="">No</option>
                   <option value="true">Sí</option>
@@ -70,7 +82,8 @@ export function Convocatoria({
               </Campo>
               <Campo
                 etiqueta="Cierra el"
-                ayuda="Pasada esa fecha deja de admitir, aunque siga marcada."
+                ayuda="Admite hasta las 23:59 de ese día, hora de Madrid."
+                error={r.ok ? undefined : r.campos?.cierra}
               >
                 <Texto
                   type="date"
@@ -85,12 +98,41 @@ export function Convocatoria({
               ayuda="A quién va dirigida y qué se le pide."
               error={r.ok ? undefined : r.campos?.texto}
             >
-              <AreaTexto name="texto" rows={4} />
+              {/* Sin su valor, cada guardado dejaba el texto en blanco */}
+              <AreaTexto
+                name="texto"
+                rows={4}
+                key={`${elegida}-texto`}
+                defaultValue={cohorte?.texto ?? ""}
+              />
             </Campo>
             <Boton>Guardar</Boton>
           </>
         )}
       </Formulario>
+
+      {/*
+        La comprobación, fuera del formulario y leída en el servidor con la
+        misma función que usa la página pública: al guardar, la pantalla se
+        refresca y esto dice lo que va a ver quien abra el enlace, no lo que
+        se acaba de marcar (REVISION, 21 dic).
+      */}
+      <div className="mt-5 flex flex-col gap-3 border-t border-filete pt-4" data-comprobacion-convocatoria>
+        <p className="flex flex-wrap items-center gap-2 text-sm text-titular">
+          La página pública admite candidaturas:
+          {publica ? (
+            <Estado valor="hecho" rotulo="Sí" />
+          ) : (
+            <Estado valor="vencido" rotulo="No" />
+          )}
+          <span className="text-xs text-secundario">
+            {publica
+              ? `${publica.nombre}${publica.cierra ? `, hasta el ${fecha(publica.cierra)}` : ""}`
+              : "Quien abra el enlace leerá que no hay convocatoria abierta."}
+          </span>
+        </p>
+        <EnlacePublico base={base} />
+      </div>
     </Desplegable>
   );
 }

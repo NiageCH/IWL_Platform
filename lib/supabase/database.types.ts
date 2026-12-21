@@ -5433,6 +5433,11 @@ isOneToOne: false
               "contacto_nombre": string,"estado": Database["public"]['Enums']["estado_candidatura"],"filtro": string,"filtro_motivo": string,"id": string,"nombre": string,"recomendacion": string
             }[]
                            },
+"estado_convocatorias":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "admite": boolean,"cierra": string,"id": string,"marcada": boolean,"nombre": string,"texto": string
+            }[]
+                           },
 "estado_nda":
 { Args: { "p_candidatura": string }; Returns: string
                            },
