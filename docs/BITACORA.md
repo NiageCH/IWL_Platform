@@ -7,6 +7,28 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · Desplegado: convocatoria con una sola regla · commit ce236e2
+
+**Qué cambió**
+- `git push` de `bfeb1e0` a `ce236e2`.
+- `db push` con `20261221100000_convocatoria_una_regla.sql`, la única pendiente, vista antes con `--dry-run`. La cohorte de producción cierra el 30 dic, así que el guardián nuevo no la afecta.
+- `vercel --prod`: el primer intento falló al compilar, al descargar las fuentes de Google (`next/font/google`: «Can't resolve '@vercel/turbopack-next/internal/font/google/font'»). El código y el lockfile eran los del último despliegue bueno, y en local compila, así que lo reintenté una vez y salió `Ready`.
+- Comprobado en producción: `ride.inceptionwlab.es/presentarse` enseña el formulario, y `convocatoria_abierta()` devuelve la Cohorte 2026 hasta el 30 dic.
+
+**Qué decidí yo**
+- Desplegar sin la segunda pasada de interfaz limpia, porque Rodrigo pidió los tres comandos. La primera pasada estuvo en verde y los fallos de la segunda eran tiempos agotados por la máquina saturada (entrada de abajo).
+- Reintentar el despliegue una vez, sin tocar nada, al ver que el fallo era de red.
+
+**Qué necesito que decidas**
+1. Si el fallo de las fuentes vuelve a salir, ¿sirvo Zalando Sans Expanded desde el repositorio (`next/font/local`) en vez de descargarla en cada compilación?
+
+**Estado**
+- En producción. El texto de la convocatoria sigue vacío.
+- La limpieza de la nube **no** se ha ejecutado: sigue pendiente de que veas los números.
+
+**Siguiente**
+- Las dos pasadas de interfaz con la otra pila de Docker parada.
+
 ## 2026-12-21 · Limpieza de producción: nube:vaciar al día, y solo el simulacro · commit 770c9ad
 
 **Qué cambió**
