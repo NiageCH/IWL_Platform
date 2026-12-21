@@ -7,6 +7,178 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · Limpieza de producción: nube:vaciar al día, y solo el simulacro · commit 770c9ad
+
+**Qué cambió**
+- `scripts/nube-vaciar.mjs`, reescrito sobre el modelo actual. Ya no habla de fases ni recorridos, y no crea muestras.
+- Las tablas que cuelgan de una compañía (50) y de una candidatura (10, más las firmas de comité) están en `scripts/vaciar-tablas.mjs`. Todas caen en cascada; la lista sirve para contarlas y dejarlas en la constancia.
+- `tests/rls/vaciar.test.ts` compara esas listas con las claves ajenas de la base. Si mañana cuelga una tabla nueva que no está, falla. Así se quedó viejo el script del 5 nov sin que nadie lo viera.
+- `--sin-muestras`: borra también lo `is_demo`. Sin él, lo de demostración se queda y no se crea ninguna muestra.
+- Borra también lo que no cae en cascada: las filas de `activity_log` que hablan de una candidatura o compañía por `entity_id` sin `company_id`, y los ficheros de carpetas con forma de id cuya dueña ya no existe.
+- Lista aparte las cuentas de candidatas, fundadoras y lectores que se quedarían sin nada, con lo que haría `cuentas:nube -- --limpiar` con cada una. No las borra.
+- Dice qué quedaría en Drive. No borra nada allí.
+- Mantiene los seguros: se niega en local sin `--local`, se niega en la nube si `rodrigo@niage.es` no funciona, escribe la constancia antes de borrar y deja la fila en el registro.
+
+**Cómo lo probé**
+- En local, contra la semilla recién restaurada, con `--local --sin-muestras --confirmar`: 7 candidaturas, 8 compañías y 32 ficheros fuera. Después, a cero todas las tablas de las dos listas y los tres buckets. Intactos: la cohorte, la plantilla de hoja de ruta con sus 15 hitos, el NDA genérico, los 16 ajustes, los 27 perfiles y las 27 cuentas, y `fotos` y `personas`. Después, `db:reset`.
+- Una compañía **cerrada** (graduada, con 15 hitos, 42 sesiones y Anexo firmado) se borra entera como servicio, en una transacción deshecha al acabar. Los guardianes se apartan solos cuando se va la compañía entera; el script no desactiva ninguno.
+- **Contra la nube, solo el simulacro** (`npm run nube:vaciar -- --sin-muestras`). Constancia en `docs/constancia/nube-vaciar-2026-12-21-16-37-simulacion.md`.
+
+**Totales en la nube (simulacro, 21 dic, 16:37 UTC)**
+
+| Tabla | Filas |
+|---|---|
+| candidaturas | 6 |
+| companies | 3 |
+| activity_log | 10 |
+| anexo_comentarios | 1 |
+| anexo_versiones | 1 |
+| annexes | 2 |
+| avisos | 11 |
+| bp_section_versions | 27 |
+| bp_sections | 27 |
+| candidatura_documentos | 3 |
+| candidatura_enlaces | 6 |
+| candidatura_eventos | 25 |
+| candidatura_peticiones | 29 |
+| candidatura_reuniones | 3 |
+| comite_actas | 3 |
+| comite_firmas | 7 |
+| company_kpis | 26 |
+| company_members | 7 |
+| correos | 4 |
+| dd_item_status_history | 123 |
+| dd_items | 89 |
+| decisiones_incorporacion | 1 |
+| milestones | 27 |
+| nda_firmas | 2 |
+| roadmap_stages | 13 |
+| ficheros (Storage) | 3 |
+
+Drive: la copia no está activa (no hay `DRIVE_UNIDAD_ID`; la entrada del 13 nov sigue sin construir). En Drive no queda nada de esto.
+
+**Cuentas que se quedarían sin candidatura ni compañía (punto 3)**
+
+| Correo | Papel | `cuentas:nube -- --limpiar` |
+|---|---|---|
+| luciana@nonage.es | fundadora | la borraría |
+| rodrigo@nonage.es | fundadora | la borraría |
+| rodrigo+rev-candidata@niage.es | candidata | la conserva (cuenta de revisión) |
+| rodrigo+rev-fundadora@niage.es | fundadora | la conserva (cuenta de revisión) |
+| rodrigo+rev-lector@niage.es | lector_externo | la conserva (cuenta de revisión) |
+
+**Comando para borrar**, cuando hayas visto los números:
+
+```
+npm run nube:vaciar -- --sin-muestras --confirmar
+```
+
+**Qué decidí yo**
+- Sin `--sin-muestras` no se crean las muestras. Las de `muestras.mjs` llevan el estado «nda» sin NDA aceptado ni filtro, y crearlas así dejaría candidaturas que ninguna pantalla sabe enseñar. Lo de demostración que ya exista se queda.
+- Con `--sin-muestras` se va la compañía de demostración, y con ella el vínculo de las cuentas de revisión de Niage, mentor 1 y mentor 2. Esas cuentas no salen en la lista porque no son de candidata ni fundadora: siguen existiendo y no ven ninguna compañía.
+- Los lectores externos van en la lista de cuentas, aunque la entrada solo nombraba candidatas y fundadoras: un lector también se queda sin nada.
+- Los ficheros sueltos de dueñas que ya no existen se borran solo si su carpeta tiene forma de id. Una carpeta con otro nombre no se sabe de quién es.
+- No he usado `scripts/muestras.mjs` para nada. Lo sigue usando `cuentas-revision.mjs`, que no he tocado.
+
+**Qué necesito que decidas**
+1. `luciana@nonage.es` y `rodrigo@nonage.es`: el dominio es «nonage», no «niage». ¿Son cuentas de prueba vuestras con una errata, o de otra persona? `--limpiar` las borraría.
+2. Las tres cuentas de revisión de la lista (candidata, fundadora, lector) se quedan sin candidatura ni compañía. ¿Se quedan así, o rehago su vínculo con `cuentas-revision.mjs` cuando haya compañías nuevas?
+3. ¿Pongo al día `muestras.mjs` con el flujo nuevo (NDA aceptado y filtro), o se retiran las muestras?
+
+**Estado**
+- Unit 355, RLS 376 en verde dos veces. Interfaz: ver la entrada de la convocatoria.
+- Nada borrado en la nube.
+
+**Siguiente**
+- Cuando ejecutes el borrado: `npm run cuentas:nube -- --limpiar` para ver qué cuentas se irían, y decidir con la lista.
+
+## 2026-12-21 · URGENTE: la convocatoria con una sola regla · commit 84d4094
+
+**Qué cambió**
+- **La causa era la que decía la entrada.** En producción, solo lectura: la cohorte «Cohorte 2026» está ahora con `convocatoria_abierta` sí y `convocatoria_cierra` 2026-12-30, y la función pública ya la ve abierta. Esa es la fecha que corrigió Luciana. La de antes no quedó registrada. `convocatoria_texto` está **vacío** en producción: es el punto 4, cada guardado lo borraba.
+- **Una sola regla.** `app.admite_candidaturas(abierta, cierra)` decide, con `app.hoy_madrid()`. La usan:
+  - `convocatoria_abierta()`, la de /presentarse;
+  - el Embudo, por una función nueva, `estado_convocatorias()`, que devuelve cada cohorte con «marcada» y «admite»;
+  - `aceptar_nda`, que es la que admite la candidatura. Repetía la condición dentro de un cuerpo largo: en vez de reescribirla entera, ahora corre con la zona de Madrid, así su `current_date` es el mismo día.
+- **El Embudo** dice «abierta» solo si la página pública lo está. Marcada con la fecha pasada, sale un aviso: «Cohorte 2026: marcada como abierta, pero cerró el …. Cambia la fecha de cierre». En el desplegable: «· abierta» o «· marcada, pero ya cerró».
+- **Guardar abierta con una fecha pasada falla**, con el mensaje en el campo de la fecha. Lo impide también la base, con un guardián de integridad. Solo salta al cambiar la casilla o la fecha, para que una cohorte cuya convocatoria caducó sola se pueda seguir editando.
+- **Después de guardar**, el bloque enseña el enlace a /presentarse con «Copiar enlace» y «La página pública admite candidaturas: Sí / No». Se lee con la misma función que la página.
+- **«Qué lee quien se presenta»** carga el texto actual de la cohorte.
+- Migración `20261221100000_convocatoria_una_regla.sql`.
+- Pruebas:
+  - RLS: la base no deja abrirla con fecha pasada, ni con la clave de servicio; una que cierra hoy en Madrid admite; el Embudo y la página pública dicen lo mismo, también en el caso de Luciana; `anon` no lee el estado de todas las cohortes.
+  - Unitarias: `hoyMadrid` a medianoche, en invierno y en verano.
+  - Interfaz: el caso de Luciana, de punta a punta. Abrir sin cambiar la fecha falla en el campo; con la fecha futura se abre, el texto sigue y /presentarse enseña el formulario; si la fecha pasa con la casilla puesta, el Embudo lo avisa.
+
+**Qué decidí yo**
+- El aviso de «marcada pero cerrada» va arriba del Embudo, con `<Estado>` en «atención» y la palabra «No admite». Así se ve sin abrir el desplegable.
+- La comprobación de después de guardar se queda siempre a la vista dentro del desplegable, no solo tras guardar. Es la misma lectura y no estorba.
+- El botón del enlace pasa de «Copiar» a «Copiar enlace» también en el bloque «Reparte esta dirección», que usa el mismo componente.
+- Dos pruebas de interfaz buscaban «Convocatoria abierta.» por subcadena. Con la frase nueva «…no hay convocatoria abierta.» fallaban en modo estricto. Ahora buscan el texto exacto.
+
+**Qué necesito que decidas**
+1. El texto de la convocatoria en producción está vacío. ¿Lo escribe Luciana en el Embudo, o te paso uno para revisar?
+
+**Estado**
+- Unit 355 y RLS 376 en verde, dos veces.
+- Interfaz: **la primera pasada, 490 en verde**, con la prueba nueva en los dos navegadores de escritorio. **La segunda no salió limpia**: 5 fallos, todos tiempos agotados en bloque (las tres de sesiones en Safari y dos de móvil), con pruebas de 17 y 26 minutos. Repetidos esos dos ficheros solos, 3 fallos más del mismo tipo, con pruebas de 11 y 15 minutos. La máquina estaba saturada: carga 29, memoria libre casi a cero, y en Docker corre también la pila de Supabase de otro proyecto, `encuestas-cis-sfp`. No la he parado porque no la arranqué yo. Ninguno de los fallos toca lo cambiado: las mismas pruebas pasaron en la primera pasada y esta mañana.
+- Sin desplegar. Lleva `db push`.
+- **Las semillas locales llevaban rotas desde el 22 nov** (`supabase/seed/local/`, fuera del repositorio). `db:reset` no cargaba ni `21_proyectos` ni las de detrás, y nadie había reiniciado la base desde entonces. Arreglos mínimos:
+  - fuera `phase_id` en `21_proyectos` y `30_agrolabx`;
+  - estadios con el mismo mapeo de la migración: prototipo → idea, mvp → mvp_sin_piloto;
+  - en `40_demostracion`, la etapa «Cierre de ronda» sin tramo, un quinto tramo que rompía la prueba de los cuatro tramos. Va **comentada**, no borrada, con una nota.
+
+**Siguiente**
+- Con la otra pila parada, las dos pasadas de interfaz enteras. Después, desplegar.
+
+**Pasos para desplegar**, cuando estén las dos pasadas:
+
+```
+git push
+npx supabase db push        # 20261221100000_convocatoria_una_regla.sql
+npx vercel --prod
+```
+
+Después, en el Embudo: el bloque de la convocatoria tiene que decir «La página pública admite candidaturas: Sí».
+
+## 2026-12-21 · «Qué falta» hasta el tramo en curso, «tramo» en vez de «etapa» · commit bfeb1e0
+
+Los dos encargos de después del despliegue del 24 nov.
+
+**Qué cambió**
+- **«Qué falta» solo con los hitos hasta el tramo en curso.** El tramo en curso es el primero sin cerrar, la misma regla de «Por dónde va». Vega, en el tramo 1, ya no enseña los cuatro hitos del tramo 4; Raíz y Marea, en el 4, sí. Lo mismo en la Cartera y en el informe, que leen el mismo cálculo.
+- El vacío de «Qué falta» decía «la compañía cumple la definición de proyecto invertible». Ya no es verdad: con el filtro, vacío no quiere decir invertible. Ahora dice «Nada pendiente en este tramo: ni pasos ni tareas abiertas. Lo que viene después está en la Hoja de ruta».
+- **«Etapa» → «tramo»** donde habla de la hoja de ruta:
+  - «N sin etapa» → «sin tramo»;
+  - «Sin avances registrados en este tramo»;
+  - «agrupados por el tramo»;
+  - «Crea N tramos» y «N tramos, M hitos» en las plantillas;
+  - la línea base;
+  - los cuatro mensajes de las plantillas.
+- **Las guías:**
+  - fundadora: «Todo se mide contra el tramo en el que estás y tu etapa de inversión»;
+  - lector y mentor, igual;
+  - revisor: «la etapa de inversión de cada compañía».
+- `fecha()` pinta las fechas sin hora en su día. Al oeste de Greenwich salían un día antes: un hito del 15 decía 14 en un navegador de América. Lo destapó este Mac, que está en UTC−3; tres pruebas unitarias fallaban por eso.
+- Pruebas: unitarias del filtro por tramo. De interfaz: Vega con borrador, «0 de 4 hitos» y ningún «Cumplir el hito del Anexo» en «Qué falta».
+
+**Qué decidí yo**
+- Salen los hitos de los tramos **hasta** el en curso, no solo los del en curso. Un hito marcado de un tramo anterior que siga pendiente se ha quedado atrás, y esconderlo sería peor.
+- Sin hoja de ruta, o con los cuatro tramos cerrados, no se filtra nada.
+- En las guías no he puesto «tramo» a secas. El score técnico se mide contra la **etapa de inversión** (pre-semilla, semilla, serie A), no contra el tramo, así que la frase sola habría sido falsa. Nombra las dos cosas.
+- La etapa de inversión se queda en las pantallas del score técnico y en la ficha, como «etapa de inversión». En el Resumen: «Sin etapa de inversión todavía».
+- `npm install`: faltaban `postgres` y `@pdf-lib/fontkit` en `node_modules`, aunque estaban en `package.json`.
+
+**Qué necesito que decidas**
+1. «Qué falta» solo enseña los hitos **marcados** «Condiciona invertible». ¿Quieres que salgan también los hitos normales del tramo en curso, como «Recomendado»? Ahora mismo para eso está la Hoja de ruta.
+
+**Estado**
+- Unit 351, RLS 366 y una pasada de interfaz de 488, en verde.
+- Sin desplegar, sin migración.
+
+**Siguiente**
+- Las dos entradas del 21 dic.
+
 ## 2026-11-24 · Un solo invertible, «Por dónde va» con el borrador y la guía dentro de su marco · commits 83c4192 y d37e5d5
 
 **Qué cambió**
