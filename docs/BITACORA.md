@@ -7,6 +7,28 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · Cuentas de revisión borradas en la nube · sin commit de código
+
+**Qué cambió**
+- `npm run cuentas:nube -- --borrar-revision --confirmar`, a petición de Rodrigo.
+- Borradas las 8, sin que nada lo impidiera, igual que en el simulacro. La constancia está en `docs/constancia/cuentas-revision-2026-12-21-20-49-borrado.md`.
+- `.accesos-revision.md` lleva arriba «Cuentas borradas en la nube el 21 dic; vuelven con `npm run cuentas:revision -- --nube`».
+- Comprobado con `--listar`: quedan 7 cuentas.
+  - Las 5 del equipo.
+  - `rodrigo@nonage.es` y `luciana@nonage.es`.
+
+**Qué decidí yo**
+- La fecha de la línea es la del día en Madrid, el 21 dic, no el 22 que ponía la entrada.
+
+**Qué necesito que decidas**
+1. `--limpiar` sigue marcando las dos de `nonage.es` como «sobra», porque no están en `cuentas-lista.mjs`. Un `--limpiar --confirmar` las borraría, contra lo que decidiste. ¿Las añado a la lista de las que se quedan?
+
+**Estado**
+- En la nube, 7 cuentas, ninguna de revisión.
+
+**Siguiente**
+- La respuesta a la pregunta 1.
+
 ## 2026-12-21 · Cuentas de revisión: --borrar-revision, solo el simulacro · commit fe34e14
 
 **Qué cambió**
