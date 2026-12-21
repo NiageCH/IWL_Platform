@@ -7,6 +7,32 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · db:reset solo en local, y las de nonage.es se quedan · commits 8fd099a y 7e8ecb9
+
+**Qué cambió**
+- **`rodrigo@nonage.es` y `luciana@nonage.es`** van en `CONSERVAR`, en `cuentas-lista.mjs`. `--limpiar` las cuenta entre las que se quedan, pero nadie las crea. Contra la nube, `--limpiar` dice ahora «No sobra ninguna cuenta».
+- **`db:reset` no puede escribir en la nube.** Los tres scripts que encadena paran con error y sin crear nada si la dirección no es `127.0.0.1` ni `localhost`: `snapshots`, `altas:locales` y `cuentas:revision`. Da igual qué claves haya exportadas.
+  - A la nube solo se llega con `npm run cuentas:revision -- --nube`.
+  - La comprobación está en `scripts/solo-local.mjs`. Mira el nombre del servidor, así que `localhost.ejemplo.com` no pasa por local.
+- `cuentas:revision` ya no sugiere exportar las claves para ir a la nube: ni en su cabecera ni en su mensaje de error.
+- **La prueba**, `tests/rls/solo-local.test.ts`, lanza los tres scripts con una dirección de nube y sin `--nube` y comprueba que paran con el mensaje del seguro. Esa dirección no existe: si alguno se saltara el seguro, fallaría al conectar, con otro mensaje. Con el seguro quitado a propósito, fallan las tres.
+
+**Qué decidí yo**
+- La entrada pedía el seguro en `cuentas:revision`. Lo he puesto también en `snapshots` y `altas:locales`, que tenían el mismo riesgo. Uno habría escrito instantáneas en la nube y el otro habría dado de alta allí a las personas de la semilla local. «`db:reset` no puede tocar la nube nunca» no se cumplía cerrando solo uno.
+- `cuentas:revision -- --borrar` sin `--nube` también es solo local.
+- La entrada decía «Sigue en tu rama de trabajo». He seguido en `main`, como todo lo de hoy; los commits están sin subir.
+
+**Qué necesito que decidas**
+1. Nada nuevo.
+
+**Estado**
+- Unitarias 355; RLS 381 dos veces; interfaz 490 en verde (14,6 min); tsc limpio.
+- Un `db:reset` completo, bien. La línea de aviso de `.accesos-revision.md` sigue arriba.
+- Sin migración; no hace falta desplegar. Son scripts.
+
+**Siguiente**
+- Subir los commits.
+
 ## 2026-12-21 · Cuentas de revisión borradas en la nube · sin commit de código
 
 **Qué cambió**
