@@ -7,6 +7,31 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · Nube vaciada, sin muestras · sin commit de código
+
+**Qué cambió**
+- `npm run nube:vaciar -- --sin-muestras --confirmar`, a petición de Rodrigo. Los números fueron los mismos que en el simulacro de las 16:37:
+  - 6 candidaturas y 3 compañías, con todo lo suyo (tabla por tabla, en la entrada de la limpieza);
+  - 3 ficheros;
+  - 0 filas sueltas del registro.
+- La constancia está en `docs/constancia/nube-vaciar-2026-12-21-20-00-borrado.md`, fuera del repositorio.
+- Comprobado después, solo leyendo:
+  - a cero las compañías, las candidaturas y todo lo que cuelga de ellas;
+  - siguen la cohorte, las 4 plantillas de hoja de ruta con sus 41 hitos, las 6 versiones del NDA genérico, los 16 ajustes y los 15 perfiles;
+  - la convocatoria sigue abierta hasta el 30 dic.
+
+**Qué decidí yo**
+- Nada nuevo: el comando era el de la entrada de la limpieza.
+
+**Qué necesito que decidas**
+1. Las cuentas siguen todas, también las 5 que se han quedado sin nada. Para verlas: `npm run cuentas:nube -- --limpiar`, que solo enseña qué borraría. Siguen abiertas las preguntas sobre las dos de «nonage.es» y las tres de revisión.
+
+**Estado**
+- La nube está vacía de candidaturas y compañías, lista para el recorrido desde cero.
+
+**Siguiente**
+- El texto de la convocatoria, y que Rodrigo se presente desde /presentarse.
+
 ## 2026-12-21 · Desplegado: convocatoria con una sola regla · commit ce236e2
 
 **Qué cambió**
