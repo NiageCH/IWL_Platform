@@ -2,7 +2,8 @@
  * Quién tiene cuenta en la nube. Una sola lista, para los tres usos.
  *
  * `cuentas:nube` crea las del equipo, `cuentas:revision` las de revisión y
- * `cuentas:nube -- --limpiar` borra todo lo que no esté aquí. Si las listas
+ * `cuentas:nube -- --limpiar` borra todo lo que no esté aquí, contando
+ * también las de `CONSERVAR`. Si las listas
  * vivieran en cada script, añadir a alguien en uno y no en el otro sería
  * darle cuenta y borrársela en la siguiente limpieza.
  */
@@ -24,6 +25,16 @@ export const EQUIPO = [
   { email: "juan.mishima@niage.es", nombre: "Juan Mishima", rol: "revisor_niage" },
   { email: "ingenieria@inceptionwlab.es", nombre: "David Rodriguez", rol: "equipo_iwl" },
 ];
+
+/**
+ * Cuentas que se quedan sin ser del equipo ni de revisión. Nadie las
+ * crea desde aquí: ya existen y `--limpiar` no las tiene que borrar.
+ *
+ * Las dos de `nonage.es` son fundadoras de prueba que se dieron de alta
+ * Rodrigo y Luciana en noviembre. Rodrigo decidió conservarlas el 22 dic;
+ * antes `--limpiar` las marcaba como «sobra».
+ */
+export const CONSERVAR = ["rodrigo@nonage.es", "luciana@nonage.es"];
 
 export const PREFIJO_REVISION = "rodrigo+rev-";
 
@@ -92,6 +103,7 @@ export const correoRevision = (alias) => `${PREFIJO_REVISION}${alias}@niage.es`;
 export function correosQueSeQuedan() {
   return new Set([
     ...EQUIPO.map((p) => p.email.toLowerCase()),
+    ...CONSERVAR.map((c) => c.toLowerCase()),
     ...REVISION.map((c) => correoRevision(c.alias).toLowerCase()),
   ]);
 }
