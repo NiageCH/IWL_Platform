@@ -7,6 +7,61 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-21 · Cuentas de revisión: --borrar-revision, solo el simulacro · commit fe34e14
+
+**Qué cambió**
+- `npm run cuentas:nube -- --borrar-revision`. Sin más, es un simulacro; con `--confirmar`, borra.
+  - Borra solo las ocho de `REVISION` en `cuentas-lista.mjs`, por correo exacto.
+  - No toca ninguna otra: ni las del equipo ni las dos de `nonage.es`.
+  - Lleva el mismo seguro que `--limpiar`: si `rodrigo@niage.es` no funciona, no borra nada.
+  - Deja la constancia en `docs/constancia/` y una fila en el registro por cuenta.
+- Antes de borrar dice, por cuenta, tres cosas:
+  - qué se borra con ella: avisos, comentarios, objeciones, vínculos;
+  - qué se queda sin autor;
+  - qué impide borrarla: una firma de acta de comité, o una fila congelada, que no deja quitarle el autor.
+  - Si algo lo impide, esa cuenta se salta y las demás se borran.
+- Las claves ajenas hacia `profiles` están en `scripts/cuentas-huellas.mjs`, separadas por lo que les pasa al borrar la cuenta. `tests/rls/cuentas.test.ts` compara esa lista con la base.
+- `.accesos-revision.md`: la línea «Cuentas borradas en la nube el …» la escribe el propio `--confirmar` al borrarlas.
+  - Regenerar las cuentas locales, que pasa en cada `db:reset`, la conserva.
+  - Recrearlas en la nube con `--nube`, la quita.
+- **Un fallo que ya estaba:** `cuentas:revision` fallaba la segunda vez seguida («duplicate key» en `company_members`), y fallaba después de haber cambiado ya las contraseñas. Era el upsert, que no decía su clave única. Arreglado; dos pasadas seguidas, bien.
+
+**Simulacro en la nube (21 dic, 20:31 UTC)**
+- Están las 8, ninguna ha entrado nunca y a **ninguna le impide nada** borrarla.
+- Siete no dejan nada: perdieron su vínculo con la demostración al vaciar la nube.
+- `rodrigo+rev-admin` deja 12 filas de `correos` sin autor (`profile_id`): el registro de los correos que se le mandaron.
+- Constancia: `docs/constancia/cuentas-revision-2026-12-21-20-31-simulacion.md`.
+
+**Comando para borrar**, cuando lo hayas visto:
+
+```
+npm run cuentas:nube -- --borrar-revision --confirmar
+```
+
+**Qué puede volver a crearlas (punto 3)**
+- Nada automático las crea en la nube. No hay GitHub Actions. La compilación de Vercel solo genera la guía, y el cron solo manda el resumen de avisos.
+- `sembrar:nube` no crea cuentas. `cuentas:nube` sin opciones crea solo las del equipo.
+- Las pruebas RLS y de interfaz van contra `127.0.0.1`.
+- **Un riesgo:** `db:reset` llama a `cuentas:revision`, y ese script usa `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` si están exportadas en la terminal. Con las de la nube exportadas, un `db:reset` las recrearía allí. Hoy se pararía solo, porque en la nube no hay compañía de demostración.
+- **Para volver a crearlas:** `npm run cuentas:revision -- --nube`. Antes hace falta una compañía marcada `is_demo` en la nube, porque cuelgan de ella.
+
+**Qué decidí yo**
+- La línea de `.accesos-revision.md` no la he escrito a mano. Ahora sería falsa: todavía no están borradas. Además, ese fichero describe las cuentas **locales** y lo reescribe cada `db:reset`. La escribe `--confirmar`, con la fecha del día.
+- En esa línea pongo `npm run cuentas:revision -- --nube` y no `npm run cuentas:revision` a secas, que las crearía solo en local.
+- La lista de «congeladas» la saqué leyendo los guardianes. `comite_actas` solo bloquea si el acta está firmada; la cuento siempre. Tampoco cubre las filas de una compañía cerrada. Si un guardián rechaza algo que la lista no ve, el borrado es una sola sentencia: la cuenta se queda entera y sale el motivo.
+- La lista vieja de `--limpiar` (la del 5 nov) no la he tocado: no conoce sesiones, actas ni NDA, pero solo cuenta. La nueva está al lado.
+- Para probar en local creé una `rodrigo@niage.es` de usar y tirar y le puse a `rev-niage` una línea base. Borró 7 y se saltó esa. Después, `db:reset`.
+
+**Qué necesito que decidas**
+1. Ninguna pregunta nueva. Las de antes siguen abiertas en las entradas de abajo.
+
+**Estado**
+- Unitarias 355 y RLS 377 (dos veces) en verde, tsc limpio, interfaz 490 en verde (12,5 min, ya con la máquina descargada).
+- En la nube, solo el simulacro: no se ha borrado ninguna cuenta.
+
+**Siguiente**
+- Que ejecutes el borrado. Después, `npm run cuentas:nube -- --listar` debería dar 7 cuentas.
+
 ## 2026-12-21 · Nube vaciada, sin muestras · sin commit de código
 
 **Qué cambió**
