@@ -11,9 +11,9 @@
  *
  *   npm run cuentas:revision -- --nube    lo mismo, contra la nube
  *
- * `--nube` lee `.env.produccion`. También vale exportar antes SUPABASE_URL y
- * SUPABASE_SERVICE_ROLE_KEY, pero pegarlas a mano en la terminal deja la
- * clave de servicio en el historial del intérprete.
+ * `--nube` lee `.env.produccion`, y es el único camino a la nube. Sin él,
+ * `SUPABASE_URL` exportada solo vale si es local: `db:reset` llama aquí y
+ * no puede escribir en la nube (`solo-local.mjs`).
  *
  * Tres decisiones que conviene no deshacer sin pensarlo:
  *
@@ -44,12 +44,16 @@ import {
   REVISION as CUENTAS,
 } from "./cuentas-lista.mjs";
 import { NOMBRE_REVISION, muestras } from "./muestras.mjs";
+import { exigirLocal } from "./solo-local.mjs";
 
 /** La que se sustituye: era una cuenta suelta, sin este criterio */
 const A_RETIRAR = ["candidata.prueba@iwl.es"];
 
 const borrar = process.argv.includes("--borrar");
 const { url, clave } = leerEntorno();
+// Sin `--nube`, solo local: `db:reset` llama aquí, y con las claves de la
+// nube exportadas habría creado las cuentas allí
+if (!process.argv.includes("--nube")) exigirLocal(url, "cuentas:revision");
 
 if (borrar) {
   await quitarlas();
@@ -427,8 +431,8 @@ function leerEntorno() {
     });
   } catch {
     console.error(
-      "Supabase local no responde. Ejecuta `npm run db:start`, o exporta " +
-        "SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY para hacerlo en la nube.",
+      "Supabase local no responde. Ejecuta `npm run db:start`. " +
+        "Para la nube: `npm run cuentas:revision -- --nube`.",
     );
     process.exit(1);
   }

@@ -16,6 +16,7 @@
  */
 import { readFile } from "node:fs/promises";
 import { execFileSync } from "node:child_process";
+import { exigirLocal } from "./solo-local.mjs";
 
 const FICHERO = ".altas-locales.json";
 
@@ -31,6 +32,8 @@ try {
 if (!Array.isArray(cuentas) || cuentas.length === 0) process.exit(0);
 
 const { url, clave } = entorno();
+// Son cuentas de desarrollo: en la nube serían personas reales con cuenta
+exigirLocal(url, "altas:locales");
 
 for (const cuenta of cuentas) {
   const { correo, rol, compania, papel, nombre } = cuenta;

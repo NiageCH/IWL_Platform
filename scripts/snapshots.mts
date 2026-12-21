@@ -26,9 +26,12 @@ import type {
   PuntoDd,
 } from "../lib/scoring/tipos";
 
+import { exigirLocal } from "./solo-local.mjs";
 const rehacer = process.argv.includes("--rehacer");
 
 const { url, clave } = entorno();
+// Lo llama `db:reset`: con las claves de la nube exportadas, escribiría allí
+exigirLocal(url, "snapshots");
 const db = createClient(url, clave, {
   auth: { persistSession: false, autoRefreshToken: false },
 });
