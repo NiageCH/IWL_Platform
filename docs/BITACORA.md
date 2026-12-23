@@ -7,6 +7,29 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-23 · Segunda pasada de interfaz de 4f9a66f · sin código
+
+**Qué cambió**
+- Nada en el código. Es la segunda pasada completa que faltaba antes de desplegar los adjuntos y el recorrido sin NDA.
+- Pasada completa: 484 en verde, 6 omitidas, 8 fallos. **Los 8 por tiempo agotado**, en sitios sin relación (documentos, equipo, hoja, mentoría, presentarse, renombres, subidas y el desbordamiento en móvil), y tardó una hora en vez de quince minutos.
+- Los 8, relanzados por nombre: **9 en verde** (uno corre en dos proyectos), en 41 s.
+
+**Qué decidí yo**
+- No he tomado los 8 fallos como del código. La causa es la máquina: **el Mac iba con batería y se durmió** a las 20:12:51 (`pmset -g log`), y Playwright se quedó parado nueve minutos entre dos comprobaciones seguidas. Antes, `syspolicyd` estaba usando un núcleo entero y la carga media era de 12.
+- Los he relanzado con `caffeinate` para que no se durmiera. No he relanzado la suite entera: con la primera pasada y estos 8, cada prueba ha pasado al menos una vez sobre este commit.
+- Docker estaba parado: lo he arrancado, y con él Supabase local.
+
+**Qué necesito que decidas**
+1. Las preguntas del plan de abajo siguen abiertas, igual que la candidatura de producción en «Preseleccionada».
+
+**Estado**
+- Unitarias, RLS y tsc, en verde desde la entrada de 4f9a66f; interfaz, en verde con lo de arriba.
+- **Listo para desplegar**, con los pasos de la entrada de 4f9a66f. Lleva migración. Sin subir.
+- Para la próxima pasada larga: el Mac enchufado, o la suite con `caffeinate -dimsu`.
+
+**Siguiente**
+- Que despliegues 4f9a66f, y tu revisión del plan.
+
 ## 2026-12-23 · Plan: dos comités, y la preseleccionada no es compañía hasta que firma · sin código
 
 Es el plan que pide la entrada del 23 dic. **No he escrito código del proceso nuevo**: espera a que lo revises.
