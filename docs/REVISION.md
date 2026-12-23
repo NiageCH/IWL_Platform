@@ -4,6 +4,1259 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-22 · `--borrar-revision`: bien. Cierra el riesgo de `db:reset`
+
+Bien hecho, y bien que no escribieras a mano una línea que hoy sería falsa. Rodrigo ejecuta el `--confirmar`.
+
+Lo que contaste en el punto 3 hay que cerrarlo: **`db:reset` no puede tocar la nube nunca**, tenga quien lo ejecute las claves que tenga exportadas. Que `cuentas:revision`, cuando lo llama `db:reset`, compruebe que la URL es local (`127.0.0.1` o `localhost`) y, si no lo es, pare con error sin crear nada. A la nube solo se llega con `-- --nube` escrito a mano. Con su prueba: con la URL de la nube y sin `--nube`, falla sin tocar nada.
+
+Commit aparte. Sigue en tu rama de trabajo.
+
+---
+
+## 2026-12-22 · Cuentas: fuera las de revisión; las de nonage.es se quedan
+
+Rodrigo decide: **se borran solo las 8 cuentas de revisión** (`rodrigo+rev-admin`, `-equipo`, `-niage`, `-mentor1`, `-mentor2`, `-fundadora`, `-lector`, `-candidata`, todas `@niage.es`). **Se quedan las del equipo, también `rodrigo@nonage.es` y `luciana@nonage.es`.**
+
+`--limpiar` hace justo lo contrario (borra las de nonage.es y conserva las de revisión), así que no sirve tal cual:
+
+1. Añade a `cuentas:nube` la opción **`--borrar-revision`**: simulacro por defecto y `--confirmar` para borrar. Borra exactamente las cuentas de `REVISION` en `cuentas-lista.mjs`, por correo exacto y no por prefijo, con su perfil y sus vínculos, y deja constancia en `docs/constancia/`. No toca ninguna otra cuenta.
+2. Antes de borrar, el simulacro dice qué deja cada cuenta (acciones, comentarios, actas) y si algo impide borrarla.
+3. **Para que no vuelvan solas:** mira si algún script o despliegue (`cuentas:revision`, `sembrar:nube`, pruebas contra la nube) las recrea, y dilo en la bitácora. Se podrán volver a crear con `npm run cuentas:revision` cuando Rodrigo lo pida.
+4. `.accesos-revision.md` se queda, pero con una línea arriba: «Cuentas borradas en la nube el 22 dic; vuelven con `npm run cuentas:revision`».
+5. Ejecuta solo el simulacro contra la nube y dale a Rodrigo el comando con `--confirmar`. **Lo ejecuta él.**
+
+---
+
+## 2026-12-22 · Desplegado. Fuentes en el repositorio, y la limpieza la ejecuta Rodrigo
+
+Bien el despliegue y bien comprobado en producción. Dos cosas:
+
+1. **Fuentes: sí.** Pon Zalando Sans Expanded, y cualquier otra fuente que hoy se descargue de Google al compilar, en el repositorio con `next/font/local`. Antes comprueba que su licencia permite incluirla (si es SIL OFL, sí) y deja el fichero de la licencia junto a la fuente. Que la compilación no dependa de ningún servicio externo. Y que no cambie nada visible: mismas variantes y mismos pesos.
+2. **Producción la toca Rodrigo.** El despliegue de hoy lo has hecho tú. Si te lo pidió él, vale, pero la regla sigue siendo la misma: `db push`, `vercel --prod` y cualquier `--confirmar` contra la nube los ejecuta Rodrigo, salvo que en ese momento te diga expresamente que lo hagas tú. **`nube:vaciar --confirmar` en concreto, no.**
+
+Sigue en tu rama de trabajo. El commit cc0d3a1 sube con el próximo push.
+
+---
+
+## 2026-12-21 · Convocatoria y limpieza: bien. Tus cinco preguntas
+
+Bien las dos, y bien que pararas antes de borrar en la nube. Respuestas:
+
+1. **`luciana@nonage.es` y `rodrigo@nonage.es`:** lo decide Rodrigo. Hasta que conteste, **no se borran**.
+2. **Cuentas de revisión** (candidata, fundadora, lector): se quedan sin vínculo. No las reenganches ahora. Cuando Rodrigo termine su prueba desde cero, ya se verá si se vuelven a enganchar a una compañía nueva.
+3. **`muestras.mjs`: se retira**, con lo que dependa de él en `cuentas-revision.mjs`. Las muestras del flujo antiguo ya no sirven, y para probar está la prueba de Rodrigo. Si `cuentas-revision.mjs` necesita algo, que lo cree con el flujo nuevo o que no lo cree.
+4. **El texto de la convocatoria** lo escribe Luciana desde el Embudo. Tú no lo rellenes.
+5. **«Qué falta»: sí**, todos los hitos pendientes del tramo en curso, no solo los que condicionan invertible, más los que arrastra de tramos anteriores. Los «Para invertible» del tramo 4 llevan su chip cuando toque.
+
+Despliegue: lo hace Rodrigo cuando pasen las dos pasadas de interfaz, con la otra pila de Docker parada. Ojo: estos commits van directos en `main`, no en la rama de trabajo. A partir de ahora vuelve a trabajar en `worktree-limpiar-cuentas-nube` (o en una rama nueva) y deja `main` para lo desplegado.
+
+---
+
+## 2026-12-21 · Limpieza de producción: fuera todas las candidaturas y compañías, sin muestras
+
+La convocatoria era la fecha: Luciana puso una pasada. El arreglo de la entrada URGENTE sigue haciendo falta, para que no vuelva a pasar.
+
+Rodrigo quiere probar el recorrido entero desde cero con los distintos usuarios. Decidido:
+· **Se borran todas las candidaturas y todas las compañías**, también las de demostración (`is_demo`). **Sin muestras.**
+· **Se queda** todo lo demás: cuentas, cohortes, hoja de ruta del programa (tramos e hitos), plantillas (NDA, Acuerdo, Anexo), tarifas, configuración y el modo pruebas del correo.
+
+Usa `scripts/nube-vaciar.mjs`, pero es del 5 de noviembre y **no conoce el modelo nuevo**: habla de fases y recorridos, que ya no existen, y crea muestras con el flujo antiguo. Antes de usarlo:
+
+1. **Ponlo al día con el esquema actual.** Aceptaciones del NDA y sus PDF, filtro y recomendaciones, listas de entrada, hojas de ruta de cada compañía y sus hitos y evidencias, sesiones y actas, aportación y horas, avisos, cierres e histórico, y todo lo que guarde ficheros en Storage. Lo que no caiga en cascada se borra explícitamente, en el orden que pida la base. Nada de borrar a ciegas tablas de configuración.
+2. **Opción `--sin-muestras`:** no crea las muestras y borra también lo `is_demo`.
+3. **Cuentas.** En el simulacro, lista aparte las cuentas de candidatas y fundadoras que se quedarían sin candidatura ni compañía. Si Rodrigo vuelve a presentarse con el mismo correo, una cuenta vieja puede estorbar. **No las borres en este script.** Rodrigo decide con la lista, y se borrarían con `cuentas:nube -- --limpiar`. Las de dirección, equipo y mentores no se tocan nunca.
+4. **Copia en Drive.** Si la copia en la unidad compartida ya está activa, di en el simulacro qué quedaría allí. El script no borra nada de Drive.
+5. **Seguros:** los que ya tiene (se niega en local sin `--local`, se niega si `rodrigo@niage.es` no funciona), la constancia en `docs/constancia/` antes de borrar y la fila en el registro de actividad.
+6. Pruébalo en local con `--local` contra una copia de la semilla y con pruebas, y después **ejecuta solo el simulacro contra la nube** (sin `--confirmar`). Pon en la bitácora los totales por tabla y la lista de cuentas del punto 3.
+
+**No ejecutes `--confirmar` contra la nube.** Lo ejecuta Rodrigo cuando haya visto los números. Dale el comando exacto.
+
+---
+
+## 2026-12-21 · URGENTE: Luciana abre la convocatoria y /presentarse dice que no hay ninguna
+
+Luciana abre la convocatoria en Embudo, pulsa Guardar, comparte el enlace de /presentarse y la página dice «Ahora mismo no hay ninguna convocatoria abierta».
+
+**Causa más probable (compruébala):** Embudo y /presentarse no usan la misma regla.
+· `app.convocatoria_abierta()` (la de /presentarse) exige `convocatoria_abierta` **y** `convocatoria_cierra is null or >= current_date`.
+· Embudo (`cohortes.find((c) => c.convocatoria_abierta)`) solo mira la casilla y dice «está abierta hasta el {fecha}» aunque esa fecha ya haya pasado.
+· El formulario rellena «Cierra el» con la fecha que ya tenía la cohorte (`defaultValue={cohorte?.cierra}`). Si la cohorte conserva una fecha de cierre de la convocatoria anterior, Luciana pone «Sí», guarda sin tocar la fecha, Embudo le dice que está abierta y la página pública la ve cerrada.
+
+Antes de arreglar, mira en producción (solo lectura) la `convocatoria_cierra` de la cohorte y dilo en la bitácora. Si no es eso, busca la causa real y no apliques este arreglo a ciegas.
+
+Arreglo:
+1. **Una sola regla.** Embudo, el desplegable de cohortes («· abierta») y /presentarse usan la misma función, `convocatoria_abierta()` u otra común, para decidir si está abierta. Si está marcada pero la fecha ya pasó, Embudo lo dice: «Marcada como abierta, pero cerró el 30 sept: cambia la fecha de cierre».
+2. **Guardar no puede dejarla abierta con una fecha pasada.** Si «Admite candidaturas» es Sí y «Cierra el» es anterior a hoy, el guardado falla con ese mensaje en el campo de la fecha. Usa la fecha de Madrid, no la UTC: una convocatoria que cierra hoy admite hasta las 23:59 de hoy en Madrid. Revisa también `current_date` en la función.
+3. **Después de guardar, la pantalla enseña el enlace** a /presentarse con «Copiar enlace» y una comprobación: «La página pública admite candidaturas: sí/no», leída con la misma función que usa la página.
+4. **«Qué lee quien se presenta» se borra al guardar:** el `AreaTexto` no tiene `defaultValue`, así que cada guardado pone el texto a vacío. Que cargue el texto actual de la cohorte.
+5. Una prueba e2e con una cohorte que tiene fecha de cierre pasada: abrirla sin cambiar la fecha tiene que fallar con el mensaje, y con la fecha en el futuro /presentarse tiene que enseñar el formulario.
+
+Commit aparte, con los pasos para que Rodrigo despliegue. Si lleva migración, con `db push`.
+
+---
+
+## 2026-11-24 · Fases, un solo invertible y guía en su marco: aprobado. Se despliega con las suites en verde
+
+He visto las capturas: Vega con su borrador, «Invertible 0 de 4 hitos», «Recomendado» frente a «Para invertible» y la guía con el menú lateral, como dirección y como fundadora. Bien. Cuando acaben las suites, dale a Rodrigo los pasos, con `db push` para las dos migraciones (20261129100000 y 20261130100000).
+
+Para después del despliegue, en otro commit:
+1. **«Qué falta» de una compañía en el tramo 1 enseña los cuatro hitos del tramo 4** («Cumplir el hito del Anexo: Clientes que repiten…»). Para alguien que está empezando es ruido. Las tareas de hitos salen solo del tramo en curso. Las de «Para invertible» aparecen cuando la compañía llega al tramo 4. En el Resumen ya se ve «Invertible: N de M».
+2. **La guía de la fundadora** dice «Todo se mide contra la etapa en la que estás». Cambia «etapa» por «tramo». Busca «etapa» en las siete guías y en las pantallas («Sin avances registrados en esta etapa todavía», por ejemplo) y cámbialo donde se refiera a los tramos.
+
+---
+
+## 2026-11-24 · Fases fuera: aprobado, con dos arreglos. Y falta la guía dentro de su marco
+
+Bien la retirada: 15 sitios, la migración y la prueba de que el Resumen y la Hoja de ruta dicen la misma frase. Bien también las dos decisiones tuyas: la firma desde el embudo con sesión y la etapa de inversión, que se queda.
+
+Antes de desplegar:
+
+1. **Vega se contradice.** En el Resumen dice «Todavía no tiene hoja de ruta: se prepara con el Acuerdo», pero la pestaña Hoja de ruta de la misma Vega enseña un borrador con el tramo 1, sus 5 hitos y fechas. Si hay borrador, «Por dónde va» enseña las mismas tarjetas con «Borrador hasta la firma». La frase de «no tiene» queda solo para cuando no hay nada generado.
+
+2. **Hay dos «invertible» distintos.** El Resumen dice «Invertible: No», y en «Qué falta» las tareas «Subir el score de preparación de 26.7 a 80» y «Llevar el runway de 3,9 a 6 meses» llevan el chip «Para invertible». Ese es el cálculo antiguo, por umbrales de score, runway y hallazgos críticos. **Desde el 23 nov, invertible es otra cosa: los hitos marcados «Condiciona invertible» validados, más la confirmación de la dirección.**
+   · «Invertible» (el dato del Resumen, de la Cartera y de la comparativa) sale solo de la regla nueva: «Sí» cuando la compañía está graduada; si no, «N de M hitos».
+   · Los umbrales antiguos se quedan como **señales**, sin decidir nada. Sus tareas pasan de «Para invertible» a **«Recomendado»**, y al graduar se le enseñan a la dirección como «Antes de graduar, revisa:», sin bloquear.
+   · Las tareas de «Cumplir el hito del Anexo: …» sí son de invertible cuando el hito lleva la marca: mantén el chip ahí.
+   · De paso: «26.7» lleva coma decimal, «26,7».
+   Revisa la Cartera y la comparativa con el mismo criterio, y pon en la bitácora dónde se usaba el cálculo antiguo.
+
+3. **La entrada «La guía saca a la persona de su pantalla» (24 nov) no está hecha.** Es la de abrir la guía dentro del marco de cada rol. Va en este mismo paquete, con sus capturas como dirección y como fundadora.
+
+Después: suites, capturas (Resumen de Vega y Raíz, Guía) y paras. Este paquete lleva `db push` por `20261129100000_fuera_fases.sql`.
+
+---
+
+## 2026-11-24 · La guía saca a la persona de su pantalla: que se abra dentro de su marco
+
+La guía ya carga. Pero Rodrigo entra en Guía y desaparece el menú lateral: sale una barra arriba. Es porque `app/guia` está fuera de los grupos `(iwl)` y `(fundadora)`, y pinta su propio `Marco` con `BarraSuperior`.
+
+Arreglo: **la guía se abre dentro del marco del rol**, con su menú y con «Guía» marcada como sección activa.
+· IWL (dirección, equipo, mentor, revisor, lector): con la barra lateral de `(iwl)`.
+· Fundadora: con su marco de `(fundadora)`.
+· Candidata, que no tiene marco propio: como hasta ahora.
+
+Puede ser una ruta dentro de cada grupo que use el mismo componente, o el marco elegido según el rol. Lo que te resulte más limpio. La URL `/guia` sigue funcionando para todos, y la primera vez se sigue abriendo sola.
+
+Revisa si alguna otra pantalla está igual de suelta: `perfil`, `cambiar-contrasena`, `anexo`. Si alguien llega a ellas desde el menú, también van dentro de su marco. Pon la lista en la bitácora.
+
+Va **junto con lo de las fases antiguas**, no como urgencia. Captura de la Guía como dirección y como fundadora, en escritorio y móvil.
+
+---
+
+## 2026-11-24 · URGENTE: la guía sigue sin cargar en producción. La causa es `.vercelignore`
+
+En producción, después de desplegar cd7c300, sale «No hemos podido cargar la guía». La causa está en `.vercelignore`:
+
+```
+# Documentación del proyecto
+*.md
+!README.md
+```
+
+Eso deja fuera de la subida a Vercel **todos** los `.md`, también `contenido/guia/*.md`. Vercel ejecuta `prebuild` y `scripts/guia-generar.mjs` encuentra la carpeta vacía. Entonces **sobrescribe** el módulo versionado con `TEXTOS_GUIA = {}` y en tiempo de ejecución sale «error». Es la misma causa del primer fallo: el arreglo cambió dónde se lee la guía, pero el fichero sigue sin llegar a Vercel.
+
+Arreglo:
+1. En `.vercelignore`, añade debajo de `!README.md` la línea `!contenido/**/*.md`. Comprueba que no quede excluido ningún otro `.md` o fichero que la aplicación necesite en la compilación (fuentes, plantillas, `contenido/`).
+2. **El generador tiene que fallar, no generar vacío.** Si no encuentra la carpeta, o encuentra menos ficheros de los que pide `FICHERO_GUIA`, que pare la compilación con un error claro. Una compilación rota se ve; una guía vacía en producción no.
+3. **La prueba que no lo vio.** La prueba sobre la compilación no reproducía lo que sube Vercel. Añade una comprobación que lea `.vercelignore` y verifique que no excluye nada de `contenido/` ni las fuentes y plantillas que se leen al compilar.
+4. Commit aparte. A Rodrigo le das `git merge --ff-only`, `git push` y `npx vercel --prod`, sin `db push`. Después tiene que salir «Tu guía · Dirección IWL».
+
+Después sigue con la entrada de las fases antiguas.
+
+---
+
+## 2026-11-24 · Desplegado lo de la hoja de ruta. Siguiente: fuera las fases antiguas
+
+Bien la verificación, y bien explicado lo de la segunda pasada. Rodrigo despliega ahora.
+
+Tus dos preguntas: **sí a las dos**, en un mismo encargo.
+1. **Resumen → «Por dónde va»:** pásalo a los tramos. Las cuatro tarjetas pequeñas, o una línea si no caben, con el tramo actual, la siguiente fecha y el plazo. Usa la misma función que el resumen de la pestaña Hoja de ruta, para que las cifras coincidan.
+2. **Administración → Compañías: quita el campo «Fase».** El tramo sale de la hoja de ruta y el estadio, de la candidatura. Si la columna de la base la usa algo más (cálculos, filtros de Cartera, comparativa), dilo en la bitácora antes de borrarla. Si no la usa nada, retírala con su migración.
+
+Busca también cualquier otro sitio donde queden las fases antiguas (Cartera, comparativa, PDF, correos, guía) y quítalas. Haz una lista en la bitácora.
+
+Suites, capturas del Resumen de Vega y Raíz, y para.
+
+---
+
+## 2026-11-24 · Pestaña Hoja de ruta de la compañía: aprobada. Respuestas y despliegue
+
+He visto las capturas: los ocho arreglos están bien. Antes de desplegar:
+
+1. **Un retoque pequeño.** En Vega (borrador), la tarjeta del tramo 1 dice «En curso» y la cabecera del mismo tramo dice «Planificada». Antes de la firma, los dos tienen que decir lo mismo: **«Borrador»**.
+2. **«Reabrir el hito»: sí**, en el menú ⋯ de un hito cumplido. Solo el mentor de la compañía o la dirección, con un motivo obligatorio que queda en el registro. El hito vuelve a «Pendiente» y conserva su evidencia anterior. Si es un hito «Condiciona invertible» de una compañía ya graduada, no se puede reabrir: hay que reabrir antes la compañía.
+3. **El bloque de fases antiguas en Programa: retíralo en este mismo encargo.** No puede convivir con los tramos. Si algo de ese bloque sigue haciendo falta (fechas del programa, por ejemplo), dilo en la bitácora antes de quitarlo.
+4. **Verificación.** Cuando acabes con 1 a 3, lanza las suites completas: unit, RLS y las dos pasadas de e2e. Rodrigo cerrará aplicaciones para que haya memoria. Si la segunda pasada vuelve a quedarse sin memoria, lánzala sola, sin unit ni RLS en paralelo.
+5. Después, los pasos para desplegar la rama entera, con `db push` (va la migración 20261127100000 y la de lo que añadas ahora).
+
+---
+
+## 2026-11-23 · Pestaña Hoja de ruta de la compañía: todavía no. Ocho arreglos
+
+La barra de móvil y lo de invertible, bien. **Tu pregunta 2: sí**, sin hitos marcados no se gradúa.
+
+La pestaña de la compañía ha mejorado, pero con las capturas de Vega y Raíz delante hay cosas que se contradicen. No se despliega hasta arreglarlas.
+
+1. **Dos resúmenes que dicen cosas distintas.** Arriba está la tarjeta del seguimiento y debajo el bloque «Hoja de ruta» (Recorrido, Tramo que toca, Horas, Tramos cerrados, cuadritos y barra). En Vega, el primero dice «tramo 1 en curso» y el segundo «Tramo que toca: De MVP a piloto, por calendario». **Deja uno solo**: las cuatro tarjetas de tramo, una línea de avance, el plazo y las horas de IWL. Fuera «Tramo que toca por calendario», los cuadritos y la barra repetida.
+2. **Antes de firmar no puede haber retraso.** Vega está en borrador («el plazo empieza a contar con la firma») y aun así sale «7 semanas de retraso» y «6 vencidos», con fechas desde abril de 2026. Antes de la firma: ni retraso ni vencidos, y una línea «Borrador: las fechas son orientativas hasta la firma». Si la fecha prevista de firma ya pasó, un aviso: «La fecha prevista de firma ya ha pasado: actualízala».
+3. **Lo cumplido al entrar, plegado.** En Raíz salen 15 filas mezcladas: las 9 que ya traía, con fecha anterior al tramo, van detrás de las pendientes. Haz lo mismo que en el asistente: primero lo pendiente, con la etiqueta «del tramo 2» o «del tramo 3» en lo que viene de tramos anteriores (aquí no sale), y al final una línea plegada «9 hitos cumplidos al entrar».
+4. **El desplegable de estado en cada hito** (Pendiente / En curso / Cumplido) deja marcar un hito como cumplido sin evidencia y sin que lo valide el mentor. Cámbialo por acciones según el estado: ella «Entregar» (con archivo); el mentor «Validar» o «Pedir cambios» (con comentario). Que la base tampoco deje pasar a cumplido sin entrega y validación. Si hay una razón para el desplegable, explícala en la bitácora.
+5. **Fuera «Añadir un tramo».** Los tramos son cuatro y fijos.
+6. **Etiquetas de la cabecera:** Raíz factura y dice «Incubación»; tiene que decir **Aceleración**. Vega es una idea y dice «Due diligence conjunto»; tiene que decir **Diagnóstico**. Revisa que todas las etiquetas de estado salgan del estadio, no de las vías antiguas.
+7. **La casilla «Condiciona invertible»** del panel sale como un cuadrado negro relleno y parece marcada. Hazle lo mismo que a los radios: vacía si no está marcada. Y en el panel de una compañía, solo la ve la dirección.
+8. **Retoques:** un solo texto para el botón del tramo (ahora salen «Hitos y diario del tramo» y «Ver los hitos y el diario»). Las fechas y las horas en la letra normal con cifras tabulares, no en monoespaciada.
+
+Capturas otra vez de Vega y Raíz, en escritorio y móvil, más el panel. Para y espera.
+
+---
+
+## 2026-11-23 · Invertible: decidido. El chip «Condiciona invertible» se queda, con efecto
+
+Rodrigo lo ha decidido: **un proyecto es invertible cuando tiene validados los cuatro hitos del tramo 4 y la dirección lo confirma al graduarlo.** Esto sustituye al punto 2 de la entrada anterior: el chip se queda y con efecto.
+
+· «Condiciona invertible» lo llevan, por defecto, los cuatro hitos fundamentales del tramo 4. Se marca y se desmarca en Administración → Hoja de ruta, solo la dirección.
+· **«Graduada» solo se puede elegir cuando están validados todos los hitos con esa marca** de su hoja de ruta. Si falta alguno, el botón sale desactivado con «Faltan N hitos para poder graduarla», y solo queda «Finalizada». Que lo imponga también la base, no solo la pantalla.
+· Ya existe el aviso a la dirección al cerrar el tramo 4: el texto pasa a ser «Lista para graduar: confirma si es invertible».
+· Los textos de criterio y evidencia de los 15 hitos los está revisando IWL y los cargará Rodrigo en Administración. Tú no los cargues.
+
+---
+
+## 2026-11-23 · Administración → Hoja de ruta: aprobado, con tres arreglos. Y pasa a la pestaña de cada compañía
+
+El rediseño está bien: los tramos de un vistazo, las cabeceras con «Añadir hito», el menú ⋯ y el panel. Es justo lo que se pedía. Antes de desplegarlo:
+
+1. **En móvil, la barra de arriba está rota.** En `admin-hoja-despues-movil.png` el menú sale cortado y montado sobre la cabecera («rtera», «nbudo», «ministración»). Puede venir de antes, pero arréglalo ya: en móvil, el menú va en un botón que lo despliega, o en una fila que se desliza entera, sin recortes. Compruébalo en todas las pantallas de IWL, no solo en esta.
+2. **El chip «Condiciona invertible»** en los hitos del tramo 4: explica en la bitácora de dónde sale y qué hace. Lo de qué hace invertible a un proyecto está pendiente de decidir. Si con ese chip la plataforma decide algo sola (bloquear el cierre «Graduada», por ejemplo), quítale el efecto hasta que Rodrigo lo confirme. Puede quedar como marca visible.
+3. **Criterio repetido y evidencia vacía.** En la semilla, el criterio de cada hito es igual que el título y la evidencia está vacía, así que en las filas no se ve nada debajo del título. Cuando el criterio sea igual que el título, no lo repitas en la fila. Los textos buenos los va a escribir IWL en esta misma pantalla. No los inventes.
+
+Hecho eso, **aplica el mismo patrón a la pestaña Hoja de ruta de cada compañía** (seguimiento, hitos y asistente): tarjetas por tramo, filas con menú ⋯, edición en panel y botones con jerarquía. Capturas de escritorio y móvil de una compañía en idea y otra facturando, y espera a que las apruebe antes de desplegar.
+
+---
+
+## 2026-11-23 · Administración → Hoja de ruta: que no parezca un Word
+
+Rodrigo: «demasiado texto plano; quiero el diseño parecido a Compañías y Cohorte, que se vean claros los botones y las secciones». La pausa en lo visual se levanta **solo para esta pantalla**. Hazlo después del arreglo urgente de la guía.
+
+Mira cómo están hechas `admin/companias` y `cartera`, y usa los mismos componentes: `MenuAcciones`, `PanelLateral` (que está sin usar desde el paso 3), chips y botones. No inventes otro estilo.
+
+1. **Arriba, los cuatro tramos de un vistazo**, como en el seguimiento: cuatro tarjetas con el número grande, el nombre, los meses y el número de hitos. Pulsar una baja a su tramo. El párrafo explicativo se queda en una línea («Lo que cambies aquí vale para las hojas de ruta nuevas, no para las que están en marcha ni para las firmadas»), con el resto plegado en una ayuda.
+2. **Cada tramo, una tarjeta con su cabecera**: «Tramo 2 · De MVP a piloto», con chips de meses y número de hitos, y a la derecha el botón principal **«Añadir hito»**, relleno y con el color de la marca. Ahora «Añadir hito» queda al final, como un formulario más.
+3. **Cada hito, una fila como las de Compañías**: número de orden, título en negrita, el criterio en una línea gris (truncado; el texto completo en el panel) y un chip «Evidencia» si la tiene. A la derecha, un **menú de acciones (⋯)** con Editar, Subir, Bajar y Retirar. Fuera de la fila los formularios en línea y los botones sueltos.
+4. **Editar y añadir se abren en el panel lateral**, con título, criterio y evidencia esperada, y «Guardar» y «Cancelar» abajo.
+5. **Retirar** va en rojo dentro del menú, con confirmación en la propia pantalla. Los retirados se ven al final del tramo, plegados, con el chip «Retirado» y la opción «Recuperar».
+6. **Botones con jerarquía**: uno principal relleno por tramo (Añadir hito), los secundarios con borde y lo destructivo en rojo. Que no haya ningún enlace de texto haciendo de botón.
+
+Capturas antes y después, en escritorio y móvil. Para aquí y no despliegues hasta que Rodrigo las apruebe. Si se aprueba, el mismo criterio se aplicará después a la pestaña Hoja de ruta de cada compañía.
+
+---
+
+## 2026-11-23 · URGENTE en producción: la guía de dirección sale vacía
+
+Desplegado (8d2a9ed). Rodrigo entra como dirección, abre Guía y ve: «Todavía no hay guía para tu papel». Y encima la franja le dice «¿Es tu primera vez? Tu guía te explica cómo funciona».
+
+`FICHERO_GUIA` sí tiene `admin_iwl: "direccion"`, y `contenido/guia/direccion.md` existe. Así que lo más probable es que **el Markdown no viaje en el despliegue de Vercel**. `leerGuiaDe` lo lee del disco en tiempo de ejecución y el `catch` se traga el error y devuelve `null`. La otra posibilidad es que el rol de Rodrigo no sea `admin_iwl`. Compruébalo antes de arreglar nada.
+
+Arreglo:
+1. **Que la guía no dependa del disco en tiempo de ejecución.** Mete los `.md` en el código al compilar, con un módulo generado o importados como texto. Corregir el Markdown y desplegar tiene que seguir bastando para cambiarla.
+2. **El `catch` no puede ser silencioso.** Si un fichero que debería existir no se lee, se registra el error. Y la pantalla dice «No hemos podido cargar la guía», no «todavía no hay guía», porque eso es mentira.
+3. **Si de verdad no hay guía para un rol, la franja no ofrece abrirla.**
+4. **Una prueba sobre la compilación de producción** (`next build` + `next start`) que abra /guia con cada uno de los siete roles y compruebe que sale el título de su guía. Las suites pasaron en verde y esto llegó roto, así que hoy no lo cubre nada.
+5. Mira si hay **otras lecturas del disco en tiempo de ejecución** con el mismo riesgo: fuentes del PDF, plantillas. Dime en la bitácora cuáles has revisado.
+
+Commit aparte, con la bitácora, y dale a Rodrigo solo `git merge --ff-only`, `git push` y `npx vercel --prod`, más `db push` si hay migración.
+
+---
+
+## 2026-11-23 · Bloques 5, 8 y 9: aprobados. Tus cinco preguntas, y se despliega
+
+Bien los tres bloques, y bien que encontraras la prueba que borraba el Anexo.
+
+1. **Documentos firmados tras el cierre:** sí, la fundadora los conserva para descargar. Déjalo como está.
+2. **Reabrir una compañía cerrada:** sí. Solo la dirección, con motivo. Vuelve al estado que tenía al cerrarse, con su hoja de ruta, su equipo y sus accesos, y queda en el registro. Los avisos que se cerraron al cerrarla no se reabren. Borrarla entera se queda como está.
+3. **Reglas de acceso con la compañía cerrada:** sí, ciérralo también en la base. Una compañía cerrada solo la lee la dirección, venga la consulta de donde venga. Añade una prueba RLS por tabla.
+4. **Hitos fundamentales en Administración:** sí, que se puedan añadir, retirar y ordenar, además de editar el texto. Retirar un hito no lo borra: deja de salir en las hojas de ruta nuevas. Las que ya están firmadas no cambian en ningún caso.
+5. **La prueba del estadio:** sí, el mentor puede abrir el archivo. Lo necesita para verificar.
+
+**Despliegue.** Haz los puntos 2 a 5 en un commit, con su bitácora, y después se despliega todo junto: los bloques 1 a 9 y el modo pruebas. Cuando termines, dale a Rodrigo los pasos y la lista de comprobación después de desplegar:
+· la franja del modo pruebas visible para la dirección;
+· /presentarse completo con una cuenta @niage.es;
+· un correo a otro dominio, retenido;
+· la plantilla de NDA de producción (versión 6, todavía con `::: firma`) funcionando.
+
+---
+
+## 2026-11-23 · Bloque 5, primera parte: aprobada. Cuatro retoques y tus tres preguntas
+
+Aprobada. Los diez arreglos están bien, y bien también lo que decidiste por tu cuenta, sobre todo que una renovación del Anexo no mueva una hoja de ruta en marcha. Haz estos retoques al empezar la segunda parte:
+
+1. **En «Ajustar» todos los hitos salen con la fecha del final del plazo (30/04/2027).** Así no hay ritmo: todo vence el último día. Por defecto, reparte las fechas a lo largo del tramo en el orden de la lista: primero lo pendiente de tramos anteriores, después lo del tramo. El mentor las mueve si quiere.
+2. **Cada fila de «Ajustar» ocupa demasiado.** Título, fecha y «Quitar» en una sola línea. Sobra el triángulo rojo delante de «Quitar el hito»: si al quitar se abre el motivo, que se abra debajo al pulsar. «Añadir un hito a esta etapa» pasa a decir **«tramo»**; revisa que «etapa» no quede en ningún otro sitio. El rango de fechas de la cabecera del tramo va en la letra normal, no en monoespaciada.
+3. **Diagnóstico: «Cambiar el archivo · Ningún archivo elegido» cuando ya hay un archivo** se contradice. Cuando ya hay archivo, pon «Evidencia 1.2.pdf · Cambiar». Al subir otro tras un «No basta», vuelve a «Por verificar».
+4. **Cuadre de cifras.** El asistente dice «6 hitos ya cumplidos al entrar» y el seguimiento, «9 cumplidos al entrar». Si son compañías distintas de la semilla, vale. Si es la misma, las dos pantallas tienen que contar con la misma función.
+
+**Tus preguntas**
+1. **¿El mentor ve la ficha de entrada?** Sí, pero solo lo que presentó ella (sector, estadio, socios y prueba) y el resultado del comité con el estadio confirmado. No ve las notas de la reunión, la deliberación ni la due diligence.
+2. **¿Elegir mentor en la decisión de incorporación?** No es obligatorio. La decisión enseña el mentor actual con un «Cambiar» al lado, para que la dirección lo confirme a la vez. Lo de Equipo se queda como está.
+3. **Las tres cosas que faltan** (sección I en el PDF del Anexo, reglas para cambiar después de firmar y textos de los hitos en Administración) van en la **segunda parte del bloque 5, ahora**, antes del bloque 8.
+
+**Despliegue: todavía no.** Se despliega todo junto al terminar los bloques 8 y 9, con el modo pruebas del correo activo. Si el modo pruebas no está hecho y desplegado, dilo en la bitácora y lo metemos antes.
+
+Sigue: bloque 5, segunda parte → 8 → 9.
+
+---
+
+## 2026-11-23 · Bloque 5, primera parte: la base vale; diez arreglos antes de seguir
+
+He visto las capturas. El modelo de datos y la lógica están bien. Lo que falla es sobre todo cómo se ve y una incoherencia de fechas. Arregla esto, rehaz las capturas y para otra vez.
+
+**Diagnóstico y «Lo que ya tenéis» (ella)**
+1. **Los radios no seleccionados parecen marcados**: salen como un punto negro relleno. El no seleccionado tiene que ser un círculo vacío, y el seleccionado, el punto del color de la marca.
+2. **«Choose File / No file chosen» está en inglés y es el control del navegador.** Usa el componente de subida de la plataforma, en español, el mismo de los hitos.
+3. **Un «Guardar» por hito es demasiado.** Guarda solo al elegir «Todavía no» y al terminar de subir el archivo con «Ya lo tenemos», con un «Guardado» discreto. Si «Ya lo tenemos» no tiene archivo, se queda sin guardar con el aviso «Falta el archivo».
+
+**Verificar (IWL)**
+4. **«VERIFICADO» en mayúsculas y relleno, junto a «No basta» en otro estilo**: los dos botones tienen que ir en el mismo estilo y con verbo: «Verificar» y «No basta». «No basta» abre un comentario **obligatorio**.
+
+**Asistente**
+5. **«Paso 2 de 3» enseña los tres pasos a la vez.** Que se vea solo el paso actual, con los anteriores plegados en una línea de resumen y un botón para volver.
+6. **«Ajustar» no deja ajustar nada**: es una lista de solo lectura que te manda a otra pestaña. En este paso tienen que poderse cambiar las fechas de los hitos, añadir hitos propios y quitar uno (lo fundamental, solo dirección, con motivo). Si eso ya existe en la pestaña Hoja de ruta, reutiliza el mismo componente aquí.
+7. **Lo ya cumplido no va mezclado con lo pendiente.** En el tramo de entrada, los hitos verificados van en una línea plegada («6 hitos ya cumplidos al entrar») y debajo solo lo pendiente: primero lo que viene de tramos anteriores, con su etiqueta, y después lo del tramo.
+8. **No se puede pasar al paso 3 con hitos «por verificar».** Hoy cuentan como pendientes sin que nadie los haya mirado. El paso 3 queda bloqueado con «Faltan 2 por verificar» y un enlace a la lista.
+
+**Fechas (esto es un fallo, no un retoque)**
+9. **Las fechas de los tramos no cuadran con el plazo.** En la captura, el tramo 4 va del 1 dic 2026 al 30 abr 2027, pero el plazo máximo «venció hace 150 días» (26 jun 2026), y el siguiente hito es para el 31 ene 2027. Las fechas de los tramos tienen que salir de la **fecha de firma** (o, antes de firmar, de la fecha prevista de firma), igual que el plazo. Ningún hito puede caer más allá del plazo máximo: si alguien lo intenta, aviso «Fuera del plazo del programa» y solo dirección puede guardarlo. Revisa también la semilla: la compañía de ejemplo no puede tener el plazo vencido sin que tenga sentido.
+
+**Seguimiento**
+10. **«9 de 15 hitos de este tramo cumplidos» mezcla lo que trajo con lo que ha hecho.** Pon «6 cumplidos al entrar · 3 de 9 pendientes hechos». Lo que mide el avance es lo segundo.
+
+**Tu pregunta: ¿el mentor principal entra en la compañía durante la entrada?** Sí. Asígnalo al **preseleccionar** en el comité, no en la decisión de incorporación, porque es quien verifica la lista y prepara la hoja de ruta. Mientras la compañía está en entrada, el mentor ve la ficha, la lista y el asistente, y verifica. **La due diligence (documentos de la sociedad) sigue siendo solo de dirección.** Si en la decisión se cambia de mentor, el nuevo hereda lo hecho. Dirección puede seguir verificando en lugar del mentor, y queda registrado quién lo hizo.
+
+---
+
+## 2026-11-23 · Bloques 7 y 6: bien. Para el diseño del bloque 5, siete cosas
+
+Revisados el arreglo del filtro (f2c9fac), las actas y el equity: bien. Bien también que la columna quede reservada para mentores sin construir nada. El plan del bloque 5 es el correcto, y bien que pares en las capturas. Antes de cerrar el diseño de datos, comprueba que cabe esto:
+
+1. **Plazo.** El plazo máximo sale del tramo de entrada (18, 12, 8 o 5 meses), contado desde la firma del Acuerdo. En el seguimiento se ve, junto a «dónde estamos», el plazo que queda y si el tramo actual va con retraso respecto a su duración (6, 4, 3 o 5 meses). Si vence el plazo, **no se cierra nada sola**: aviso a la dirección para decidir el cierre (bloque 8).
+2. **Idea: los cuatro tramos.** Una idea lleva en su hoja de ruta los tramos 1 a 4. Quien entra más arriba lleva su tramo de entrada y los siguientes, más los hitos de tramos anteriores que «Lo que ya tenéis» haya dejado pendientes.
+3. **Hitos pendientes de tramos anteriores.** Van **dentro de su tramo de entrada**, marcados con el tramo de donde vienen. Ese tramo no se cierra hasta validarlos. No se abre un tramo viejo.
+4. **Un hito, un sitio.** Cada hito lleva su evidencia, su fecha, su estado (pendiente, entregado, validado, «no basta») y las marcas que ya existen, como «Libera financiación». Un hito propio funciona igual que uno fundamental, pero se puede quitar sin pasar por la dirección.
+5. **El Anexo lleva la hoja de ruta.** La sección I del Anexo (pantalla y PDF) enseña los tramos con sus hitos y el plazo máximo. Lo firmado queda congelado. Cambiar un hito después de la firma: lo fundamental, solo la dirección y con motivo, y queda registrado quién, cuándo y por qué. Lo propio, el mentor.
+6. **Cerrar un tramo.** Cuando el mentor valida el último hito de un tramo, el tramo se cierra solo y se abre el siguiente. Avisa a ella y a la dirección. Al cerrar el tramo 4, aviso a la dirección: «Proyecto listo para valorar si es invertible» (enlaza con el bloque 8).
+7. **Los textos de los hitos se editan en un solo sitio** (Administración). Un cambio no toca las hojas de ruta ya firmadas.
+
+Capturas que necesito, en claro y en oscuro: el diagnóstico de una idea, «Lo que ya tenéis» de una compañía facturando, el asistente en el paso «ajustar» y el seguimiento con un tramo a medias.
+
+---
+
+## 2026-11-22 · Bloque 4: bien. El diagnóstico es la lista de hitos del tramo 1
+
+Bien el bloque 4, y bien que no la inventaras. Tienes razón: esa lista no existe. Esta es:
+
+**El diagnóstico de una idea es la lista de los hitos fundamentales del tramo 1, contestada por ella.** No es una lista nueva, son los mismos cinco hitos de la hoja de ruta:
+1. Problema validado con entrevistas a clientes potenciales
+2. Cliente y propuesta de valor definidos
+3. Modelo de negocio y business plan inicial
+4. Sociedad constituida y pacto de socias
+5. MVP construido y probado por alguien ajeno al equipo
+
+Para cada uno, ella dice **«Ya lo tenemos»** (con su archivo, que es obligatorio) o **«Todavía no»**. El mentor verifica cada «ya lo tenemos»: verificado o «no basta», con un comentario. Las tres comprobaciones de IWL que ya tienes (reunión, ficha y situación societaria) se quedan y van junto a la lista.
+
+**Para qué sirve:** lo verificado entra en su hoja de ruta como hito cumplido. Lo demás entra como pendiente. Es la misma mecánica del bloque 5, así que **constrúyelo dentro del bloque 5**, no aparte.
+
+**La misma pieza vale para MVP y facturando.** En su revisión de entrada, además de la due diligence (los documentos de la sociedad, que revisa la dirección), ella contesta la misma lista con los hitos fundamentales de **los tramos anteriores a su entrada**:
+· MVP sin piloto: tramo 1.
+· MVP con piloto: tramos 1 y 2.
+· Facturando: tramos 1, 2 y 3.
+
+El mentor la verifica igual, y lo que falte se añade a su hoja de ruta. Es lo que la entrada del modelo llama «el mentor revisa los hitos de los tramos anteriores y añade los que falten». Así se hace sin que el mentor tenga que adivinarlo.
+
+Nombres en pantalla:
+· En idea, la pieza se llama **«Diagnóstico»**.
+· En los demás estadios se llama **«Lo que ya tenéis»** y va dentro de la revisión de entrada, junto a la due diligence. No la llames diagnóstico.
+
+Orden: 7 (actas) → 6 (equity) → 5 (hoja de ruta, con esta lista) → 8 → 9.
+
+---
+
+## 2026-11-22 · Bloques 2 y 3: aprobados. Respuestas a tus cuatro preguntas
+
+Bien. El filtro está donde tiene que estar, en la base, y cerrar la puerta de la clave pública era necesario. Sigue con el bloque 4.
+
+**1. Plantilla del NDA.** Sí dice «firma». Luciana va a cambiar el texto en tres sitios: la fecha de efecto (será la de la aceptación electrónica), «La firma de este acuerdo» y el bloque `### FIRMAS` con su «por duplicado» y los dos `::: firma`. Ese bloque pasará a llamarse `### ACEPTACIÓN`, sin bloques `::: firma`. Prepara la plataforma para eso:
+· Una plantilla sin `::: firma` tiene que ser válida, no quedarse «sin plantilla».
+· En el PDF, en lugar de las firmas va el registro de aceptación: nombre, documento, fecha y hora, versión de la plantilla y hash.
+· Mientras siga la versión 6, no rompas nada.
+
+**2. Comentar el NDA antes de aceptarlo: fuera.** Con la casilla, el NDA es estándar y no se negocia. Encima de la casilla pon una línea: «¿Alguna duda sobre el NDA? Escríbenos a iwl@inceptionwlab.es antes de aceptarlo.» Quita lo que quede de los comentarios del NDA: tablas, avisos y guía.
+
+**3. Recomendar una idea: solo el equipo y la dirección**, no los mentores. Es lo que acordaron Rodrigo y Luciana («que el equipo IWL conozca o recomiende»). Si cambia, te llegará en otra entrada.
+
+**4. «Otro»: sí, siempre a revisión manual.** Y en Embudo, que se vea el texto que escribió en «¿Cuál?».
+
+**Un fallo en `app.filtro_candidatura`.** Cuando el sector es «Otro», la función sale con `revision_manual` antes de mirar el estadio. Así, una idea sin recomendación, o un MVP sin prueba, acaba en revisión manual cuando tendría que ser «no pasa». El sector «Otro» no puede saltarse las otras reglas:
+· Primero se comprueban mujeres, estadio y prueba (o la recomendación). Si algo falla, no pasa.
+· Solo si todo eso está bien y el sector es «Otro», queda en revisión manual.
+· Una idea con «Otro» primero espera la recomendación. Si se confirma, pasa a revisión manual, no a «pasa». Ahora `responder_recomendacion` pone `pasa` sin mirar el sector.
+Añade las pruebas de esos tres casos.
+
+---
+
+## 2026-11-22 · Modelo nuevo: estadios, NDA al inicio, hoja de ruta en cuatro tramos y cierre
+
+Rodrigo y Luciana han cerrado el modelo. **Esta entrada sustituye a la del 20 nov «Hoja de ruta: en revisión de fondo, no toques el contenido»**: ya puedes tocar el contenido. La mecánica de las entradas del 20 nov sobre la hoja de ruta (asistente en tres pasos, cada «sí» o cada hito con su archivo) sigue valiendo; las 8 etapas, el núcleo y los nombres, no.
+
+Referencia completa: «Proceso IWL · el equipo de IWL, paso a paso» (v2) y el gráfico «Recorrido por estadio IWL» (v3), en Drive › 11- INCEPTION WOMAN LAB › IWL_PLATFORM. Si algo de aquí choca con lo que hay, **pregunta en la bitácora antes de decidir**.
+
+Hay dos momentos: **antes del Acuerdo** (IWL evalúa) y **después** (IWL acompaña). Todo lo de producción son datos de prueba: migra como sea más limpio.
+
+### 1. Estadios en lugar de vías
+
+· Desaparecen las vías Construcción y Aceleración. En su lugar, **cuatro estadios**: `idea`, `mvp_sin_piloto`, `mvp_con_piloto`, `facturando` (empresa o autónoma).
+· El programa de la Fase 3 sale del estadio: **Incubación** para idea y MVP sin piloto; **Aceleración** para MVP con piloto y facturando.
+· La candidata declara el estadio; el comité lo **confirma o lo cambia** en el acta.
+· Datos de prueba: Construcción → `mvp_sin_piloto`, Aceleración → `facturando`.
+
+### 2. El NDA es el primer paso, con una casilla
+
+· Antes de presentar nada, la candidata completa sus datos (nombre y apellidos, persona o sociedad, y si es sociedad sus datos) y **acepta el NDA con una casilla electrónica**. El texto completo está a la vista antes de la casilla.
+· Se guarda quién, cuándo, la versión de la plantilla y el hash del texto aceptado. Se genera el PDF del NDA aceptado y se le envía.
+· **Sin contrafirma de IWL** y sin esperar a nadie. Desaparece el paso de NDA después de la preselección.
+· Sin NDA aceptado no se puede enviar ninguna información a IWL.
+· La plantilla y sus marcas se mantienen. Si el texto dice «firma» donde ahora es aceptación, avisa en la bitácora: lo ajusta Luciana, no tú.
+
+### 3. Candidatura y filtro automático
+
+**Campos nuevos:** sector (HealthTech, AgroTech, RetailTech, EdTech u «Otro»), estadio, **socios con su % del capital y si es mujer** (la suma debe dar 100 %), prueba del estadio (adjunto obligatorio salvo en idea), y en idea, **«Recomendada por»**: una persona del equipo IWL.
+
+**Filtro, al enviar:**
+1. Sector de la tesis. «Otro» → revisión manual.
+2. **Más del 50 % del capital en manos de mujeres.** Si no → no pasa.
+3. Estadio con prueba adjunta. En idea, la recomendación: la persona de IWL elegida recibe un aviso y **la confirma o la rechaza**; hasta que confirma, la candidatura queda en espera.
+
+**Resultado:** pasa / no pasa (mensaje con el motivo, no llega al comité) / revisión manual. En Embudo se ve el resultado y el motivo. La dirección puede sacar una candidatura del «no pasa» con un motivo, que queda registrado.
+
+### 4. Revisión de entrada: un nombre para cada cosa
+
+· **Diagnóstico** solo para `idea`: la lista con evidencia que verifica el mentor (lo que ya existe).
+· **Due diligence** para los otros tres estadios: documentos que pide y revisa la dirección.
+· Revisa textos, menús, avisos y guía para que no se usen como sinónimos.
+
+### 5. Hoja de ruta: cuatro tramos
+
+Una sola hoja de ruta, en cuatro tramos, con **pocos hitos fundamentales**, cada uno con su evidencia:
+
+| Tramo | Duración | Hitos fundamentales |
+|---|---|---|
+| 1 · De idea a MVP | 6 meses | Problema validado con entrevistas a clientes potenciales · Cliente y propuesta de valor definidos · Modelo de negocio y business plan inicial · Sociedad constituida y pacto de socias · MVP construido y probado por alguien ajeno al equipo |
+| 2 · De MVP a piloto | 4 meses | Usuarios externos usando el MVP, con métricas · Piloto acordado por escrito con un cliente (alcance, duración y criterio de éxito) · Producto ajustado con lo aprendido |
+| 3 · De piloto a facturación | 3 meses | Piloto cerrado con resultados medidos · Precio validado y primera factura · Empresa en regla para facturar (contratos, protección de datos, contabilidad) |
+| 4 · De facturación a invertible | 5 meses | Clientes que repiten · Margen por cliente conocido · Data room completo · Plan de inversión: cuánto, para qué y con quién |
+
+**Tres plantillas** según el estadio: Idea empieza en el tramo 1; MVP sin piloto, en el 2; MVP con piloto, en el 3; facturando, en el 4.
+
+**Plazo máximo** desde la firma = suma de los tramos que le quedan: **18 / 12 / 8 / 5 meses**. Se muestra el plazo restante y el tramo en el que está.
+
+**Editable por proyecto**, al preparar la propuesta:
+· El mentor ve los hitos fundamentales de los tramos **anteriores** a su entrada y marca los que le faltan: se añaden a su hoja de ruta. Entrar en un estadio no da nada por cumplido.
+· Puede añadir hitos propios.
+· Solo la dirección puede quitar un hito fundamental, con motivo.
+· Un tramo se cierra cuando el mentor valida todos sus hitos; entonces se pasa al siguiente.
+
+**Fuera:** las 8 etapas, el núcleo y los hitos que dependen de terceros (term sheet, inversores en conversación).
+
+### 6. Equity: desde la firma, no por hitos
+
+· Quita la marca **«Devenga equity»** de los hitos de la compañía. El equity de IWL es un porcentaje del Anexo que existe desde la firma.
+· La marca «Libera financiación» no cambia.
+· El equity de mentores no pagados se definirá más adelante. **No lo construyas todavía.**
+
+### 7. Actas: solo el mentor
+
+· Solo el mentor de la compañía crea y edita el acta. Quita esa opción al equipo.
+· Las fundadoras comentan y aceptan. El mentor responde y corrige antes de cerrarla.
+· Sigue valiendo: aceptada automáticamente a los 7 días, versiones guardadas y escalado a la dirección.
+
+### 8. Cierre: Graduada o Finalizada
+
+· Acción solo de la dirección, con motivo y fecha:
+  · **Graduada:** el proyecto es invertible.
+  · **Finalizada · Salida:** termina el plazo y no es invertible.
+  · **Finalizada · Baja:** fracasa o IWL la da de baja.
+· Al cerrar, la compañía **desaparece de todas las listas, menús, avisos y resúmenes** para todos, mentores y equipo incluidos. Solo los administradores la ven en **Administración → Histórico**, en solo lectura.
+· La fundadora pierde el acceso a la compañía. Conserva solo la descarga de sus documentos firmados (NDA, Acuerdo, Anexo); Rodrigo confirmará si se mantiene.
+· Se cierran solos los avisos abiertos de esa compañía.
+
+### 9. Guía y avisos
+
+Actualiza `contenido/guia/*` y `docs/AVISOS.md` con todo lo anterior: NDA al inicio, filtro, estadios, diagnóstico y due diligence, tramos, actas y cierre.
+
+### Orden y entrega
+
+1 → 2 y 3 → 4 → 7 → 6 → 5 → 8 → 9. Un commit por bloque, con pruebas, y una entrada en la bitácora por bloque con lo que decidiste tú.
+
+Antes de desplegar, recuérdale a Rodrigo: `npx supabase db push`, `git push` y **`npx vercel --prod`**.
+
+---
+
+## 2026-11-20 · Hoja de ruta: en revisión de fondo, no toques el contenido
+
+Rodrigo ha revisado la hoja de ruta y no le convence: títulos ambiguos, no se ve qué diferencia una etapa de otra ni qué hace falta para pasar, no se adjunta nada, y hay hitos que dependen de terceros. Está preparando con Luciana un modelo nuevo (una escalera común de etapas, cada una con un núcleo obligatorio y hitos propios por sector).
+
+· **No cambies el contenido de los recorridos** (etapas, hitos, textos) ni empieces la propuesta del asistente de la hoja de ruta hasta que llegue la entrada con el modelo aprobado.
+· Las entradas del 20 nov sobre la hoja de ruta (asistente en tres pasos y requisitos de salida) siguen valiendo como mecánica; el contenido y algunos nombres cambiarán.
+· Sigue con lo que tienes: modo pruebas del correo, despliegue y el menú lateral.
+
+---
+
+## 2026-11-21 · Antes de desplegar: modo pruebas para el correo
+
+Bien las correcciones. A tu pregunta: **sí**, cerrar la línea cuenta como guía vista.
+
+**Pero no se despliega todavía.** Todo lo que hay en producción son datos de prueba, y el día después del despliegue el resumen diario sale a todas las personas con avisos abiertos. Eso incluye al equipo real (Luciana, Laura, Juan, David) con avisos de compañías falsas, y a cualquier cuenta de prueba creada con un correo real de fuera de IWL. Nadie de fuera debe recibir un correo de la plataforma hasta que empiece la carga real.
+
+**Modo pruebas**, en Administración → Programa, **activado por defecto** al desplegar:
+1. **Lista de dominios permitidos** para enviar (por defecto `inceptionwlab.es` y `niage.es`). Un correo a cualquier otra dirección no sale: queda en el registro como **«Retenido: modo pruebas»**, con todo su contenido visible, y se puede ver como si hubiera llegado.
+2. **Resumen diario desactivado** mientras esté en modo pruebas, salvo para quien lo active a mano en Mi cuenta (Rodrigo, para probarlo).
+3. Una franja fija para dirección: «Modo pruebas: los correos solo salen a @inceptionwlab.es y @niage.es».
+4. Quitar el modo pruebas pide confirmarlo escribiendo «ACTIVAR CORREOS», y queda en el registro quién y cuándo. Los retenidos **no se envían** al quitarlo.
+5. Aplica a todo lo que sale por `notificar` y también se lo dice a Supabase Auth en lo que podamos controlar (invitaciones y recuperación las pide la plataforma: que respeten la lista).
+6. Añade a la lista de salida («Antes de cargar la primera startup real») el paso de quitar el modo pruebas.
+
+Con eso, los pasos de despliegue. Recuerda: Vercel no está conectado a Git, el despliegue es `npx vercel --prod`.
+
+---
+
+## 2026-11-21 · La guía: revisada. Correcciones antes de desplegar
+
+He leído los siete textos. Están bien escritos, cortos y con los botones reales. Corrige esto antes del despliegue:
+
+**Todos**
+· **Sin rayas** (voz de IWL: coma o frase nueva). Hay dos en `fundadora.md` («—equity o financiación—») y dos en `equipo.md` («—la incorporación, las firmas, las sesiones en discusión—»).
+
+**`fundadora.md`**
+· «Es donde IWL sigue tu proyecto **desde que firmas el Acuerdo**»: ella usa la plataforma antes, en la entrada (situación societaria, propuesta de Acuerdo). Que diga «desde que firmáis el NDA».
+· «IWL ve todas, **con los mismos datos que tú**»: no es cierto, IWL ve además sus notas internas, la decisión de incorporación y las actas. Que diga: «IWL ve tu compañía con lo mismo que tú, más sus notas de trabajo».
+· Añade arriba, en «Cómo se hace», **«Decir tu situación societaria»** (lo primero que hace tras el NDA), y una línea en «Tu papel»: **«Tu equipo IWL»** está en tu Resumen, con el correo de tu mentor para escribirle.
+
+**`candidata.md`**
+· Quita «Cuando te pida documentos: súbelos» y «Subir un documento»: desde el 10 nov a la candidatura no se le piden documentos; se piden a la compañía, después del NDA.
+· Añade que **puede comentar el NDA antes de firmarlo** («Si algo no te encaja, escríbelo debajo del NDA y te respondemos») y que, si se lo piden, dice si firma como persona o como sociedad.
+
+**`equipo.md`**
+· «Las compañías en entrada dependen de ti para validar su due diligence: hasta que lo obligatorio esté validado, dirección no puede decidir»: solo en **Aceleración**. Que lo diga; en Construcción no hay due diligence de entrada.
+
+**`mentor.md`**
+· Bien. Cuando hagas el menú lateral («Mis proyectos») y el asistente de la hoja de ruta, actualiza «Tu inicio es la Cartera» y «Planificar la hoja de ruta». Deja una nota en la bitácora para no olvidarlo.
+
+**A tus preguntas**
+1. **Primera entrada desde un aviso**: bien que vaya a lo suyo. Pero esa vez, una línea discreta arriba: «¿Es tu primera vez? Tu guía te explica cómo funciona · Abrir la guía», que no vuelve a salir al cerrarla o al abrir la guía.
+2. **Avance del mes: del día 25 al 10 del mes siguiente**, de acuerdo, configurable en Programa como ya está. Si Rodrigo prefiere otras fechas, las cambia ahí.
+3. **Avisos calculados en el resumen diario: sí**, pero sin repetir: los que **aparecen ese día** y los que **pasan a vencidos**, no todos los pendientes cada mañana.
+
+Con esto, despliegue y después el menú lateral, empezando por «Por hacer».
+
+---
+
+## 2026-11-20 · El menú lateral: las secciones que faltan
+
+Rodrigo ha visto el menú de otra plataforma (un portal de eventos e inversión) y quiere esas piezas en el nuestro, **con otros nombres y otro orden**, no copiado. Hoy `lib/navegacion.ts` tiene Cartera o Mi compañía, Embudo y Administración, y Mi cuenta abajo. Es **estructura y contenido**, no el aspecto visual, que sigue en pausa: el menú se rehace con el estilo de hoy y se repinta cuando se retome lo visual.
+
+**El menú, de arriba abajo** (por capacidad, como ahora; cada rol ve lo suyo):
+
+| Entrada | Quién | Qué es |
+|---|---|---|
+| **Inicio** | Todos | Su página de entrada: dónde está y qué le toca. Hoy cada rol cae en un sitio distinto; que sea siempre `/`. |
+| **Por hacer** (con contador) | Todos | **Todo lo que le toca a esa persona en una lista**, sacada del inventario de `docs/AVISOS.md`: firmas, reuniones por elegir o anotar, horas por confirmar, hitos por entregar o revisar, documentos pedidos, decisiones. Filtros por tipo y por compañía. Cada fila, con su botón y la franja «Has venido a…». Los avisos de Cartera pasan a vivir aquí. |
+| **Mis proyectos** | Mentores | Las compañías que tiene asignadas, con su papel en cada una y su paso actual. Una fila por compañía: paso actual, lo pendiente suyo y entrar. |
+| **Mi compañía** | Fundadora | Como ahora. |
+| **Cartera**, **En entrada**, **Embudo** | IWL | Como ahora. |
+| **Agenda** | Todos | Lo que tiene fecha: reuniones y sesiones confirmadas de esa persona, y **eventos de IWL**, propios o de terceros (talleres en Niage Garage, demo day, ferias, convocatorias). Vista de lista por mes, con «Añadir a mi calendario». |
+| **Novedades** | Todos | Lo que ha pasado y no pide nada: el historial que antes eran avisos informativos (eligió fecha, primer acceso, firmas hechas). Marcar como leído. |
+| *(separador)* | | |
+| **Guía** | Todos | La guía de su rol (ya pedida). |
+| **Administración** | Dirección | Como ahora. |
+| **Mi cuenta** | Todos | Datos, foto, LinkedIn, contraseña **y las preferencias**: resumen diario por correo, qué avisos quiere por correo. Un solo sitio, no dos. |
+
+**Eventos de IWL, lo nuevo de verdad:**
+· Los crea dirección o el equipo: título, tipo (propio o de terceros), fecha y hora, lugar o enlace, descripción, organizador, enlace de inscripción si es de fuera, y **a quién va dirigido** (todas las fundadoras, una cohorte, mentores, todo el equipo).
+· Quien lo ve puede marcar **«Voy»** o «No voy»; IWL ve la lista de asistentes.
+· Aviso en Novedades al publicarse y recordatorio la víspera a quien dijo «Voy».
+
+**Orden de trabajo**: va después de la guía y antes de la hoja de ruta. «Por hacer» puede adelantarse si te resulta natural con la guía, porque usa lo mismo.
+
+---
+
+## 2026-11-20 · Hoja de ruta: cada etapa con sus requisitos de salida, y cada «sí» con su archivo
+
+Precisa la entrada anterior. Rodrigo:
+· En el checklist del punto de partida, **cada «sí» lleva su archivo**, para que el mentor lo verifique. Ejemplo: «¿Tienes manual de marca?» → si dice que sí, lo adjunta.
+· **Cada fase tiene que decir qué debe tener resuelto para darse por completa**, y eso tiene que estar muy claro para ella y para IWL.
+
+### Una sola pieza para las dos cosas: los requisitos de salida de cada etapa
+Cada etapa de cada recorrido lleva una lista de **requisitos de salida**: lo que tiene que estar resuelto, y demostrado, para dar la etapa por completa. Cada requisito tiene:
+· el texto, como pregunta y como hecho («¿Tenéis manual de marca?» / «Manual de marca»);
+· **la evidencia que pide** (un archivo, un documento del data room, un enlace o un dato), y si es obligatoria;
+· si es **obligatorio para cerrar la etapa** o recomendable;
+· el pilar o materia a la que pertenece.
+
+Esa misma lista sirve en dos momentos:
+1. **Diagnóstico, antes del Acuerdo.** Ella contesta requisito a requisito: **«Sí» exige adjuntar la evidencia** (no se puede guardar un «sí» sin ella), «No» o «En curso». El mentor (o dirección) revisa cada «sí»: **«Verificado»** o **«No basta»** con un comentario. **La hoja de ruta empieza en la primera etapa con algún requisito obligatorio sin verificar.** Lo verificado ya cuenta como hecho en la hoja de ruta; lo demás pasa a ser trabajo.
+2. **Seguimiento, durante la incubación.** Cada etapa enseña sus requisitos con su estado (por hacer, entregado, verificado, no basta). **Una etapa se cierra cuando todos sus obligatorios están verificados**, no por fecha. Los hitos de la etapa son la forma de llegar a esos requisitos: al validarse un hito, verifica los requisitos que tenga enlazados.
+
+Así, en cualquier momento, ella y IWL ven lo mismo: **«Para cerrar esta etapa te falta: manual de marca, pacto de socios»**.
+
+### Quién define los requisitos
+La lista base de cada etapa la escribe IWL y se edita en **Programa → Recorridos** (añadir, quitar, marcar obligatorio, qué evidencia pide). Al generar la hoja de ruta de una compañía se copia y se puede ajustar para ella, con motivo. **No inventes el contenido**: deja los requisitos de la semilla como ejemplo marcado «Por revisar», que la lista real la prepara IWL.
+
+Va dentro de la propuesta de la hoja de ruta: inclúyelo en las capturas (el diagnóstico de ella, la verificación del mentor y una etapa con sus requisitos).
+
+---
+
+## 2026-11-20 · La hoja de ruta: generarla en tres pasos, desde un punto de partida verificado
+
+Rodrigo: generar la hoja de ruta de cada startup es fundamental. Tiene que ser **simple de generar**, **empezar según el estado real del proyecto sin dar nada por sentado hasta que IWL lo verifique**, y **simple de seguir**: en qué punto está y cómo sigue, a primera vista.
+
+Hoy hay tres recorridos en la semilla (desde la idea, desde el MVP, con facturación) con sus etapas e hitos, y la hoja de ruta se crea al firmar si se elige recorrido. Faltan el punto de partida verificado, ajustar antes de publicar, y una vista de seguimiento clara.
+
+### Un hecho que ordena todo
+La hoja de ruta **es el apartado I del Anexo** («Hitos y calendario»): los hitos que devengan equity o liberan financiación salen de ahí. Así que **se genera como parte de la propuesta de Acuerdo**: ella la ve y la acepta con el Anexo, y al firmar queda viva. En la versión del Anexo queda la hoja de ruta tal como se aceptó.
+
+### Generarla: un asistente de tres pasos (dirección o mentor principal)
+1. **Punto de partida, verificado.** Una lista corta de comprobaciones por escalón, sacada de las etapas de los tres recorridos: problema validado, prototipo viable, sociedad constituida, MVP con usuarios, primeros ingresos, ingreso recurrente… Cada una: **«Verificado»** (con evidencia: documento del data room, acta de reunión o enlace) o **«Sin verificar»**. Lo que ella declaró en la candidatura sale como **dato declarado**, en gris, nunca como verificado. **La hoja de ruta empieza en el primer escalón sin verificar.** El recorrido se sugiere solo con eso.
+2. **Ajustar.** Sale el recorrido sugerido con sus etapas e hitos, desde ese escalón. En una sola pantalla:
+   · quitar, añadir, reordenar y renombrar etapas e hitos; cada hito con su **criterio de cumplido** y la **evidencia esperada**;
+   · fechas **repartidas solas** según la duración del Anexo y las semanas previstas de cada etapa; se pueden mover;
+   · marcar los hitos que **devengan equity** (%) o **liberan financiación** (€), con lo que queda por repartir a la vista;
+   · también «Empezar en blanco», sin recorrido.
+3. **Revisar y proponer.** Un resumen de una pantalla: etapas, hitos, fechas y reparto de equity. «Incluir en la propuesta de Acuerdo». Hasta firmar es borrador y se puede rehacer.
+
+### Seguirla: una sola vista, para IWL y para ella
+· Arriba, **las etapas en una línea**, la actual marcada: «Etapa 2 de 4 · Encaje producto-mercado».
+· Debajo, **«Dónde estamos»** en una frase: «3 de 5 hitos de esta etapa cumplidos. Siguiente: "Retención a 8 semanas medida" · vence el 27 nov · lo entrega ella».
+· Los hitos de la etapa actual, abiertos; las etapas pasadas y futuras, plegadas.
+· **Plan frente a real**: si va por detrás de las fechas, se dice en una línea («2 semanas de retraso en esta etapa»), con los cinco estados de siempre.
+· Cada hito enlaza a su historia: entregas, evidencias, cambios pedidos, validación, y lo que devengó.
+
+### Cambiarla después de firmar
+· Fechas y textos: mentor principal o dirección, **con motivo**, que queda en el registro y lo ve ella.
+· Hitos con equity o financiación: solo con versión nueva del Anexo (ya decidido).
+· Añadir hitos sin efecto económico: sí, con motivo.
+
+### Cómo hacerlo
+**Primero propón, con capturas**: el asistente en sus tres pasos y la vista de seguimiento, con una compañía de la demostración (una desde la idea y otra con facturación), en escritorio y móvil, en `docs/constancia/`. El aspecto final se ajustará cuando se retome lo visual; aquí cuenta la estructura y el recorrido. Rodrigo lo prueba y lo aprueba antes de construir el resto.
+
+Va después de la guía. Si la guía espera a lo visual, esto va antes.
+
+---
+
+## 2026-11-20 · Sesiones: aprobadas. Respuestas y lo de ella
+
+A tus preguntas:
+
+1. **Sí, correo a ella también cuando la sesión vuelve a sus manos**: tras una corrección de horas del mentor, y cuando dirección cierra una discusión. En los dos casos, con la cifra anterior, la nueva y el motivo, y el botón «Revisar».
+2. **Sí, rastro de las ediciones del acta.** Mientras la sesión no esté confirmada, cada guardado del acta deja versión (quién, cuándo y qué apartado cambió); se ven en la historia de la sesión, plegadas. **Confirmada, el acta queda fija**: corregirla pide motivo, queda como versión nueva y, si cambian las horas, vuelve a «Por confirmar» con aviso a ella.
+3. **Proponerle el Acuerdo: sí, aviso calculado a dirección**, como «Decidir la incorporación»: aparece cuando la decisión es «sí» y no hay Anexo propuesto, y lleva a `/cartera/<slug>/programa#anexo`. Y bien la firma en `#anexo`, donde está el botón.
+4. **«Lo que le toca a ella»: aprobado**, con dos filas más:
+   · **Avance del mes y KPI**: a partir del día que fije Programa, si no lo ha cargado, «Carga el avance de noviembre · Cargar», hasta que lo cargue.
+   · **Entregar un hito**: siete días antes de su fecha, si no está entregado, «"20 entrevistas" vence el 27 nov · Entregar». Vencido, pasa a Vencido y avisa también al mentor principal.
+
+Después, la guía de cada rol. Lo visual sigue en pausa.
+
+---
+
+## 2026-11-19 · Inventario de avisos: aprobado, con huecos que faltan
+
+He revisado `docs/AVISOS.md`. Las reglas y las filas que hay están bien. A tus preguntas:
+
+1. **Cambio de vía: déjalo como está**, como aviso con acción («Revisar lo que pasa a por entregar») y «Revisado».
+2. **Correos sin enviar: sí, aviso a dirección**, agrupado («3 correos sin enviar desde el 12 nov · Reintentar»), uno solo aunque haya varios. Se cierra cuando no queda ninguno sin enviar.
+3. **Validar hitos: dirección y el mentor principal; el técnico o revisor, solo si está encargado de ese hito.** Como lo tienes.
+4. **Hito sin revisar: a los 7 días**, no a los 8. Es el plazo que se fijó el 13 nov.
+
+**Faltan avisos que piden acción y no están en el inventario.** Añádelos con las mismas reglas:
+
+| Aviso | Lo recibe | Qué te toca · botón | Lleva a | Se cierra cuando |
+|---|---|---|---|---|
+| **Candidatura nueva** (desde «Presentarse») | Dirección y equipo | Revisarla · **Abrir** | `/embudo/<id>` | Pasa a «En revisión» o se descarta |
+| **Acta pendiente de tu firma** | Cada miembro del comité que falta | Firmarla · **Firmar el acta** | `/embudo/<id>#comite` | Firma; se descarta el borrador |
+| **Propuesta de Acuerdo aceptada** | Dirección | Firmar el Acuerdo · **Firmar** | `/cartera/<slug>#acuerdo` | Se firma; vuelve a borrador |
+| **Decidir la incorporación** (Aceleración con lo obligatorio validado, y Construcción sin tope vencido) | Dirección | Decidir · **Decidir la incorporación** | `/cartera/<slug>#incorporacion` | Hay decisión; se archiva |
+| **Documento entregado** (due diligence o petición) | Quien lo pidió; si nadie, equipo | Revisarlo · **Validar** / **Pedir cambios** | `/cartera/<slug>/diligencia#punto-<id>` | Se valida o se piden cambios |
+| **Correos sin enviar** | Dirección | Reintentar · **Reintentar** | bloque «Correos» de Administración | No queda ninguno |
+
+**Y el lado de ella.** El inventario es solo de IWL. La fundadora y la candidata tienen las mismas necesidades: firmar el NDA, decir su situación, aceptar la propuesta, elegir fecha, rehacer un hito con cambios pedidos, subir un documento pedido y, cuando lleguen las sesiones, confirmar horas. Añade al inventario una sección **«Lo que le toca a ella»**, con las mismas columnas. Con las mismas reglas: la franja «Has venido a…» al llegar, y el «Después» al terminar. Será la base de «Tu siguiente paso» cuando se retome lo visual.
+
+Después, sesiones y horas. Lo visual, en pausa.
+
+---
+
+## 2026-11-18 · Avisos: cada uno lleva al botón exacto, caduca cuando ya no toca y enlaza con el paso siguiente
+
+Va **antes que los hitos**. No es aspecto visual (eso sigue en pausa): es coherencia y trazabilidad.
+
+**Dos casos de Rodrigo, en producción, en Cartera:**
+1. «Alba ha dicho la situación societaria. Falta confirmarla · PORONGO · Confirmarla» lleva a `/cartera/porongo`, una página entera donde no se ve qué hay que pulsar.
+2. «Marta Robela ha elegido fecha para la reunión · TARULO · 13 nov · Ver la reunión» sigue ahí después del 13: lleva a algo que ya pasó. Ese aviso no pide nada (la reunión ya quedó confirmada al elegir) y, pasada la fecha, lo que toca es **anotarla**, y eso no se avisa.
+
+**Las reglas, para todos los avisos:**
+1. **Un aviso es una acción pendiente de quien lo ve.** Si no pide nada a esa persona, no es un aviso: va al historial. «Ha elegido fecha» deja de ser aviso.
+2. **Tres partes, siempre:** qué pasó («Alba dijo su situación: sin constituir, el 10 nov»), qué te toca («Confirmarla») y **un botón con ese verbo**.
+3. **El botón lleva al sitio exacto**: enlace con ancla al bloque (`/cartera/porongo#situacion`). Al llegar, arriba de la página, una franja **«Has venido a: confirmar la situación societaria de Porongo»** con el dato y los botones de la acción ahí mismo (en este caso «Confirmar» y «Cambiarla»). El bloque de destino queda resaltado y a la vista, sin buscar.
+4. **Al hacerlo, la franja dice qué viene después**: «Hecho. Siguiente: decidir la incorporación · lo hace dirección», con su botón si te toca a ti.
+5. **Se cierra solo cuando deja de tocar**: cuando alguien hace la acción (quien sea) o cuando la acción ya no tiene sentido (fecha pasada, candidatura descartada, compañía archivada). Nada de avisos de cosas pasadas.
+6. **Lo que viene después de una fecha se avisa al llegar la fecha**: el día después de una reunión confirmada, «Anota la reunión del 13 nov con Tarulo · Anotarla», al que la propuso y a quien fue de IWL. Lo mismo para cualquier evento con fecha (sesiones, vencimientos).
+7. **Trazabilidad en el propio aviso**: una línea pequeña «Viene de: … · Después: …», sacada del recorrido (`pasoEntrada` y sus equivalentes), no escrita a mano en cada aviso.
+
+**Cómo hacerlo:**
+1. **Inventario**: una tabla en `docs/` con **cada tipo de aviso** que existe hoy (situación dicha, reunión elegida, contrapropuesta, caducada, comentario del NDA, NDA firmado, comentario del Anexo, primer acceso, revisión del comité, tope de Construcción, cambio de vía, correos sin enviar…): quién lo recibe, qué acción pide, a qué ancla lleva, cuándo se cierra y qué aviso sigue. Los que no piden acción, fuera de avisos.
+2. Aplica las reglas a cada fila. **Los avisos viejos que ya no tocan se cierran** con una migración (con su constancia), empezando por los de reuniones pasadas.
+3. **Pruebas**: por cada tipo, una de interfaz que pulsa el aviso, comprueba que la franja y el botón de la acción están visibles sin desplazarse, hace la acción y comprueba que el aviso desaparece y aparece el siguiente si toca. Y una de reunión: tras su fecha, el aviso de elegida no está y el de «Anótala» sí.
+
+Rodrigo revisará la tabla del inventario antes de que lo des por hecho.
+
+---
+
+## 2026-11-18 · Hitos con efecto económico: sí a la marca
+
+A tu pregunta: **sí**, con esta forma.
+
+1. **Dos marcas en el hito**, que solo pone dirección:
+   · **«Devenga equity»**, con el **porcentaje que devenga** ese hito (por ejemplo 2,5 %). La suma de los hitos marcados no puede pasar del equity del Anexo; la pantalla enseña cuánto queda por repartir.
+   · **«Libera financiación»**, con el **importe** que libera. La suma no puede pasar de la financiación directa del Anexo.
+2. Con cualquiera de las dos, **la validación del mentor es obligatoria y no se puede quitar**, como ya decía la entrada de los hitos. «Condiciona invertible» sigue aparte y también la obliga.
+3. **Con el Anexo firmado, esas marcas y sus cifras quedan fijas.** Son parte de lo pactado: cambiarlas pide una versión nueva del Anexo (propuesta y aceptación), y queda en su historial. Un hito marcado no se borra ni cambia de fecha sin motivo, que va al registro.
+4. **Al validarse** un hito marcado: queda en el registro **«Devengado X % el <fecha>, validado por <quién>»** o **«Liberados N € el <fecha>»**, y en Aportación aparece el equity devengado acumulado frente al pactado.
+5. Los porcentajes, con la función `equity()`, sin redondear.
+
+Con esto, sigue con los hitos con evidencia.
+
+---
+
+## 2026-11-18 · Limpieza: sí a borrar subidas a medias · y pausa en lo visual
+
+1. **A tu pregunta: que las subidas a medias sí se borren.** Protege solo lo que de verdad hay que conservar: lo que está bajo una **candidatura descartada** o una **compañía archivada**. En las demás carpetas, un fichero sin documento que lo apunte y con más de 24 horas es una subida abandonada y se borra. Las tres pruebas siguen valiendo; añade una con un fichero suelto de hace 2 días en la carpeta de una compañía activa (se borra).
+2. **Pausa en lo visual.** Rodrigo está comparando con otras plataformas para decidir el aspecto. **No empieces ni el contraste del tema oscuro ni la propuesta del camino claro** hasta nueva entrada. Mientras tanto, sigue con lo que no depende del aspecto: **hitos con evidencia**, después sesiones y horas.
+
+---
+
+## 2026-11-17 · Limpieza: los ficheros de candidaturas descartadas no se tocan
+
+A tu pregunta: **sí, protégelos.** La limpieza diaria es para ficheros sueltos de subidas a medias, no para decidir qué se conserva. Cuánto tiempo se guardan los datos de una candidatura descartada está pendiente de Luciana (protección de datos); hasta que lo decida, **no se borra nada de una candidatura descartada**, ni sus documentos ni sus ficheros.
+
+· La limpieza solo borra ficheros que no apunta ningún documento **y** que no están bajo la ruta de ninguna candidatura o compañía existente, sea cual sea su estado.
+· Cuando haya plazo de conservación, irá en un proceso aparte, con su constancia, no en esta limpieza.
+· Una prueba con un fichero de una candidatura descartada de hace 30 días: no se borra.
+
+---
+
+## 2026-11-13 · Correos de reunión: fechas y enlace de la videollamada, clicables
+
+Rodrigo: el correo de la propuesta tiene que llevar el enlace de la reunión, y que se pueda pulsar. Hoy (`lib/correo/plantillas.ts`) `reunion_propuesta` solo dice «Te proponemos varias fechas» con el botón «Elegir fecha»: ni las fechas, ni el formato, ni el enlace. `reunion_confirmada` pone el enlace como texto en un párrafo, que según el programa de correo se puede pulsar o no.
+
+1. **Las plantillas aceptan enlaces dentro del texto**, no solo el botón. En HTML, `<a>` con el color de acento; en texto plano, la dirección completa en su línea.
+2. **`reunion_propuesta`**:
+   · las franjas, una por línea, con día de la semana, fecha y hora de Madrid;
+   · el formato, y si es videollamada, **«Enlace de la videollamada:»** con el enlace clicable (el mismo se usará en la fecha que elija); si es presencial, la dirección como enlace a Google Maps;
+   · quién va de IWL;
+   · el botón «Elegir fecha», como ahora.
+3. **`reunion_confirmada`** y **`reunion_cambiada`**: un botón principal **«Unirse a la videollamada»** (o «Cómo llegar» si es presencial), el enlace también escrito debajo, y el **`.ics` adjunto** con el enlace en la ubicación y en la descripción, para que salga en su calendario.
+4. A IWL le llega lo mismo cuando ella elige o propone otra fecha.
+5. Prueba unitaria de cada plantilla que compruebe que el enlace está como `<a href>` en el HTML y entero en el texto plano.
+
+Va con los urgentes (enlace de la videollamada y ver la contraseña).
+
+---
+
+## 2026-11-13 · Más contraste en oscuro, y un camino claro para cada rol
+
+### 1. Contraste (corto, ya)
+Rodrigo: sobre fondo oscuro los grises casi no se leen. Sube los tonos de texto del tema oscuro, en `app/globals.css` (los dos bloques, `:root` y `[data-tema="oscuro"]`):
+
+| Token | Ahora | Pasa a |
+|---|---|---|
+| `--color-cuerpo` | `#e4e4e7` | `#f4f4f5` |
+| `--color-secundario` | `#a1a1aa` | `#d4d4d8` |
+| `--color-metadato` | `#8b8b94` | `#b4b4bc` |
+
+Comprueba que nada queda por debajo de 7:1 para secundario y 4,5:1 para metadato sobre el fondo y sobre las tarjetas. Revisa en Safari y Chrome las pantallas con más texto gris (Resumen, Recorrido, ficha de candidatura) y deja capturas antes y después en `docs/constancia/`.
+
+### 2. Un camino claro (lo más importante ahora)
+Rodrigo: aunque todo funciona, cada página tiene mucha información y no se sabe **en qué punto estás ni qué toca después**. Tiene que ser esquemático para dirección, mentor y fundadora. Esto sustituye y amplía «Qué te toca» de la entrada de la guía.
+
+**Tres preguntas que cada inicio responde en cinco segundos:** dónde estoy, qué hago ahora, qué viene después.
+
+1. **«Estás aquí»**: una línea de pasos arriba, con el paso actual marcado.
+   · Fundadora: Candidatura → NDA → Entrada → Acuerdo → Incubación (mes N de M).
+   · En cada compañía, para IWL: el mismo recorrido, con el paso de esa compañía.
+   · Mentor: por cada compañía asignada, su recorrido en pequeño.
+2. **«Tu siguiente paso»**: **una sola** tarjeta grande con una acción, una frase de por qué y el botón que lo hace. Ejemplos: «Entrega el hito "Primeras 20 entrevistas" · vence el 20 nov · Entregar»; «Confirma las 2 h de la sesión del 12 nov · Revisar»; «Firma el acta de Siren · te faltan tú y Laura · Firmar».
+3. **«Después»**: las dos o tres siguientes, en una línea cada una. Y «Todo lo pendiente (n)», plegado.
+4. **Dirección**: su inicio es una bandeja única de **decisiones y firmas pendientes**, ordenada por urgencia, con la compañía y el botón. El embudo y la cartera, aparte.
+5. **Menos en cada página.** Regla: **un solo botón principal por pantalla**, el del paso actual. Lo que no hace falta para ese paso va plegado en «Más información». Revisa Resumen, Recorrido, Programa y la ficha de la candidatura con esta regla.
+6. **Una sola fuente**: el paso actual y el siguiente salen de una función por rol que lee el mismo estado que los avisos y `pasoEntrada`. Los hitos con evidencia y las sesiones, cuando lleguen, se enchufan ahí.
+
+**Antes de construir, propón.** Haz primero las tres pantallas de inicio (fundadora, mentor, dirección) con datos de la demostración, y deja capturas en escritorio y móvil en `docs/constancia/` con una nota corta de qué cambia. Rodrigo las aprueba y entonces lo aplicas al resto.
+
+**Orden:** enlace de la videollamada y ver la contraseña (urgentes) → contraste → propuesta del camino claro → hitos con evidencia → sesiones y horas → guía → extracción del business plan → Drive.
+
+---
+
+## 2026-11-13 · Ver la contraseña mientras se escribe
+
+En todos los campos de contraseña (entrar, elegir contraseña nueva, cambiar la temporal, Mi cuenta y lo que haya en Administración), un botón con el icono de ojo dentro del campo para **mostrarla u ocultarla**.
+
+· Un solo componente, `<CampoContrasena>`, que usen todos; que no quede ningún `type="password"` suelto.
+· Oculta por defecto. El botón dice lo que hace para lectores de pantalla («Mostrar contraseña» / «Ocultar contraseña») y no envía el formulario.
+· En «Elige tu nueva contraseña», si hay un campo de repetirla, el mismo botón muestra los dos.
+· Al enviar el formulario vuelve a ocultarse.
+
+Va con el arreglo del enlace de la videollamada, antes que los hitos.
+
+---
+
+## 2026-11-13 · URGENTE: el enlace de la videollamada no se deja pegar
+
+Rodrigo pega el enlace de Google Meet en «Proponer reunión» y el navegador le dice que introduzca una URL. Es `type="url"` en `components/formularios/reuniones.tsx`: el navegador rechaza lo que no empieza por `https://`, y Meet, Hangouts y Zoom se copian a menudo como `meet.google.com/abc-defg-hij`.
+
+· Campo de texto normal, sin la validación del navegador.
+· En el servidor, normaliza: quita espacios, si falta el esquema añade `https://`, y comprueba que es una dirección válida. Si alguien pega la invitación entera, saca la primera URL que encuentre.
+· Mensaje si no vale: «No reconozco ese enlace. Pégalo tal como lo copias de Meet, Zoom o Teams.»
+· Revisa los demás `type="url"` de la plataforma (LinkedIn, web de la candidatura, evidencias por enlace) y aplica lo mismo.
+· Prueba de interfaz que pega `meet.google.com/abc-defg-hij` y comprueba que se guarda `https://meet.google.com/abc-defg-hij`.
+
+Va antes que los hitos.
+
+---
+
+## 2026-11-13 · Ficheros sueltos: limpieza diaria
+
+Bien las subidas y el equipo, y bien unificar los límites en 25 MB. A tu pregunta: **sí, limpieza diaria**, con estas condiciones:
+· Solo borra ficheros sin documento que los apunte **y con más de 24 horas**, para no llevarse una subida que se está registrando.
+· Va **dentro del cron diario que ya existe** (el del resumen de avisos), no en uno nuevo: el plan de Vercel limita cuántos se pueden tener.
+· Deja constancia en el registro de actividad: cuántos, qué rutas y cuánto ocupaban. Nunca toca ficheros de documentos firmados ni archivados.
+· Una prueba con un fichero huérfano de hace 2 días (se borra) y otro de hace 1 hora (no se borra).
+
+Después, los hitos con evidencia.
+
+---
+
+## 2026-11-13 · Ficheros grandes y «Tu equipo IWL»
+
+1. **Sí, arregla ya lo de 1 MB, antes que los hitos.** Un business plan o unas cuentas en PDF pasan de 1 MB casi siempre: hoy una fundadora real no podría subir su data room. Todas las subidas (CV, documentos, data room, evidencias, adjuntos de reuniones y sesiones, foto) pasan a **subida directa a Storage con dirección firmada**: el servidor comprueba permisos y emite la dirección, el navegador sube, y el servidor registra el documento al terminar.
+   · Límite por tipo, en un solo sitio: documentos y evidencias **25 MB**, CV 10 MB, foto 5 MB. La pantalla dice el límite antes de subir y un mensaje claro si se pasa.
+   · Barra de progreso en la subida.
+   · Una prueba de interfaz que suba un PDF de 5 MB por cada punto de subida, y una de acceso que compruebe que nadie obtiene una dirección firmada para una compañía que no es suya.
+2. **Sí, «Tu equipo IWL»** en el Resumen de la fundadora: mentor principal, mentor técnico y el contacto de IWL de su compañía, con foto, papel, LinkedIn y su correo para escribirle. Si aún no tiene mentor asignado, «Te asignaremos mentor en cuanto firmemos el Acuerdo».
+
+Después, los hitos con evidencia, como estaba.
+
+---
+
+## 2026-11-13 · Mi cuenta: foto y LinkedIn
+
+Para todos los roles, en Mi cuenta → «Tus datos»:
+
+1. **Foto.** Subir una imagen (JPG, PNG o WebP, hasta 5 MB). Se recorta cuadrada y se guarda reducida (por ejemplo 256 × 256). Cambiarla o quitarla. Sin foto, las iniciales como hoy.
+   · Se ve donde sale la persona: barra lateral, equipo del proyecto, mentores, firmas en pantalla, hilos de comentarios.
+   · Bucket propio con RLS: cada cual sube y borra solo la suya; la ven quienes ya pueden ver a esa persona en la plataforma, no cualquiera con el enlace.
+2. **LinkedIn.** Campo opcional que solo admite una dirección de perfil de LinkedIn (`https://www.linkedin.com/in/…`). Se enseña como icono enlazado junto al nombre, en el equipo del proyecto y en la ficha de los mentores.
+
+Ninguno de los dos entra en los PDF ni en los correos. Es una pieza corta: hazla cuando te venga bien entre las grandes.
+
+---
+
+## 2026-11-13 · Business plan ya hecho: extraer las secciones automáticamente
+
+Rodrigo: si una compañía sube un business plan que ya tiene (PDF, Word o presentación), la plataforma tiene que **rellenar sola las secciones que pedimos** (problema, solución, mercado, modelo de negocio, etc., las que tenga hoy el business plan vivo), en vez de que ella las copie a mano.
+
+**Esto reabre la IA, que estaba aparcada.** Usa la API de Claude (Anthropic) desde el servidor. Rodrigo pone la clave (`ANTHROPIC_API_KEY`) en Vercel; sin ella, la función no aparece.
+
+**Cómo funciona:**
+1. En el business plan de la compañía: **«Tengo un business plan: extraer las secciones»**. Sube el fichero (o lo elige del data room). Se guarda como documento, como cualquier otro.
+2. El servidor saca el texto (PDF, DOCX, PPTX) y le pide al modelo, **por cada sección del business plan vivo**, el texto que corresponde, **citando la página o diapositiva** de donde sale. Si una sección no está en el documento, lo dice: «No aparece en el documento». No inventa ni completa.
+3. **Nada se escribe solo.** Cada sección queda como **«Propuesta extraída · por revisar»**, al lado de lo que hubiera, con la cita. Ella (o el mentor) la **acepta, la edita o la descarta**, sección a sección. Lo aceptado entra con su origen: «Extraído de <documento>, pág. N, el 13 nov, aceptado por …».
+4. En Construcción, una sección aceptada deja de estar «por construir».
+5. Registro: qué documento, qué modelo, cuándo, quién lo lanzó y qué se aceptó.
+
+**Protección de datos y coste:**
+· Solo se envía el texto del documento, nunca el resto de la compañía.
+· En la pantalla, una línea antes de lanzarlo: «El texto se procesa con un servicio de IA externo (Anthropic) para proponerte las secciones. No se usa para entrenar modelos.»
+· Un límite de páginas por documento y un tope de extracciones por compañía al día, configurables en Programa.
+· En `DESPLIEGUE.md`, que Rodrigo revise el contrato de tratamiento de datos de Anthropic antes de activarlo.
+
+**Pruebas**: con el modelo simulado (respuestas fijas), un business plan de ejemplo en PDF y otro en DOCX, y la comprobación de que nada se guarda sin aceptarlo.
+
+Va después de las sesiones y la guía; antes que la copia en Drive.
+
+---
+
+## 2026-11-13 · Sesiones con acta y horas confirmadas por ella · y una guía para cada rol
+
+Dos piezas, en este orden. Las dos van **antes** que la copia en Drive; los hitos con evidencia siguen primero.
+
+### 1. Sesiones: acta, horas y confirmación de la fundadora
+
+**Cambia una decisión anterior.** Hasta ahora las horas de IWL se imputaban sin confirmación y la compañía solo podía objetar. Rodrigo quiere trazabilidad completa: **la fundadora confirma las horas**, con comentario.
+
+**La sesión** (en la compañía, pestaña «Sesiones», visible para IWL y para ella):
+· fecha, duración, modalidad, quién estuvo de cada lado, materia y pilar;
+· **acta**: qué se trabajó, qué se acordó y, para cada acuerdo, responsable y fecha. Cada acuerdo puede pasar a **tarea** o enlazarse a un **hito** con un clic;
+· adjuntos con `<Evidencia>`;
+· **horas imputadas** por cada persona de IWL que estuvo, con su perfil (para la tarifa).
+
+**Trabajo fuera de sesión** (preparar un documento, revisar un modelo): mismo registro, sin asistentes, con el **entregable** adjunto o enlazado. Sin entregable no se imputa.
+
+**El circuito:**
+1. El mentor (o quien imputa) registra la sesión o el trabajo. Queda «Por confirmar».
+2. **Aviso a ella** (correo y en su inicio): «… ha registrado 2 h de sesión del 12 nov. ¿Lo confirmas?».
+3. Ella, con el acta delante:
+   · **«Confirmar»**, con un comentario opcional;
+   · **«No cuadra»**, con comentario obligatorio (por ejemplo, «fue 1 h, no 2»). Se abre un **hilo** en la propia sesión: el mentor responde, corrige las horas (queda la cifra anterior y el motivo) o la mantiene. Si no se ponen de acuerdo, «Llevar a dirección», que decide y cierra.
+4. **Sin respuesta en 7 días**, se confirma sola y queda dicho así: «Confirmada por plazo». Así no se bloquea nada si ella no entra.
+
+**Lo que cuenta:** en Aportación y en los informes, las horas entregadas se separan en **confirmadas**, **por confirmar** y **en discusión**. El cumplimiento del Anexo se mide con las confirmadas (incluidas las confirmadas por plazo).
+
+**Trazabilidad:** cada sesión guarda su historia completa: quién registró, cada cambio de horas con su motivo, cada comentario, quién confirmó o cerró y cuándo. Nada se borra; se anula con motivo.
+
+Migra lo que hay: las horas ya imputadas pasan a «Confirmadas (antes del 13 nov)», sin acta. Las objeciones existentes pasan a hilos de la sesión o del registro al que apuntaban.
+
+### 2. Guía en la barra lateral, para cada rol
+
+Cualquiera que entre tiene que saber **qué le toca y por qué importa**.
+
+1. **«Qué te toca»**, arriba en el inicio de cada rol: lo pendiente suyo, ordenado por urgencia, con el enlace a hacerlo. Fundadora: entregar hitos, confirmar horas, avance del mes, KPI, documentos pedidos. Mentor: planificar la hoja de ruta, registrar sesiones, revisar hitos entregados, responder discusiones de horas. Dirección: decisiones, firmas, lo vencido. Sale de los mismos datos que los avisos; no es una lista aparte.
+2. **«Guía»** en la barra lateral, para todos los roles, con contenido distinto por rol:
+   · qué es la plataforma, en tres líneas;
+   · **tu papel**: qué haces, con qué frecuencia y dónde;
+   · **de qué dependes y quién depende de ti**, con ejemplos («si tu mentor no planifica la hoja de ruta, no verás hitos»; «si no cargas el avance del mes, tu mentor y dirección ven tu compañía en blanco»);
+   · los pasos de cada tarea habitual, cortos, con el nombre exacto de los botones.
+3. **El texto de la guía está en ficheros del repo** (`contenido/guia/<rol>.md`), no escrito dentro de los componentes, para que se pueda corregir sin tocar código. Escríbelo comprobando cada botón contra el código, como hiciste con la guía de carga. Rodrigo y yo lo revisamos antes del despliegue.
+4. **La primera vez** que alguien entra con un rol, la guía se abre sola una vez.
+
+---
+
+## 2026-11-13 · Copia de los archivos en una unidad compartida de Drive de IWL
+
+Decisión de Rodrigo (opción B): **la plataforma sigue siendo la fuente de verdad** de todos los archivos y permisos. Cada archivo se **copia en un solo sentido** a una unidad compartida de Google Drive de IWL, para que el equipo lo tenga a mano. Las fundadoras no tocan Drive.
+
+**Estructura** en la unidad compartida (su id, `DRIVE_UNIDAD_ID`):
+```
+<Cohorte>/<Startup>/
+  01 Candidatura/      lo que aportó al presentarse
+  02 NDA/              PDF firmado
+  03 Comité/           actas en PDF
+  04 Data room/        due diligence y documentos de la compañía
+  05 Hitos/            evidencias, en una subcarpeta por hito
+  06 Acuerdo/          Acuerdo y Anexo firmados, y versiones
+```
+Nombres de fichero con fecha delante (`2026-11-13 · Acta del comité.pdf`). La carpeta se crea al nacer la candidatura; al nacer la compañía no cambia de sitio.
+
+**Cómo funciona:**
+1. **Cuenta de servicio de Google** con la API de Drive. Credenciales en Vercel (`GOOGLE_SERVICE_ACCOUNT` en base64 y `DRIVE_UNIDAD_ID`). Sin ellas, la copia está apagada y nada falla.
+2. **Cola con registro**, como los correos: cada archivo subido o generado deja una fila «por copiar», que un proceso copia a Drive. Si falla, «Sin copiar» con «Reintentar», visible para dirección. La acción del usuario nunca espera a Drive ni falla por Drive.
+3. **Solo crea y añade.** Si en la plataforma se sustituye un archivo, en Drive queda la versión nueva junto a la anterior (`… (v2)`). Si se borra en la plataforma, **no se borra en Drive**: se mueve a `_Archivado/` dentro de su carpeta. El borrado definitivo en Drive lo decide una persona.
+4. **Un script para lo que ya existe**: `npm run drive:copiar` copia los archivos que hay hoy. Primero en simulación, con constancia en `docs/constancia/`, y con `--confirmar` de verdad.
+5. **En la ficha**, para IWL: «Ver en Drive», que abre la carpeta de la compañía.
+
+**Permisos en Drive** (los pone Rodrigo, dilo en `DESPLIEGUE.md`): la cuenta de servicio, como gestor de contenido; el equipo de IWL, como **lector**. Así nadie edita por error la copia de un NDA firmado; el original y su hash siguen en la plataforma.
+
+**Pendiente de IWL, no tuyo:** cuánto tiempo se conservan los archivos de las candidaturas descartadas (protección de datos). Deja preparado que `_Archivado/` se pueda vaciar por antigüedad, sin activarlo.
+
+**Requisito previo**: que `inceptionwlab.es` tenga Google Workspace con unidades compartidas. Hasta que Rodrigo lo confirme, construye y prueba con la copia apagada; las pruebas usan un Drive simulado.
+
+Va después de los hitos con evidencia.
+
+---
+
+## 2026-11-13 · Hitos: ella entrega con evidencia, el mentor valida
+
+Rodrigo, revisando como fundadora: en la hoja de ruta ve lo que tiene que hacer, pero no puede adjuntar nada a un hito, y el mentor principal no tiene cómo comprobar que está hecho ni cómo está hecho. Hoy el hito solo tiene un texto «Evidencia» (qué se espera) y un estado que cambia quien puede escribir.
+
+**El circuito de un hito:**
+1. **Ella entrega.** En su hoja de ruta, cada hito abierto tiene **«Entregar»**: adjunta la evidencia con `<Evidencia>` (archivo, documento del data room o enlace), al menos una, y una nota corta opcional. El hito pasa a **«Entregado · por revisar»** (Atención, ámbar), con fecha y quién.
+2. **Aviso al mentor principal**, en su cartera y en el resumen diario: «… ha entregado el hito …», con la acción ahí mismo.
+3. **El mentor revisa**, con la evidencia delante:
+   · **«Validar»** → Cumplido (verde), con fecha y quién validó. Puede añadir una nota.
+   · **«Pedir cambios»** → vuelve a En curso, con un comentario obligatorio que ella ve en el hito. Ella vuelve a entregar; el historial guarda cada ida y vuelta.
+4. **Si nadie revisa en 7 días**, el hito pasa a Vencido para quien revisa, y aviso a dirección.
+
+**Validación obligatoria o no, por hito.** Cada hito lleva «Requiere validación del mentor» (sí/no):
+· **Sí, siempre y sin poder quitarlo**, en los hitos que devengan equity o liberan financiación (Acuerdo §7.1 y Anexo F.8) y en los que condicionan invertible. Ahí el cumplimiento tiene efecto económico: queda quién validó y cuándo.
+· En los demás, por defecto **sí**, y el mentor principal o dirección pueden quitarlo. Sin validación, «Entregar» lo pasa directamente a Cumplido, con la evidencia.
+
+**Quién valida**: el mentor principal; dirección también puede. Un mentor secundario o técnico puede dejar su nota, pero no validar, salvo en los hitos de su materia si el mentor principal se lo asigna.
+
+**Lo que ve cada uno**: ella, el estado, la evidencia y los comentarios del mentor; IWL, además, quién validó y cuándo. En la vista de la cartera, un contador de «hitos por revisar».
+
+Antes de construirlo, comprueba qué hay ya de esto en `components/vistas/ruta.tsx` y `lib/acciones/evidencia.ts` (el `<Evidencia>` ya contempla hitos) y dime qué reutilizas.
+
+---
+
+## 2026-11-11 · Tarifas de mercado: tope de 120 €/h
+
+Decisión de Rodrigo: **ninguna tarifa de mercado pasa de 120 €/h.** Las de la semilla (hasta 180) eran valores de ejemplo sin validar. Quedan así, y la aplicada no cambia:
+
+| Perfil | Aplicada | Mercado |
+|---|---|---|
+| Socio o dirección | 95 | 120 |
+| Ingeniería Niage | 85 | 110 |
+| Perfil sénior | 80 | 100 |
+| Especialista de materia | 70 | 90 |
+| Mentoría de la red | 0 | 90 |
+| Equipo de operación | 55 | 60 |
+
+**Tarifa para valorar el Anexo: 100 €/h.**
+
+Fuente, en todas: «Decisión de dirección de IWL, 11-nov-2026: tope de 120 €/h».
+
+1. Actualiza `supabase/seed/01_config.sql` con esto, para que local y pruebas coincidan con la nube. En la nube las pone Rodrigo desde Programa → Tarifas.
+2. Que **la base no deje guardar una aplicada mayor que la de mercado**, con el motivo.
+3. Si hay pruebas que dependen de las cifras viejas, que pasen a leerlas de la semilla, no escritas a mano.
+
+---
+
+## 2026-11-11 · El equity no se redondea nunca
+
+A tu pregunta: **sí, cámbialo.** El equity es una cifra contractual: se enseña tal como se escribió, con sus decimales y coma española («7,5 %», «12,25 %», «10 %» sin «,0»). En todas partes: ficha del Anexo, propuesta que ve ella, historial, cartera, Aportación, informes y PDF. Busca dónde se formatea con redondeo y que pase por una sola función. Una prueba unitaria que lo fije.
+
+---
+
+## 2026-11-11 · Fuera «Pedir un enlace para entrar»
+
+Bien la recuperación y las plantillas. A tu pregunta: **sí, quita «Pedir un enlace para entrar»**. Con «¿Has olvidado tu contraseña?» ya hay un camino para quien no puede entrar, y dos correos de acceso parecidos confunden. `/entrar` queda con correo, contraseña y el enlace de recuperación. Quita también su plantilla de `supabase/templates/` y su fila en `DESPLIEGUE.md`, y deja dicho ahí que la pestaña «Magic Link» de Supabase no se usa.
+
+Después, lo pendiente en el orden que propones.
+
+---
+
+## 2026-11-11 · Correos de acceso: en español, y «He olvidado mi contraseña»
+
+El SMTP de Supabase ya sale por Brevo y llega. Pero el correo que recibe Rodrigo es el de Supabase por defecto: en inglés, «Sign in», un enlace mágico para entrar. Y la plataforma no tiene manera de que alguien que ha olvidado su contraseña ponga una nueva: `/entrar` solo ofrece el enlace para entrar, y «Restablecer contraseña» de Administración la pone dirección a mano.
+
+1. **«¿Has olvidado tu contraseña?»** en `/entrar`: pide el correo y manda un enlace de recuperación (`resetPasswordForEmail`, tipo `recovery`) que aterriza en `/cambiar-contrasena` con «Elige tu nueva contraseña». El mensaje en pantalla no dice si el correo existe o no («Si hay una cuenta con ese correo, te hemos mandado un enlace»).
+2. **Las plantillas de correo de Supabase Auth**, en español y con el aspecto de los correos de `lib/correo` (mismo texto corto, un botón, la firma de IWL): enlace para entrar, recuperar contraseña, invitación y cambio de correo. Déjalas en `supabase/templates/` y en `config.toml` para local. En la nube se pegan a mano en Authentication → Emails → Templates: añade en `DESPLIEGUE.md` qué asunto y qué fichero va en cada una.
+3. **Sin seguimiento**: el enlace llega envuelto por Brevo (`r.iwl.inceptionwlab.es/tr/cl/…`), es decir, con seguimiento de clics. En correos de acceso y a candidatas no lo queremos: privacidad, y enlaces de un solo uso que pasan por un tercero. En el adaptador de la API manda los correos sin seguimiento si Brevo lo permite por envío; y en `DESPLIEGUE.md` di a Rodrigo dónde desactivar en Brevo el seguimiento de aperturas y clics del transaccional, que es lo que afecta también al SMTP de Supabase.
+
+Va antes de lo demás pendiente: sin esto, una candidata que olvide la contraseña se queda fuera.
+
+---
+
+## 2026-11-11 · Brevo: aprobado. Remitente sin buzón
+
+Bien Brevo y bien quitar Resend. A tu pregunta: **basta con que `plataforma@inceptionwlab.es` sea solo remitente**, con las respuestas a `iwl@inceptionwlab.es`. Si alguna vez una respuesta llega a `plataforma@`, Rodrigo la convertirá en alias de `iwl@`; no hace falta nada en el código.
+
+Ahora, lo pendiente de las respuestas del 11 nov, en este orden: el correo con enlace al «Darle cuenta», el motivo obligatorio al cambiar o cancelar una reunión, y los apellidos donde se identifica a la persona. Después, el historial de versiones del Anexo: una copia de solo lectura cada vez que se propone y cuando se firma.
+
+---
+
+## 2026-11-11 · Correo: Brevo en lugar de Resend
+
+Decisión de Rodrigo: el proveedor es **Brevo**. IWL ya lo usó antes y no quiere un proveedor distinto por proyecto.
+
+1. **Adaptador de Brevo** en `lib/correo/`, por su API HTTP de correo transaccional (`POST /v3/smtp/email`, cabecera `api-key`). Mismo contrato que el de Resend: el id de mensaje que devuelve Brevo va al registro de envíos.
+2. **Proveedor por variable**: `CORREO_PROVEEDOR=brevo` y `BREVO_API_KEY`. Brevo es el de por defecto. El adaptador de Resend se queda, sin uso, por si acaso; si prefieres quitarlo, quítalo.
+3. **Supabase Auth**: el SMTP también pasa a Brevo (`smtp-relay.brevo.com`, puerto 587, con el usuario y la clave SMTP que da Brevo, que no son la clave API).
+4. **Actualiza `DESPLIEGUE.md` y la bitácora** con los pasos para Rodrigo en Brevo: cuenta, dominio `inceptionwlab.es` en «Senders, Domains & Dedicated IPs», los registros DNS que pide (verificación, SPF, DKIM y DMARC) para GoDaddy, el remitente `plataforma@inceptionwlab.es`, la clave API para Vercel y las credenciales SMTP para Supabase. Que diga qué variable va dónde.
+5. En la pantalla de Administración que avisa de «sin proveedor», que diga «Brevo».
+
+Va antes que el resto de lo pendiente: es lo que bloquea a Siren.
+
+---
+
+## 2026-11-11 · Seis puntos: aprobados. Antes de desplegar, el NIF
+
+Bien los seis. **Antes de desplegar faltan dos entradas que no has visto** (estaban en mi copia de `REVISION.md`, no en tu rama):
+1. **URGENTE: el NIF de IWL está mal.** `lib/iwl.ts` lleva `B27646559`; el correcto es **B27646355**. Sale en el membrete de todos los PDF. Corrígelo y busca el viejo en todo el repo. Esto va en este despliegue.
+2. **El Anexo, más corto: fuera «Perfiles sénior».** Puede ir en este despliegue o en el siguiente.
+
+**Respuestas a tus cuatro preguntas:**
+1. **Filete bajo el título: 24 × 3 mm, como está.** Es el gesto del manual de marca; a todo el ancho compite con los filetes de cláusula.
+2. **Apellidos: sí, donde se identifica a la persona** (ficha, listas de IWL, actas, firmas, registro, PDF). En los saludos y en lo que le habla a ella («Hola, Alba»), solo el nombre.
+3. **Sí: «Darle cuenta» tras un NDA firmado fuera envía el correo con el enlace para elegir contraseña**, como el resto. Nunca la contraseña.
+4. **Sí, motivo obligatorio** al cambiar o cancelar una reunión confirmada. Va en el aviso que le llega a ella.
+
+---
+
+## 2026-11-10 · URGENTE: el NIF de IWL está mal
+
+El NIF correcto de Inception Woman Lab, S.L. es **B27646355**. La plantilla del NDA traía B27646559, y de ahí lo copié en la entrada del acta; tú lo has puesto en `lib/iwl.ts`. Corrígelo ahí, busca `B27646559` en todo el repo (código, pruebas, semillas, docs) y que no quede ninguno. La entrada del acta ya está corregida.
+
+La plantilla del NDA en producción también lo lleva: Rodrigo la vuelve a pegar corregida.
+
+---
+
+## 2026-11-10 · El Anexo, más corto: fuera «Perfiles sénior»
+
+Rodrigo: «Perfiles sénior» no tiene sentido. En el Anexo cuenta lo que IWL compromete en horas y en dinero, y poco más. El formulario de `components/formularios/programa.tsx` queda así:
+
+1. **Equity (%)**, con la horquilla de la vía como referencia (ya está).
+2. **Horas comprometidas.**
+3. **Valoradas en (€)**: que se calcule sola con la tarifa del programa, de solo lectura, y que se pueda sobrescribir con motivo si hiciera falta. Si no hay tarifa en Programa, se queda como hoy, a mano.
+4. **Financiación directa (€)**, opcional, con 0 o vacío como «sin financiación».
+5. **Duración (meses)** y **Empieza el**. **Termina el** se calcula y se enseña, no se teclea.
+6. **Otros compromisos**, texto libre.
+
+**Fuera «Perfiles sénior»** del formulario, de la vista del Anexo (`components/vistas/programa.tsx`), de lo que ve ella en la propuesta y de la acción. La columna `committed_seniors` se queda en la base, sin uso, para no tocar los Anexos ya guardados; si alguno la tiene rellena, se enseña en el historial y nada más.
+
+Va con los puntos cortos de la lista de hoy, antes del correo.
+
+---
+
+## 2026-11-10 · Nombre y apellidos de la firmante
+
+En la prueba, la Contraparte del NDA salió solo como «Alba»: `{{contraparte_nombre}}` toma el nombre de contacto de la candidatura, que es un solo campo y suele llevar solo el nombre. En un documento legal hace falta el nombre completo, tal como figura en su documento de identidad.
+
+1. **Alta de candidatura y formulario de presentarse:** separa «Nombre» y «Apellidos», los dos obligatorios. Las candidaturas que ya existen conservan lo que tienen en «Nombre», con «Apellidos» vacío.
+2. **«Tus datos para el NDA»:** el primer campo es **«Nombre y apellidos, como en tu documento»**, obligatorio, rellenado de entrada con nombre y apellidos de la candidatura. Ella lo confirma o lo corrige. Ese valor es el que entra en `{{contraparte_nombre}}` y el que se guarda con la firma.
+3. Si lo corrige, se actualizan nombre y apellidos de la candidatura y queda en el historial.
+4. Lo mismo en la contrafirma: el nombre de quien firma por IWL sale de su perfil. Que Mi perfil tenga también «Apellidos», y que no se pueda firmar por IWL con un perfil sin apellidos.
+
+---
+
+## 2026-11-10 · Una plantilla sin marcas no se guarda como si las tuviera
+
+La versión 4 en producción se guardó **sin marcas y sin líneas en blanco**: Rodrigo copió el `.md` desde una vista que ya lo pintaba (empieza por el nombre del fichero, `IWL_NDA_PlantillaPlataforma_ES_v3_20261110 Acuerdo mutuo…`, y no hay ni un `#`). El PDF salió como un bloque de texto corrido, sin títulos ni párrafos. La plataforma lo aceptó sin decir nada.
+
+· Al guardar la plantilla, si no empieza por `# ` o no tiene ningún `## `, **no se guarda**: «La plantilla no lleva las marcas de formato (# título, ## cláusulas). Cópiala desde el fichero .md abierto como texto, no desde una vista previa.»
+· Debajo del campo, **la vista previa con formato** de lo que se está pegando, antes de guardar. Así se ve al momento si sale bien.
+· Que acepte saltos de línea `\r\n` igual que `\n` (ya lo hace `completarNda`; que lo haga también el intérprete de marcas).
+
+---
+
+## 2026-11-10 · El PDF del acta de comité, con el mismo diseño que el NDA
+
+El acta sale todavía en texto plano. Usa el mismo diseño que acabas de hacer para el NDA, sacándolo a `lib/pdf.ts` como **una sola plantilla de documento IWL** para los dos (y para los que vengan: Acuerdo y Anexo).
+
+**El membrete, común a todos los documentos:**
+· Primera página: la marca (la misma que pedí para el NDA) y, debajo, en mono 7 pt `#71717A`: «INCEPTION WOMAN LAB, S.L. · NIF B27646355 · Ancha del Carmen 32, 29002 Málaga». Esos datos van en un solo sitio del código, no repetidos.
+· Cabecera en las demás páginas, pie con filete magenta, «CONFIDENCIAL» y folio «N de M». Como en el NDA.
+
+**El acta:**
+1. Título: «Acta del comité de selección». Debajo, la candidatura (startup, persona de contacto), la cohorte y la fecha del acta.
+2. **Ficha** en dos columnas, clave en mono gris y valor en Montserrat: fecha, cohorte, miembros del comité, decisión.
+3. **Resumen**, tal como lo escribió quien redactó el acta.
+4. **Decisión**, como bloque destacado con filete magenta a la izquierda (sin fondo):
+   · preseleccionada: la vía, y si se cambió la propuesta, el motivo;
+   · aplazada: la fecha de revisión y el motivo, si hay;
+   · descartada: el motivo y si puede volver a presentarse. **El mensaje para ella no va en el acta**: es comunicación, no deliberación.
+5. **Firmas**: una línea por miembro, con nombre y fecha de firma.
+6. **Registro de firmas** en página aparte, como el del NDA: cada firmante con fecha y hora de Madrid, IP y navegador, y el hash del contenido firmado.
+
+Las actas ya cerradas se quedan con su PDF de entonces. El nuevo diseño vale desde aquí. Si alguien quiere el nuevo de una antigua, añade «Regenerar el PDF» solo para dirección, que conserva el hash original y lo dice.
+
+Antes de darlo por hecho, genera las tres variantes (preseleccionada, aplazada y descartada), revísalas página a página y déjalas en `docs/constancia/`.
+
+---
+
+## 2026-11-10 · Correo de la plataforma: obligatorio antes de abrir a candidatas reales
+
+Decisión de Rodrigo: la plataforma envía correos sí o sí, y tiene que estar listo antes de que entre la primera candidata real (Siren). Sustituye a «abrir el correo en el programa de quien envía» y a la línea para WhatsApp de la entrada de la reunión.
+
+**Lo que haces tú (código).** El proveedor lo cierra Rodrigo; constrúyelo para que cambiarlo sea un fichero:
+1. **`lib/correo/`** con una sola entrada, `notificar(destinatario, evento, datos)`, y un adaptador por proveedor. Primero el de Resend (API HTTP). En local y en las pruebas, un adaptador que no envía y deja el correo en Mailpit (el que ya trae Supabase local) o en memoria, para que las pruebas comprueben qué se habría mandado.
+2. **Solo transaccional**, en la voz de IWL, texto corto y un botón con el enlace. Plantillas en código, en español, con versión en texto plano. Remitente `Inception Woman Lab <plataforma@inceptionwlab.es>` y respuesta a `iwl@inceptionwlab.es`. Ambos configurables por variable de entorno.
+3. **Eventos**, cada uno con su plantilla:
+   · a ella: enlace privado de su candidatura · reunión propuesta, confirmada, cambiada o cancelada · NDA enviado (sustituye al correo con la contraseña: la contraseña temporal no va por correo, se le da por otro canal o con un enlace para fijarla) · respuesta a un comentario suyo · Acuerdo propuesto · descarte (el mensaje del acta o de la decisión, que ya se redacta);
+   · a IWL: un **resumen diario** de los avisos abiertos a quien tenga alguno, no un correo por aviso. Configurable en Mi perfil (diario o nunca).
+4. **Registro**: cada envío deja una fila (evento, destinatario, cuándo, id del proveedor, estado). Si el proveedor falla, la acción no falla: queda «sin enviar» con «Reintentar» en la ficha.
+5. **Sin proveedor configurado** (falta la clave), la plataforma lo dice en Administración y los envíos quedan «sin enviar», no desaparecen.
+6. Quita el «abrir el correo en el programa» de Recordar, Proponer reunión, Enviar el NDA y los mensajes de descarte: pasan por `notificar`.
+
+**Lo que hace Rodrigo (fuera del código)**: cuenta en el proveedor con región UE, dominio `inceptionwlab.es` verificado (SPF, DKIM y DMARC en GoDaddy), la clave en Vercel y el mismo proveedor como SMTP de Supabase Auth para los correos de contraseña. Déjale en la bitácora la lista exacta de variables y registros DNS que el código espera.
+
+Va antes que la reunión en la plataforma: la reunión lo usa.
+
+---
+
+## 2026-11-10 · La reunión se acuerda en la plataforma, no por correo
+
+Decisión de Rodrigo: proponer la reunión, aceptarla o contraproponer se hace dentro de la plataforma. Fuera el correo ya escrito de «Proponer reunión».
+
+**Cómo funciona:**
+1. **IWL propone** dos o tres franjas (como hoy: hora de Madrid, duración) y, si quiere, una nota corta. Indica quién va de IWL y el formato (videollamada con el enlace, o presencial con la dirección).
+2. **Ella lo ve en su página**, la del enlace privado mientras no tenga cuenta, y en «Tu candidatura» si ya la tiene. Arriba, una tarjeta de **siguiente paso**: «Te proponemos reunirnos», con las franjas.
+   · **Elige una** → la reunión queda **confirmada**.
+   · **«Ninguna me va»** → propone ella dos o tres franjas, con una nota opcional.
+3. **IWL recibe el aviso** («… ha elegido una franja» o «… propone otras franjas»), con la acción ahí mismo: ver la confirmada, o aceptar una de las suyas o proponer otras. El ida y vuelta se repite hasta que una queda confirmada. Todo queda en el historial.
+4. **Confirmada:**
+   · los dos lados ven fecha, hora de Madrid, formato y enlace o dirección;
+   · botón **«Añadir a mi calendario»**, que descarga un `.ics` (sin integración con Google: eso sigue aparcado);
+   · IWL puede **cambiarla** (vuelve a propuesta, con aviso a ella) o **cancelarla**, con motivo.
+5. «Anotar la reunión» sigue igual, colgando de la confirmada.
+
+**Estados nuevos**, con `<Estado>`: propuesta → contrapropuesta → confirmada → celebrada / cancelada. Una franja pasada sin elegir caduca sola: si caducan todas, aviso a IWL para proponer otras.
+
+**Lo que esto no resuelve: cómo se entera ella.** Sin correo, solo lo ve si entra. Mientras no haya proveedor de correo:
+· al proponer, la plataforma enseña **una línea para copiar** («Te hemos propuesto fecha para reunirnos: entra aquí <enlace>»), para mandarla por WhatsApp o donde se hable con ella. Es un aviso, no la negociación;
+· deja preparado el punto donde irá el correo automático (`notificar(candidatura, 'reunion_propuesta')`), para que cuando haya proveedor salga solo.
+
+---
+
+## 2026-11-10 · PDF del NDA: aprobado, con dos ajustes que no frenan el despliegue
+
+He revisado `IWL_NDA_Muestra_PlantillaReal_v3_Sociedad.pdf`. Está bien: tipografía, filetes, cláusulas colgadas, firmas en dos columnas y registro de firmas. Se despliega en cuanto acabe la suite. Después:
+
+1. **Huecos al final de página.** Las páginas 1 y 4 acaban con un tercio en blanco porque cada cláusula entera va junta. Que una cláusula se pueda partir entre páginas: solo el título va pegado a su primer párrafo, sin dejar una línea suelta arriba ni abajo. El bloque de firmas sigue sin partirse.
+2. **La marca en la primera página.** Encima del título, «INCEPTION WOMAN LAB» en Montserrat 600 caja alta 9 pt con tracking, o el símbolo W en trazo negro si lo tienes en el repo. Como en la portada de los documentos de IWL, sin contenedor.
+
+---
+
+## 2026-11-10 · El NDA con formato: plantilla con marcas y PDF con el diseño de IWL
+
+La prueba de punta a punta funciona. Pero el PDF sale como texto plano: sin títulos, sin numeración y con la tabla de firmas convertida en líneas sueltas. No se puede mandar así a una candidata. Se mantiene todo lo de hoy (marcadores, un solo texto, un solo hash). Lo que cambia es **cómo se escribe la plantilla y cómo se pinta**.
+
+**1. Marcas en la plantilla.** Lista cerrada, como los marcadores, y explicada en la pantalla de la plantilla:
+· `# Título` → título del documento (uno solo, al principio).
+· `### REUNIDOS` → rótulo de sección sin número (REUNIDOS, EXPONEN, CLÁUSULAS, FIRMAS).
+· `## 01 TÍTULO` → cláusula: número en mono gris colgado a la izquierda y título en caja alta.
+· `I. ` `II. ` al principio de un párrafo → expositivo con número romano colgado.
+· `a) ` `b) ` al principio de un párrafo → elemento de lista con sangría francesa.
+· `**texto**` → negrita.
+· `::: firma` … `:::` → un bloque de firma; dos seguidos van en dos columnas. Cada línea dentro es una línea del bloque.
+· Párrafos separados por una línea en blanco. Nada más: sin enlaces, sin imágenes, sin tablas libres.
+Una marca mal formada (un `:::` sin cerrar, dos `#`) no deja guardar la plantilla, con el motivo. Ojo: ninguna marca usa corchetes, porque los corchetes siguen siendo «hueco sin rellenar».
+
+**2. El PDF con el diseño de IWL**, según `IWL_Formato_Documentos` (está en el proyecto de Claude; lo esencial):
+· A4. Márgenes 20 sup · 20 inf · 28 izq · 20 der; los números de cláusula cuelgan en el margen izquierdo.
+· Montserrat incrustada (400, 600, 700) para todo; Roboto Mono 7 pt en caja alta para cabecera, pie y números de cláusula. Sin Verdana.
+· Título: Montserrat 600, 26 pt, zinc-900 `#18181B`, y debajo un filete magenta `#FF007A` de 3 mm.
+· Cuerpo: 11 pt con interlínea 16,5, zinc-900, alineado a la izquierda, nunca justificado. Rótulos de sección: 600, caja alta, tracking +0,05 em.
+· Cláusula: filete magenta fino encima, número mono `#71717A`, título 600 en caja alta. Sin salto de página por cláusula (es un documento corto).
+· Cabecera (no en la primera página): «ACUERDO MUTUO DE CONFIDENCIALIDAD · VERSIÓN N» en mono 7 pt `#71717A`. Pie: filete magenta, «INCEPTION WOMAN LAB, S.L. · CONFIDENCIAL» y folio «N de M».
+· Firmas: las dos columnas, con un filete zinc-200 encima de cada una. Que no se partan entre páginas.
+· Después, la página del registro de firmas como hoy (firmantes, IP, hora en Madrid, fecha de efecto, versión y hash), con el mismo diseño.
+· Ni azul ni amarillo. El magenta solo en filetes, nunca en el texto.
+
+**3. Lo que ve ella antes de firmar**: el mismo texto con formato, en HTML, con el mismo intérprete que el PDF. Que lo que ve y lo que firma coincidan.
+
+**4. El hash** sigue calculándose sobre el texto completado, con sus marcas. El formato solo cambia cómo se pinta.
+
+**5. Plantilla de pruebas local**: la tuya, pasada a marcas. La real ya está preparada en la carpeta PLANTILLAS de Drive (`IWL_NDA_PlantillaPlataforma_ES_v3_20261110.md`, el mismo texto aprobado, con marcas). Rodrigo la pega en Programa después del despliegue, y quedará como versión 4.
+
+Antes de dar esto por hecho, genera el PDF de la plantilla de pruebas en las dos variantes (sociedad y persona física), míralo página a página y deja las dos en `docs/constancia/`.
+
+---
+
+## 2026-11-10 · Texto desfasado en el bloque NDA de la ficha
+
+En `components/vistas/nda.tsx`, con el NDA «Por firmar», la ficha dice «Hasta que lo firme no ve nada más; antes puede comentarlo». Desde el arreglo de hoy ella ve su candidatura. Cámbialo por: «Lo verá nada más entrar, en la versión N, encima de su candidatura. Puede comentarlo antes de firmar.»
+
+Y en la pantalla de ella, con el NDA ya firmado por ella y pendiente de IWL, «Comentar el NDA» sigue diciendo «dínoslo antes de firmar». En ese estado: «Si algo no te encaja, dínoslo. Lo vemos antes de que firme IWL.»
+
+---
+
+## 2026-11-10 · «Todavía no hay texto del NDA» engaña
+
+`estado_nda` devuelve `sin_plantilla` tanto si no hay plantilla como si la vigente tiene un problema (corchetes, marcadores desconocidos). La ficha dice en los dos casos «Todavía no hay texto del NDA», y Rodrigo, con una plantilla pegada, no sabe qué falla.
+
+· Distingue los dos casos: `sin_plantilla` (no hay ninguna) y `plantilla_con_huecos` (hay, pero no se puede enviar).
+· En el segundo, la ficha dice cuál es el problema, con el mismo texto que Programa («La plantilla tiene huecos sin marcador: …»), y enlaza a Programa.
+· A ella le sigue saliendo «Tu NDA está en preparación» en los dos.
+
+---
+
 ## 2026-11-10 · Fecha de efecto: fuera del texto firmado
 
 Bien el NDA personalizado. A la pregunta: **la alternativa, sin dos tiempos.** Quita `{{fecha_efecto}}` de la lista de marcadores. Ella e IWL firman exactamente el mismo texto, con un solo hash, y la fecha vive en el registro de firmas de la última página. Dos textos con dos hashes, aunque solo cambie la fecha, es justo lo que una parte puede discutir después.
