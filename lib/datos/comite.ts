@@ -43,7 +43,7 @@ export async function leerActas(candidaturaId: string) {
   const { data } = await supabase
     .from("comite_actas")
     .select(
-      "id, fecha, resumen, decision, estadio, estadio_propuesto, estadio_motivo, motivo, revision_on, puede_volver, mensaje, cerrada_at, documento_id, mentor:profiles!comite_actas_mentor_principal_id_fkey(full_name, last_name, email), candidatura_documentos(nombre, storage_path, bytes, created_at), comite_firmas(profile_id, firmado_at, profiles(full_name, last_name, email))",
+      "id, fecha, resumen, decision, estadio, estadio_propuesto, estadio_motivo, motivo, revision_on, puede_volver, mensaje, cerrada_at, documento_id, mentor:profiles!comite_actas_mentor_principal_id_fkey(full_name, last_name, email), candidatura_documentos(id, nombre, storage_path, bytes, created_at), comite_firmas(profile_id, firmado_at, profiles(full_name, last_name, email))",
     )
     .eq("candidatura_id", candidaturaId)
     .order("created_at", { ascending: false });
@@ -63,6 +63,7 @@ export async function leerActas(candidaturaId: string) {
     cerradaAt: a.cerrada_at,
     mentor: a.mentor ? nombrePersona(a.mentor as { full_name: string | null; last_name: string | null; email: string | null }) : null,
     documento: a.candidatura_documentos as unknown as {
+      id: string;
       nombre: string;
       storage_path: string;
       bytes: number | null;

@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Estado } from "@/components/ui/estado";
+import { BotonAbrir } from "@/components/formularios/expediente";
 import { FILTROS, type Filtro } from "@/lib/candidatura-nueva";
 
 const VALOR: Record<Filtro, "hecho" | "vencido" | "atencion" | "pendiente"> = {
@@ -50,6 +51,8 @@ export interface DatosFiltro {
   socios: Array<{ nombre: string; pct: number; mujer: boolean }>;
   mujeresPct: number | null;
   prueba: string | null;
+  /** Para abrirla desde aquí, que es donde se decide «pasa / no pasa» (REVISION, 23 dic) */
+  pruebaId: string | null;
   recomendadaPor: { id: string; nombre: string } | null;
   recomendacion: string | null;
   decision: { quien: string | null; motivo: string } | null;
@@ -90,7 +93,13 @@ export function BloqueFiltro({
           <dt className="text-metadato">En manos de mujeres</dt>
           <dd className="cifra text-titular">{d.mujeresPct === null ? "—" : `${cifra(d.mujeresPct)} %`}</dd>
           <dt className="text-metadato">Prueba del estadio</dt>
-          <dd className="text-titular">{d.prueba ?? (d.recomendadaPor ? "No hace falta: es una idea" : "—")}</dd>
+          <dd className="text-titular">
+            {d.prueba && d.pruebaId ? (
+              <BotonAbrir documentoId={d.pruebaId}>{d.prueba.replace(/^Prueba del estadio · /, "")}</BotonAbrir>
+            ) : (
+              (d.prueba ?? (d.recomendadaPor ? "No hace falta: es una idea" : "—"))
+            )}
+          </dd>
           {d.recomendadaPor ? (
             <>
               <dt className="text-metadato">Recomendada por</dt>

@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
-import { Download } from "lucide-react";
+import { useState, type ReactNode } from "react";
+import { ExternalLink } from "lucide-react";
+import { cn } from "@/lib/utils";
 import {
   abrirDocumentoCandidata,
   pedirDocumento,
@@ -16,53 +17,86 @@ import {
 } from "@/components/ui/formulario";
 
 /**
- * Abrir un documento entregado.
+ * El botón que abre un documento de una candidatura.
  *
  * La dirección se firma al pulsar y dura cinco minutos. No se pinta un
  * enlace firmado en la página porque entonces estaría en el HTML de todas
  * las fichas abiertas, y una dirección a documentación de due diligence que
- * vive en una pestaña olvidada es una dirección que acaba reenviada.
+ * vive en una pestaña olvidada es una dirección que acaba reenviada. Al
+ * abrirlo, la base apunta quién lo abrió (REVISION, 23 dic).
+ *
+ * La pestaña se abre **antes** de pedir la dirección, en el mismo clic, y
+ * después se lleva a ella. Abrirla después de esperar a la acción ya no
+ * cuenta como gesto de quien pulsa, y Safari la bloquea sin decir nada.
  */
-export function AbrirDocumento({
-  documento,
+export function BotonAbrir({
+  documentoId,
+  children,
+  className,
 }: {
-  documento: {
-    nombre: string;
-    storage_path: string;
-    bytes: number | null;
-    created_at: string;
-  };
+  documentoId: string;
+  children: ReactNode;
+  className?: string;
 }) {
   const [abriendo, setAbriendo] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
 
-  const kb = documento.bytes ? Math.round(documento.bytes / 1024) : null;
-
   return (
-    <div className="mt-1">
+    <>
       <button
         type="button"
         disabled={abriendo}
         onClick={async () => {
           setAbriendo(true);
           setFallo(null);
+          const pestana = window.open("", "_blank");
           const datos = new FormData();
-          datos.set("storage_path", documento.storage_path);
+          datos.set("documento_id", documentoId);
           const r = await abrirDocumentoCandidata(datos);
           setAbriendo(false);
-          if (r.ok && r.url) window.open(r.url, "_blank", "noopener");
-          else setFallo(r.ok ? "No se ha podido abrir." : r.error);
+          if (r.ok && r.url) {
+            if (pestana) {
+              // Que el documento no pueda tocar esta página desde su pestaña
+              pestana.opener = null;
+              pestana.location.href = r.url;
+            } else {
+              window.location.href = r.url;
+            }
+          } else {
+            pestana?.close();
+            setFallo(r.ok ? "No se ha podido abrir." : r.error);
+          }
         }}
-        className="accion inline-flex items-center gap-1.5 text-xs text-acento-texto disabled:opacity-50"
+        className={cn("accion inline-flex items-center gap-1.5 text-xs text-acento-texto disabled:opacity-50", className)}
       >
-        <Download aria-hidden="true" className="size-3.5" />
-        {abriendo ? "Abriendo" : documento.nombre}
+        <ExternalLink aria-hidden="true" className="size-3.5 shrink-0" />
+        {abriendo ? "Abriendo" : children}
       </button>
+      {fallo ? <span role="alert" className="block text-xs text-mal">{fallo}</span> : null}
+    </>
+  );
+}
+
+/** Un documento entregado, con su fecha y su tamaño */
+export function AbrirDocumento({
+  documento,
+}: {
+  documento: {
+    id: string;
+    nombre: string;
+    bytes: number | null;
+    created_at: string;
+  };
+}) {
+  const kb = documento.bytes ? Math.round(documento.bytes / 1024) : null;
+
+  return (
+    <div className="mt-1">
+      <BotonAbrir documentoId={documento.id}>{documento.nombre}</BotonAbrir>
       <span className="ml-2 text-xs text-metadato">
         {documento.created_at.slice(0, 10)}
         {kb !== null ? ` · ${kb} KB` : ""}
       </span>
-      {fallo ? <p className="text-xs text-mal">{fallo}</p> : null}
     </div>
   );
 }
@@ -109,38 +143,21 @@ export function DocumentoDeSeleccion({
     created_at: string | null;
   };
 }) {
-  const [abriendo, setAbriendo] = useState(false);
-  const [fallo, setFallo] = useState<string | null>(null);
-
   return (
     <span className="mt-1 flex flex-wrap items-baseline gap-2">
       <span className="pastilla [--tono:var(--color-menta)]">
         Entregado en la selección
       </span>
-      <button
-        type="button"
-        disabled={abriendo}
-        onClick={async () => {
-          setAbriendo(true);
-          setFallo(null);
-          const datos = new FormData();
-          datos.set("storage_path", documento.storage_path ?? "");
-          const r = await abrirDocumentoCandidata(datos);
-          setAbriendo(false);
-          if (r.ok && r.url) window.open(r.url, "_blank", "noopener");
-          else setFallo(r.ok ? "No se ha podido abrir." : r.error);
-        }}
-        className="accion inline-flex items-center gap-1.5 text-xs text-acento-texto disabled:opacity-50"
-      >
-        <Download aria-hidden="true" className="size-3.5" />
-        {abriendo ? "Abriendo" : (documento.nombre ?? "Documento")}
-      </button>
+      {documento.id ? (
+        <BotonAbrir documentoId={documento.id}>{documento.nombre ?? "Documento"}</BotonAbrir>
+      ) : (
+        <span className="text-xs text-titular">{documento.nombre ?? "Documento"}</span>
+      )}
       {documento.created_at ? (
         <span className="text-xs text-metadato">
           {documento.created_at.slice(0, 10)}
         </span>
       ) : null}
-      {fallo ? <span className="text-xs text-mal">{fallo}</span> : null}
     </span>
   );
 }

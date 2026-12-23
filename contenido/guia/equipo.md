@@ -11,7 +11,7 @@ Cada compañía ve lo suyo; tú ves todas.
 Mueves el día a día del programa: candidaturas, reuniones, documentos y seguimiento. Tu inicio es la [Cartera](/cartera): arriba, **Avisos para ti** y **En entrada**.
 
 - **Cada día**: mira **Avisos para ti**. Cada aviso dice qué pasó, qué te toca y lleva al botón exacto.
-- **Cuando llegue una candidatura**: mira qué dijo el filtro y muévela por el [Embudo](/embudo). Si alguien te elige en **Recomendada por**, te toca confirmarla o no.
+- **Cuando llegue una candidatura**: mira qué dijo el filtro, abre lo que ha adjuntado en **Lo que ha adjuntado** y muévela por el [Embudo](/embudo). Al abrir un documento queda apuntado quién y cuándo: es documentación bajo NDA. Si alguien te elige en **Recomendada por**, te toca confirmarla o no.
 - **Cuando una compañía entregue un documento**: valídalo o pide cambios.
 - **Las sesiones las registra el mentor**, con su acta y las horas de cada persona, también las tuyas si estuviste. Tú apuntas el trabajo que hagas fuera de sesión, con su entregable.
 

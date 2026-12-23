@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { cn, fecha } from "@/lib/utils";
+import { AbrirNda } from "@/components/formularios/abrir-nda";
 import { DistintivoDemo } from "@/components/ui/distintivo-demo";
 import type { Filtro } from "@/lib/candidatura-nueva";
 import { EstadoFiltro } from "@/components/vistas/filtro";
@@ -84,6 +85,7 @@ export function FilaCandidatura({
   tono,
   demo = false,
   filtro = null,
+  nda = null,
   children,
 }: {
   id: string;
@@ -95,6 +97,11 @@ export function FilaCandidatura({
   demo?: boolean;
   /** Si el filtro no la ha dejado pasar todavía, en qué quedó (REVISION, 22 nov) */
   filtro?: Filtro | null;
+  /**
+   * Cuándo aceptó el NDA, y si hay PDF. Es un dato de la fila, no un paso
+   * del recorrido: todas lo tienen (REVISION, 23 dic).
+   */
+  nda?: { aceptado: string; pdf: boolean } | null;
   /** El chip con las iniciales o el logo */
   children: React.ReactNode;
 }) {
@@ -111,7 +118,23 @@ export function FilaCandidatura({
       <span className="hidden shrink-0 truncate text-xs text-metadato sm:block sm:max-w-[10rem]">
         {sector ?? "Sin sector"}
       </span>
-      {filtro ? <EstadoFiltro filtro={filtro} /> : <span className={cn("pastilla shrink-0", tono)}>{paso}</span>}
+      {nda ? (
+        <span className="hidden shrink-0 items-center gap-2 text-xs text-metadato lg:flex">
+          NDA aceptado el {fecha(nda.aceptado)}
+          {/* Por encima del enlace estirado, que cubre la fila entera */}
+          {nda.pdf ? <AbrirNda candidaturaId={id} rotulo="PDF" className="relative z-[2]" /> : null}
+        </span>
+      ) : null}
+      {filtro ? <EstadoFiltro filtro={filtro} /> : (
+        /*
+         * Puede encogerse y cortarse: un nombre largo —«NDA enviado (proceso
+         * anterior)»— empujaba la flecha fuera de la pantalla en móvil. El
+         * nombre entero va en el título.
+         */
+        <span className={cn("pastilla min-w-0 max-w-[45%] shrink", tono)} title={paso}>
+          <span className="truncate">{paso}</span>
+        </span>
+      )}
       <span aria-hidden="true" className="flecha cifra shrink-0 text-acento-texto">
         →
       </span>

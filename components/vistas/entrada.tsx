@@ -10,6 +10,7 @@ import { ESTADIOS } from "@/lib/estadios";
 import { DECISIONES } from "@/lib/comite";
 import { fecha } from "@/lib/utils";
 import { EnviarMensajeDescarte } from "@/components/formularios/correo";
+import { BotonAbrir } from "@/components/formularios/expediente";
 
 interface CompaniaEnEntrada extends Partial<DatosSocietarios> {
   id: string;
@@ -237,10 +238,8 @@ export function FichaEntradaMentor({ ficha }: { ficha: FichaEntrada }) {
         <div>
           <dt className="text-metadato">Prueba del estadio</dt>
           <dd className="text-titular">
-            {ficha.prueba && ficha.pruebaUrl ? (
-              <a href={ficha.pruebaUrl} target="_blank" rel="noreferrer" className="enlace text-acento-texto">
-                {ficha.prueba}
-              </a>
+            {ficha.prueba && ficha.prueba_id ? (
+              <BotonAbrir documentoId={ficha.prueba_id}>{ficha.prueba.replace(/^Prueba del estadio · /, "")}</BotonAbrir>
             ) : (
               (ficha.prueba ?? "No adjuntó")
             )}

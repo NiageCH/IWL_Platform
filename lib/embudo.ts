@@ -14,13 +14,15 @@ export type EstadoCandidatura =
 export const PASOS = [
   {
     /*
-     * El NDA va primero (REVISION, 22 nov): ha aceptado el NDA y todavía no
-     * ha enviado la candidatura. No es nada que revisar: se ve para saber
-     * que existe.
+     * Ha aceptado el NDA y todavía no ha enviado la candidatura. No es una
+     * candidatura todavía: no va en el recorrido ni en los totales, sino en
+     * una línea aparte (REVISION, 23 dic). Se llamaba «NDA aceptado», y
+     * como primera casilla del recorrido se leía «cuántas han aceptado el
+     * NDA»: una en revisión, que lo aceptó, no contaba ahí.
      */
     codigo: "borrador",
-    nombre: "NDA aceptado",
-    descripcion: "Ha aceptado el NDA. Todavía no ha enviado la candidatura.",
+    nombre: "Sin enviar",
+    descripcion: "Ha aceptado el NDA y todavía no ha enviado la candidatura.",
     siguiente: "Que envíe la candidatura",
   },
   {
@@ -50,13 +52,22 @@ export const PASOS = [
   {
     codigo: "preseleccionada",
     nombre: "Preseleccionada",
-    descripcion: "El comité ha dicho que sí. Con el NDA aceptado pasa sola a entrada; sin él, falta registrar el NDA firmado fuera.",
-    siguiente: "Registrar el NDA firmado fuera",
+    /*
+     * Con el NDA al principio, el acta del comité la pasa sola a entrada:
+     * aquí no se queda nadie por el camino normal, y por eso no está en el
+     * recorrido. Si alguna está, el Embudo la saca en una línea aparte.
+     */
+    descripcion: "El comité ha dicho que sí y todavía no es compañía. La compañía nace al firmarse el acta del comité.",
+    siguiente: "Firmar el acta del comité",
   },
   {
-    // Del proceso de antes del 22 nov: el NDA después de la preselección
+    /*
+     * Del proceso de antes del 22 nov: el NDA después de la preselección.
+     * Fuera del recorrido y de «Moverla a» (REVISION, 23 dic): no se lleva a
+     * nadie aquí. El valor sigue en la base para las que pudieran quedar.
+     */
     codigo: "nda",
-    nombre: "NDA enviado",
+    nombre: "NDA enviado (proceso anterior)",
     descripcion: "Del proceso anterior: tiene cuenta y el NDA delante. Faltan las firmas.",
     siguiente: "Firmar el NDA las dos partes",
   },
@@ -96,8 +107,38 @@ export const PASOS = [
   siguiente: string | null;
 }>;
 
-/** Los que forman el recorrido, sin los dos finales */
-export const PASOS_ABIERTOS = PASOS.filter(
+/**
+ * El recorrido del Embudo, de la primera casilla a la última (REVISION,
+ * 23 dic): Presentada → En revisión → Reunión → Comité → En entrada →
+ * Acuerdo propuesto → Firmada. Descartada va aparte.
+ *
+ * El NDA no es un paso: todas lo tienen aceptado, porque sin él no hay
+ * candidatura, y va como dato en cada fila. Preseleccionada y «NDA
+ * enviado» no son sitios donde se quede nadie.
+ */
+const CODIGOS_RECORRIDO = [
+  "presentada",
+  "en_revision",
+  "reunion",
+  "comite",
+  "entrada",
+  "acuerdo",
+  "firmada",
+] as const satisfies ReadonlyArray<EstadoCandidatura>;
+
+export const RECORRIDO = CODIGOS_RECORRIDO.map((c) => PASOS.find((p) => p.codigo === c)!);
+
+/** Los del recorrido sin el final: por dónde va una abierta, y adónde se mueve */
+export const PASOS_ABIERTOS = RECORRIDO.filter((p) => p.codigo !== "firmada");
+
+/**
+ * Los pasos en que una puede estar aunque no formen el recorrido. El Embudo
+ * las enseña en una línea aparte, debajo, para que no desaparezcan.
+ */
+export const FUERA_DEL_RECORRIDO = ["preseleccionada", "nda"] as const satisfies ReadonlyArray<EstadoCandidatura>;
+
+/** Desde dónde se puede haber caído una descartada: todo menos los finales */
+export const PASOS_DE_DESCARTE = PASOS.filter(
   (p) => p.codigo !== "firmada" && p.codigo !== "descartada",
 );
 
@@ -123,6 +164,12 @@ export function nombrePaso(codigo: EstadoCandidatura) {
 export function siguientePaso(
   codigo: EstadoCandidatura,
 ): EstadoCandidatura | null {
+  /*
+   * Después del comité decide el acta, no un clic: el acta firmada crea la
+   * compañía y la pasa a entrada. «Pasar a en entrada» a mano la dejaba en
+   * entrada sin compañía.
+   */
+  if (codigo === "comite") return null;
   const i = PASOS_ABIERTOS.findIndex((p) => p.codigo === codigo);
   if (i === -1 || i === PASOS_ABIERTOS.length - 1) {
     return codigo === "acuerdo" ? "firmada" : null;

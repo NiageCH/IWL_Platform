@@ -2,7 +2,7 @@ import { clienteServidor } from "@/lib/supabase/servidor";
 import { nombreCompleto } from "@/lib/etiquetas";
 import type { DatosFiltro } from "@/components/vistas/filtro";
 import type { Filtro } from "@/lib/candidatura-nueva";
-import { PASOS_ABIERTOS, type EstadoCandidatura } from "@/lib/embudo";
+import { PASOS_DE_DESCARTE, type EstadoCandidatura } from "@/lib/embudo";
 
 /**
  * El embudo de selección.
@@ -29,6 +29,14 @@ export async function leerEmbudo() {
     : { data: [] as { id: string; sector_otro: string | null; filtro: string | null }[] };
   const deFiltro = new Map((filtros ?? []).map((f) => [f.id, f]));
   /*
+   * El NDA va como dato en cada fila, no como paso (REVISION, 23 dic):
+   * cuándo lo aceptó y si hay PDF que abrir.
+   */
+  const { data: ndas } = ids.length
+    ? await supabase.from("nda_firmas").select("candidatura_id, firmado_at, documento_id, evidencia_url").in("candidatura_id", ids)
+    : { data: [] as { candidatura_id: string; firmado_at: string | null; documento_id: string | null; evidencia_url: string | null }[] };
+  const deNda = new Map((ndas ?? []).map((n) => [n.candidatura_id, n]));
+  /*
    * Las de una compañía cerrada salen del embudo (bloque 8): cerrada, solo
    * la ve dirección, en el Histórico. Para el equipo la compañía ya no se
    * lee, así que no aparece; para dirección se mira su cierre.
@@ -40,8 +48,10 @@ export async function leerEmbudo() {
   const sinCerrar = new Set((vivas ?? []).filter((c) => !c.cierre).map((c) => c.id));
   const filas = (candidaturas ?? []).filter((c) => !c.company_id || sinCerrar.has(c.company_id)).map((c) => {
     const f = deFiltro.get(c.id!);
+    const n = deNda.get(c.id!);
     return {
       ...c,
+      nda: n?.firmado_at ? { aceptado: n.firmado_at, pdf: Boolean(n.documento_id || n.evidencia_url) } : null,
       sector: c.sector === "Otro" && f?.sector_otro ? `Otro: ${f.sector_otro}` : c.sector,
       filtro: (f?.filtro ?? null) as Filtro | null,
     };
@@ -52,8 +62,13 @@ export async function leerEmbudo() {
    * cartera. Las listas llevan todas; cada número sale de `reales`.
    */
   const reales = filas.filter((f) => !f.is_demo);
+  /*
+   * Las que aceptaron el NDA y no han enviado no son candidaturas todavía:
+   * van en su línea, fuera del recorrido y de los totales (REVISION, 23 dic).
+   */
+  const sinEnviar = (f: (typeof filas)[number]) => f.estado === "borrador";
   const abierta = (f: (typeof filas)[number]) =>
-    f.estado !== "firmada" && f.estado !== "descartada";
+    f.estado !== "firmada" && f.estado !== "descartada" && !sinEnviar(f);
 
   /*
    * El reparto por paso.
@@ -64,7 +79,7 @@ export async function leerEmbudo() {
    */
   const porPaso = new Map<EstadoCandidatura, number>();
   for (const f of reales) {
-    if (!f.estado) continue;
+    if (!f.estado || sinEnviar(f)) continue;
     porPaso.set(f.estado, (porPaso.get(f.estado) ?? 0) + 1);
   }
 
@@ -85,7 +100,7 @@ export async function leerEmbudo() {
    * antes del comité, el problema está en lo que se pide al presentarse, no
    * en el comité.
    */
-  const descartesPorPaso = PASOS_ABIERTOS.map((p) => ({
+  const descartesPorPaso = PASOS_DE_DESCARTE.map((p) => ({
     paso: p.codigo,
     nombre: p.nombre,
     cuenta: reales.filter(
@@ -96,6 +111,8 @@ export async function leerEmbudo() {
   return {
     todas: filas,
     abiertas,
+    sinEnviar: filas.filter(sinEnviar),
+    cuentaSinEnviar: reales.filter(sinEnviar).length,
     firmadas,
     descartadas,
     /** Para los números: sin las de demostración */
@@ -216,7 +233,7 @@ export async function leerFiltro(id: string): Promise<DatosFiltro | null> {
   const { data: c } = await supabase
     .from("candidaturas")
     .select(
-      "id, filtro, filtro_motivo, sector, sector_otro, socios, liderazgo_femenino_pct, recomendacion, filtro_decision_motivo, prueba:candidatura_documentos!candidaturas_prueba_documento_id_fkey(nombre), recomienda:profiles!candidaturas_recomendada_por_fkey(id, full_name, last_name), decide:profiles!candidaturas_filtro_decidido_por_fkey(full_name, last_name)",
+      "id, filtro, filtro_motivo, sector, sector_otro, socios, liderazgo_femenino_pct, recomendacion, filtro_decision_motivo, prueba:candidatura_documentos!candidaturas_prueba_documento_id_fkey(id, nombre), recomienda:profiles!candidaturas_recomendada_por_fkey(id, full_name, last_name), decide:profiles!candidaturas_filtro_decidido_por_fkey(full_name, last_name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -232,6 +249,7 @@ export async function leerFiltro(id: string): Promise<DatosFiltro | null> {
     socios: (c.socios ?? []) as unknown as DatosFiltro["socios"],
     mujeresPct: c.liderazgo_femenino_pct === null ? null : Number(c.liderazgo_femenino_pct),
     prueba: (c.prueba as unknown as { nombre: string } | null)?.nombre ?? null,
+    pruebaId: (c.prueba as unknown as { id: string } | null)?.id ?? null,
     recomendadaPor: recomienda ? { id: recomienda.id, nombre: nombreCompleto(recomienda.full_name, recomienda.last_name) } : null,
     recomendacion: c.recomendacion,
     decision: c.filtro_decision_motivo

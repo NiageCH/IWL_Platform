@@ -1,6 +1,7 @@
 "use server";
 
 import { ORDEN_ESTADIOS_TUPLA } from "@/lib/estadios";
+import { PASOS_ABIERTOS, type EstadoCandidatura } from "@/lib/embudo";
 import { revalidatePath } from "next/cache";
 import { fecha, hoyMadrid } from "@/lib/utils";
 import { z } from "zod";
@@ -38,19 +39,6 @@ import { descartarSubida, leerSubida, subidasDe } from "@/lib/subidas-servidor";
  * aunque RLS ya lo impida: la política devuelve un error de base, y un
  * «permission denied» en pantalla no le dice a nadie qué ha pasado.
  */
-
-const ESTADOS = [
-  "presentada",
-  "en_revision",
-  "reunion",
-  "comite",
-  "preseleccionada",
-  "nda",
-  "entrada",
-  "acuerdo",
-  "firmada",
-  "descartada",
-] as const;
 
 const ESTADOS_ENTRADA = ORDEN_ESTADIOS_TUPLA;
 
@@ -177,9 +165,18 @@ export async function editarCandidatura(
 // Mover por el embudo
 // -----------------------------------------------------------------------------
 
+/*
+ * A mano solo se mueve por el recorrido (REVISION, 23 dic). Sin enviar,
+ * preseleccionada y «NDA enviado» no se eligen: a la primera la saca el
+ * envío, a la segunda el acta del comité, y la tercera es del proceso de
+ * antes. En producción una con compañía en entrada acabó movida a mano a
+ * preseleccionada.
+ */
+const MOVIBLES = [...PASOS_ABIERTOS.map((p) => p.codigo), "firmada", "descartada"] as unknown as [EstadoCandidatura, ...EstadoCandidatura[]];
+
 const esquemaMover = z.object({
   id: uuid,
-  estado: z.enum(ESTADOS),
+  estado: z.enum(MOVIBLES, { message: "A ese paso no se lleva a mano." }),
 });
 
 export async function moverCandidatura(formData: FormData): Promise<Resultado> {
@@ -822,30 +819,42 @@ export async function subirDocumentoCandidata(
 }
 
 /**
- * IWL abre un documento entregado.
+ * Abrir un documento de una candidatura.
  *
- * El bucket es privado, así que se firma una dirección que dura un rato.
- * No se deja fija: una dirección permanente a documentación de due
- * diligence es una dirección que acaba en un correo reenviado.
+ * Quién puede lo decide la base (`abrir_documento_candidatura`): IWL todo,
+ * la mentora solo la prueba del estadio, la candidata y sus fundadoras lo
+ * suyo. La misma función deja en «Qué ha pasado» quién abrió qué, porque
+ * es documentación de terceros bajo NDA (REVISION, 23 dic).
+ *
+ * El bucket es privado, así que se firma una dirección que dura un rato, y
+ * se firma con la sesión: el almacén vuelve a decidir. No se deja fija:
+ * una dirección permanente a documentación de due diligence es una
+ * dirección que acaba en un correo reenviado.
  */
 export async function abrirDocumentoCandidata(
   formData: FormData,
 ): Promise<Resultado & { url?: string }> {
-  const { fallo } = await soloIwl();
-  if (fallo) return fallo;
+  const persona = await personaActual();
+  if (!persona) return error("Tu sesión ha caducado. Vuelve a entrar.");
 
-  const ruta = String(formData.get("storage_path") ?? "");
-  if (!ruta) return error("Falta saber cuál.");
+  const id = String(formData.get("documento_id") ?? "");
+  if (!uuid.safeParse(id).success) return error("Falta saber cuál.");
 
   const supabase = await clienteServidor();
-  const { data, error: falloFirma } = await supabase.storage
-    .from("candidaturas")
-    .createSignedUrl(ruta, 300);
-
-  if (falloFirma || !data) {
-    return error("No se ha podido abrir el documento.");
+  const { data: abierto, error: falloAbrir } = await supabase
+    .rpc("abrir_documento_candidatura", { p_documento: id })
+    .maybeSingle();
+  if (falloAbrir || !abierto) {
+    return error(falloAbrir?.code === "42501" ? "Ese documento no lo puedes abrir." : "No se ha podido abrir el documento.");
   }
 
+  const { data, error: falloFirma } = await supabase.storage
+    .from("candidaturas")
+    .createSignedUrl(abierto.ruta, 300);
+  if (falloFirma || !data) return error("No se ha podido abrir el documento.");
+
+  // Que «Qué ha pasado» enseñe la apertura sin recargar
+  revalidatePath(`/embudo/${abierto.candidatura_id}`);
   return { ok: true, url: data.signedUrl };
 }
 

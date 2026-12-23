@@ -27,11 +27,12 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 
 ### Llevar una candidatura por el embudo
 
-1. En [Embudo](/embudo), entra en la candidatura.
-2. Muévela de paso con **Pasar a …**, que dice el paso siguiente.
-3. El NDA ya llega aceptado: ella lo acepta con una casilla antes de presentar nada.
-4. Si el filtro la dejó en «no pasa» o en revisión manual, abre su decisión, escribe el **Motivo** y pulsa **Pasa el filtro** o **No pasa**. Queda registrado.
-5. En comité, abre **Redactar el acta de comité**. Si se preselecciona, elige el estadio y el **Mentor principal**, que entra con la compañía. Pulsa **Guardar el acta para firmar**. Cada miembro del comité la firma desde su aviso, con **Firmar el acta**.
+1. En [Embudo](/embudo), el recorrido dice **dónde está cada una ahora**: Presentada, En revisión, Reunión, Comité, En entrada, Acuerdo propuesto y Firmada. Cada candidatura cuenta una sola vez, en el paso en que está.
+2. El NDA no es un paso: todas lo tienen aceptado, y en cada fila sale «NDA aceptado el …» con su **PDF**. Las que lo aceptaron y no han enviado la candidatura van aparte, debajo del recorrido; no cuentan todavía.
+3. Entra en la candidatura. En **Lo que ha adjuntado** pulsa **Abrir** en cada documento, o el nombre de la prueba en el filtro. Queda en **Qué ha pasado** quién lo abrió y cuándo.
+4. Muévela de paso con **Pasar a …**, que dice el paso siguiente. Después del comité no hay botón: la pasa a entrada el acta firmada.
+5. Si el filtro la dejó en «no pasa» o en revisión manual, abre su decisión, escribe el **Motivo** y pulsa **Pasa el filtro** o **No pasa**. Queda registrado.
+6. En comité, abre **Redactar el acta de comité**. Si se preselecciona, elige el estadio y el **Mentor principal**, que entra con la compañía. Pulsa **Guardar el acta para firmar**. Cada miembro del comité la firma desde su aviso, con **Firmar el acta**.
 
 ### Decidir la incorporación
 

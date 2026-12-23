@@ -1,0 +1,166 @@
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { COMPANIAS, USUARIOS, clienteAnonimo, clienteServicio, entrarComo } from "./clientes";
+
+/**
+ * Quién abre lo que adjunta una candidata (REVISION, 23 dic).
+ *
+ * Dirección y equipo IWL, todo. La mentora de la compañía que nació de la
+ * candidatura, solo la prueba del estadio, que es «lo que presentó ella»
+ * (23 nov). Las fundadoras, lo suyo. Nadie más: ni el revisor de Niage ni
+ * un lector externo, que hasta hoy leían la carpeta entera porque leían la
+ * compañía. Y lo que abren IWL o la mentora queda en «Qué ha pasado».
+ *
+ * Se monta una candidatura propia colgada de Marea, con tres ficheros: la
+ * prueba, un NDA y un adjunto suelto. Se borra entera al acabar.
+ */
+
+const PASSWORD = "iwl-local-2026";
+const LECTOR = "lector-adjuntos@iwl.test";
+
+const servicio = clienteServicio();
+let candidatura = "";
+let lectorId = "";
+const docs = { prueba: "", nda: "", otro: "" };
+const rutas = { prueba: "", nda: "", otro: "" };
+
+beforeAll(async () => {
+  const { data: c, error } = await servicio
+    .from("candidaturas")
+    .insert({
+      cohort_id: "00000000-0000-0000-0003-000000000001",
+      nombre: "Adjuntos de prueba",
+      contacto_nombre: "Ana",
+      contacto_email: "ana-adjuntos@ejemplo.test",
+      estado: "entrada",
+      company_id: COMPANIAS.marea,
+    })
+    .select("id")
+    .single();
+  if (error) throw error;
+  candidatura = c.id;
+
+  for (const k of ["prueba", "nda", "otro"] as const) {
+    rutas[k] = `${candidatura}/${k}/${k}.pdf`;
+    const { error: e } = await servicio.storage
+      .from("candidaturas")
+      .upload(rutas[k], new Blob(["%PDF-1.4 prueba"], { type: "application/pdf" }));
+    if (e) throw e;
+    const { data: d, error: e2 } = await servicio
+      .from("candidatura_documentos")
+      .insert({ candidatura_id: candidatura, nombre: `${k}.pdf`, storage_path: rutas[k], mime: "application/pdf", bytes: 15 })
+      .select("id")
+      .single();
+    if (e2) throw e2;
+    docs[k] = d.id;
+  }
+  const { error: e3 } = await servicio.from("candidaturas").update({ prueba_documento_id: docs.prueba }).eq("id", candidatura);
+  if (e3) throw e3;
+
+  // Un lector externo de Marea, vinculado como lo hace la plataforma: con el papel «fundadora» en la compañía
+  const { data: u, error: e4 } = await servicio.auth.admin.createUser({
+    email: LECTOR,
+    password: PASSWORD,
+    email_confirm: true,
+    user_metadata: { full_name: "Lector de prueba", role: "lector_externo" },
+  });
+  if (e4) throw e4;
+  lectorId = u.user.id;
+  await servicio.from("profiles").update({ role: "lector_externo" }).eq("id", lectorId);
+  const { error: e5 } = await servicio
+    .from("company_members")
+    .insert({ company_id: COMPANIAS.marea, profile_id: lectorId, member_role: "fundadora" });
+  if (e5) throw e5;
+});
+
+afterAll(async () => {
+  // Lo creado se borra: la candidatura con sus filas, los ficheros y la cuenta
+  if (candidatura) {
+    await servicio.storage.from("candidaturas").remove(Object.values(rutas).filter(Boolean));
+    await servicio.from("candidaturas").delete().eq("id", candidatura);
+  }
+  if (lectorId) await servicio.auth.admin.deleteUser(lectorId);
+});
+
+async function abre(cliente: SupabaseClient, doc: string) {
+  const { data, error } = await cliente.rpc("abrir_documento_candidatura", { p_documento: doc }).maybeSingle();
+  return { ok: !error && Boolean(data), codigo: error?.code };
+}
+
+async function firma(cliente: SupabaseClient, ruta: string) {
+  const { data } = await cliente.storage.from("candidaturas").createSignedUrl(ruta, 60);
+  return Boolean(data?.signedUrl);
+}
+
+async function filas(cliente: SupabaseClient) {
+  const { data } = await cliente.from("candidatura_documentos").select("id").eq("candidatura_id", candidatura);
+  return (data ?? []).map((d) => d.id).sort();
+}
+
+async function eventos() {
+  const { data } = await servicio
+    .from("candidatura_eventos")
+    .select("titulo, created_by")
+    .eq("candidatura_id", candidatura)
+    .eq("tipo", "documento");
+  return data ?? [];
+}
+
+describe("abrir lo que adjunta una candidata", () => {
+  it("el equipo IWL abre todo, y queda constancia de quién abrió qué", async () => {
+    const equipo = await entrarComo(USUARIOS.equipoIwl);
+    for (const k of ["prueba", "nda", "otro"] as const) {
+      expect(await abre(equipo, docs[k])).toMatchObject({ ok: true });
+      expect(await firma(equipo, rutas[k])).toBe(true);
+    }
+    const ev = await eventos();
+    expect(ev.filter((e) => e.titulo?.includes("abrió «prueba.pdf»"))).toHaveLength(1);
+    expect(ev.filter((e) => e.titulo?.includes("abrió «nda.pdf»"))).toHaveLength(1);
+  });
+
+  it("la mentora de la compañía abre la prueba del estadio y nada más", async () => {
+    const mentora = await entrarComo(USUARIOS.mentorProducto);
+    const antes = (await eventos()).length;
+
+    expect(await abre(mentora, docs.prueba)).toMatchObject({ ok: true });
+    expect(await firma(mentora, rutas.prueba)).toBe(true);
+    expect(await eventos()).toHaveLength(antes + 1);
+
+    for (const k of ["nda", "otro"] as const) {
+      expect(await abre(mentora, docs[k])).toMatchObject({ ok: false, codigo: "42501" });
+      expect(await firma(mentora, rutas[k])).toBe(false);
+    }
+    expect(await filas(mentora)).toEqual([docs.prueba]);
+  });
+
+  it("el revisor de Niage y el lector externo no abren nada, aunque lean la compañía", async () => {
+    for (const quien of [USUARIOS.revisorMareaRaiz, LECTOR]) {
+      const cliente = await entrarComo(quien);
+      // Leen la compañía: si no, la prueba no probaría nada
+      const { data: marea } = await cliente.from("companies").select("id").eq("id", COMPANIAS.marea);
+      expect(marea, quien).toHaveLength(1);
+      for (const k of ["prueba", "nda", "otro"] as const) {
+        expect(await abre(cliente, docs[k]), `${quien} · ${k}`).toMatchObject({ ok: false });
+        expect(await firma(cliente, rutas[k]), `${quien} · ${k}`).toBe(false);
+      }
+      expect(await filas(cliente), quien).toEqual([]);
+    }
+  });
+
+  it("la fundadora abre lo suyo, sin que se apunte", async () => {
+    const fundadora = await entrarComo(USUARIOS.fundadoraMarea);
+    const antes = (await eventos()).length;
+    for (const k of ["prueba", "nda", "otro"] as const) {
+      expect(await abre(fundadora, docs[k])).toMatchObject({ ok: true });
+      expect(await firma(fundadora, rutas[k])).toBe(true);
+    }
+    expect(await eventos()).toHaveLength(antes);
+  });
+
+  it("la fundadora de otra compañía no abre nada, ni sin sesión", async () => {
+    const otra = await entrarComo(USUARIOS.fundadoraVega);
+    expect(await abre(otra, docs.prueba)).toMatchObject({ ok: false });
+    expect(await firma(otra, rutas.prueba)).toBe(false);
+    expect(await abre(clienteAnonimo(), docs.prueba)).toMatchObject({ ok: false });
+  });
+});

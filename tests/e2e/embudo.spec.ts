@@ -35,7 +35,7 @@ test("el equipo de IWL ve el embudo con su reparto por paso", async ({
 
   // El recorrido, con los pasos de la semilla
   await expect(page.getByText("Brota Analítica")).toBeVisible();
-  await expect(page.getByText("Risco Energía")).toBeVisible();
+  await expect(page.getByText("Risco Energía").first()).toBeVisible();
 
   /*
    * Y la descartada, con el motivo a la vista. Que se vea por qué se cayó
@@ -78,20 +78,33 @@ test("una candidatura recorre el embudo y acaba siendo compañía", async ({
    * Y se avanza paso a paso. Se usa el botón del siguiente paso, que es el
    * camino de un clic, hasta llegar a acuerdo.
    */
-  for (const paso of [
-    "en revisión",
-    "reunión",
-    "comité",
-    "preseleccionada",
-    "nda enviado",
-    "en entrada",
-    "acuerdo propuesto",
-  ]) {
+  for (const paso of ["en revisión", "reunión", "comité"]) {
     await page
       .getByRole("button", { name: new RegExp(`Pasar a ${paso}`, "i") })
       .click();
     await expect(page.getByText("Movida.")).toBeVisible();
   }
+
+  /*
+   * Después del comité no hay «Pasar a»: lo decide el acta (REVISION,
+   * 23 dic). Y ni preseleccionada ni «NDA enviado» se eligen a mano. Esta
+   * se dio de alta a mano, sin acta: se mueve con la lista.
+   */
+  await expect(page.getByRole("button", { name: /^Pasar a/ })).toHaveCount(0);
+  const lista = page.locator('select[name="estado"]');
+  await expect(lista.locator("option")).toHaveText([
+    "Presentada",
+    "En revisión",
+    "Reunión",
+    "Comité",
+    "En entrada",
+    "Acuerdo propuesto",
+  ]);
+  await lista.selectOption("entrada");
+  await page.getByRole("button", { name: "Mover", exact: true }).click();
+  await expect(page.getByText("Movida.")).toBeVisible();
+  await page.getByRole("button", { name: /Pasar a acuerdo propuesto/i }).click();
+  await expect(page.getByText("Movida.").first()).toBeVisible();
 
   // El histórico lo ha ido escribiendo la base, no la pantalla
   await expect(page.getByText("Cambio de paso").first()).toBeVisible();

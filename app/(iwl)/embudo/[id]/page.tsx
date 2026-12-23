@@ -39,7 +39,9 @@ import {
   ReabrirCandidatura,
 } from "@/components/formularios/candidatura";
 import { PASOS_ABIERTOS, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
-import { cn, equity } from "@/lib/utils";
+import { cn, equity, fecha, hora } from "@/lib/utils";
+import { AbrirNda } from "@/components/formularios/abrir-nda";
+import { AdjuntosCandidatura, type Adjunto } from "@/components/vistas/adjuntos-candidatura";
 import { BloqueFiltro } from "@/components/vistas/filtro";
 import { DecidirFiltro, ResponderRecomendacion } from "@/components/formularios/filtro";
 
@@ -50,6 +52,7 @@ const TIPOS_EVENTO: Record<string, string> = {
   reunion: "Reunión",
   comite: "Comité",
   nota: "Nota",
+  documento: "Documento abierto",
 };
 
 export default async function FichaCandidatura({
@@ -83,6 +86,34 @@ export default async function FichaCandidatura({
     leerMentores(),
   ]);
 
+  /*
+   * Lo que ha adjuntado ella (REVISION, 23 dic): lo que subió sin cuenta al
+   * presentarse, que no lleva autor, o con su cuenta. El NDA y las actas
+   * los genera la plataforma y tienen su bloque.
+   */
+  const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id").eq("id", id).maybeSingle();
+  const generados = new Set(
+    [nda.firma?.documento_id, ...actas.map((a) => a.documento?.id)].filter((x): x is string => Boolean(x)),
+  );
+  const titulos = new Map(peticiones.map((p) => [p.id, p.titulo]));
+  const adjuntos: Adjunto[] = documentos
+    .filter((d) => !generados.has(d.id) && (d.created_by === null || d.created_by === c.profile_id))
+    .map((d) => ({
+      id: d.id,
+      nombre: d.nombre.replace(/^Prueba del estadio · /, ""),
+      mime: d.mime,
+      bytes: d.bytes,
+      created_at: d.created_at,
+      para:
+        d.id === suya?.prueba_documento_id
+          ? "Prueba del estadio"
+          : d.peticion_id
+            ? `Para «${titulos.get(d.peticion_id) ?? "lo que se le pidió"}»`
+            : d.reunion_id
+              ? "Para una reunión"
+              : "Adjunto",
+    }));
+
   const indice = PASOS_ABIERTOS.findIndex((p) => p.codigo === estado);
 
   const base = direccionBase();
@@ -108,6 +139,17 @@ export default async function FichaCandidatura({
             </span>
             {c.is_demo ? <DistintivoDemo que="candidatura" /> : null}
             {c.sector ? <span className="pastilla">{c.sector}</span> : null}
+            {/* El NDA es un dato, no un paso: sin él no hay candidatura (REVISION, 23 dic) */}
+            {nda.firma?.firmado_at ? (
+              <span className="inline-flex items-center gap-2 text-xs text-metadato">
+                <a href="#nda" className="enlace">
+                  NDA aceptado el {fecha(nda.firma.firmado_at)}
+                </a>
+                {nda.firma.documento_id || nda.firma.evidencia_url ? <AbrirNda candidaturaId={c.id!} rotulo="PDF" /> : null}
+              </span>
+            ) : (
+              <span className="text-xs text-metadato">Sin NDA en la plataforma</span>
+            )}
             {c.cohorte ? <span className="pastilla">{c.cohorte}</span> : null}
             {c.website ? (
               <a
@@ -144,6 +186,11 @@ export default async function FichaCandidatura({
           >
             Por dónde va
           </TituloBloque>
+          {indice === -1 ? (
+            <p className="px-5 pt-4 text-sm text-cuerpo">
+              Está en «{nombrePaso(estado)}», que no es un paso del recorrido. {paso(estado).descripcion}
+            </p>
+          ) : null}
           <ol className="flex flex-wrap gap-1 px-5 py-4">
             {PASOS_ABIERTOS.map((p, i) => (
               <li
@@ -190,7 +237,7 @@ export default async function FichaCandidatura({
 
       {estado !== "firmada" && c.company_slug ? (
         <Bloque className="mb-6">
-          <TituloBloque accion={<Metadato>Desde el NDA firmado</Metadato>}>
+          <TituloBloque accion={<Metadato>Desde el acta del comité</Metadato>}>
             Ya es compañía, en entrada
           </TituloBloque>
           <div className="px-5 py-4 text-sm text-cuerpo">
@@ -258,6 +305,8 @@ export default async function FichaCandidatura({
             mentores={mentores}
           />
 
+          <AdjuntosCandidatura adjuntos={adjuntos} />
+
           <Bloque>
             <TituloBloque accion={<Metadato>{enlaces.length}</Metadato>}>
               Lo que ha mandado
@@ -323,7 +372,7 @@ export default async function FichaCandidatura({
                         {TIPOS_EVENTO[e.tipo] ?? e.tipo}
                       </span>
                       <span className="cifra text-xs text-metadato">
-                        {e.ocurrido_on}
+                        {e.tipo === "documento" ? `${fecha(e.created_at)}, ${hora(e.created_at)}` : e.ocurrido_on}
                       </span>
                       {e.titulo ? (
                         <span className="text-sm font-medium text-titular">

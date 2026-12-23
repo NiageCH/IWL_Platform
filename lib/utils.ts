@@ -79,6 +79,20 @@ export function fecha(valor: string | Date | null | undefined): string {
 }
 
 /**
+ * La hora de un instante, en Madrid: «18:35». El servidor va en UTC, y
+ * «quién abrió qué y cuándo» se lee con la hora de aquí (REVISION, 23 dic).
+ */
+export function hora(valor: string | Date | null | undefined): string {
+  if (!valor) return "—";
+  const d = typeof valor === "string" ? new Date(valor) : valor;
+  return new Intl.DateTimeFormat("es-ES", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Europe/Madrid",
+  }).format(d);
+}
+
+/**
  * Hoy en Madrid, como `AAAA-MM-DD`. Es el día que cuenta para el programa:
  * una convocatoria que cierra hoy admite hasta las 23:59 de hoy en Madrid.
  * El servidor va en UTC, que en la primera hora del día de Madrid (dos en

@@ -27,7 +27,7 @@ interface Paso {
  * NDA va primero, con una casilla, y la preselección ya abre la entrada.
  */
 const EMBUDO: Paso[] = [
-  { hacer: "Aceptar el NDA", hecho: paso("borrador").nombre },
+  { hacer: "Aceptar el NDA", hecho: "NDA aceptado" },
   { hacer: "Enviar la candidatura", hecho: "Candidatura enviada" },
   { hacer: "Pasar el filtro", hecho: "Filtro pasado" },
   { hacer: "Revisarla", hecho: paso("en_revision").nombre },

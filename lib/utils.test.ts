@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cifraEquity, equity, euros, numero, porcentaje, fecha, hoyMadrid } from "./utils";
+import { cifraEquity, equity, euros, numero, porcentaje, fecha, hora, hoyMadrid } from "./utils";
 
 describe("euros", () => {
   /**
@@ -79,5 +79,14 @@ describe("hoyMadrid", () => {
 describe("fecha", () => {
   it("una fecha sin hora sale en su día, esté donde esté el navegador", () => {
     expect(fecha("2026-11-15")).toBe("15 nov 2026");
+  });
+});
+
+describe("hora", () => {
+  it("es la de Madrid, también con el servidor en UTC", () => {
+    // 17:35 UTC en invierno son las 18:35 en Madrid
+    expect(hora("2026-12-23T17:35:08Z")).toBe("18:35");
+    // Y en verano, dos horas más
+    expect(hora("2026-07-01T09:05:00Z")).toBe("11:05");
   });
 });
