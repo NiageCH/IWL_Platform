@@ -7,6 +7,173 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-23 · Plan: dos comités, y la preseleccionada no es compañía hasta que firma · sin código
+
+Es el plan que pide la entrada del 23 dic. **No he escrito código del proceso nuevo**: espera a que lo revises.
+
+**Lo que ya hay y se aprovecha**
+- La compañía ya nace al preseleccionar, con `companies.tramo = 'entrada'`, y la Cartera ya la deja fuera de la lista y de las medias (`lib/datos/cartera.ts` filtra `incubacion`). Lo que falta es dónde se ve y cómo se llama: hoy sale en el bloque «En entrada» de la página de Cartera.
+- El acta de comité (`comite_actas`, `firmar_acta`), con firmas, hash y mentor principal.
+- Las reuniones (`candidatura_reuniones`): franjas, elegir y notas.
+- Las versiones del Anexo (`anexo_versiones`, con su `momento`) y sus comentarios (`anexo_comentarios`).
+- Descartar con motivo y desde qué paso (`descartada_desde`), y el mensaje de descarte por correo.
+
+**Estados de la candidatura (`estado_candidatura`)**
+
+| Paso nuevo | Código | Hoy |
+|---|---|---|
+| Presentada | `presentada` | igual |
+| En revisión | `en_revision` | igual |
+| Reunión | `reunion` | igual |
+| Comité de preselección | `comite` | «Comité», renombrado |
+| Preseleccionada (due diligence) | `preseleccionada` | hoy es `entrada`; `preseleccionada` era de paso |
+| Comité de selección | `comite_seleccion` | **nuevo** |
+| Propuesta de Acuerdo | `acuerdo` | igual, renombrado |
+| Seleccionada | `firmada` | «Firmada», renombrado |
+| Descartada | `descartada` | igual, con el paso en que se cayó |
+
+- Migración: las que estén en `entrada` pasan a `preseleccionada`.
+- `borrador` sigue igual: fuera del recorrido, en su línea.
+- `nda` queda en el enum sin uso. Quitar un valor de un enum obliga a rehacer el tipo y todo lo que lo usa, y no aporta nada.
+
+**Tablas y funciones**
+1. **`comite_actas.tipo`**: `preseleccion` o `seleccion`. Todas las de hoy pasan a `preseleccion`.
+   - Las decisiones de selección son `entra` y `no_entra`, y la restricción de `decision` se amplía por tipo.
+   - `firmar_acta` se bifurca:
+     - con `entra`, la candidatura pasa a `acuerdo` y dirección ya puede preparar la propuesta;
+     - con `no_entra`, se descarta, que es lo mismo que «Descartar» (punto 4).
+2. **El comité de selección necesita el due diligence completo y revisado.** Una función de la base, `app.diligencia_completa(company)`, devuelve cuántos obligatorios faltan por validar. En idea, los del diagnóstico; en los demás, los del due diligence.
+   - Al guardar el acta, si falta algo, dos columnas nuevas: `faltaban` (cuántos) y `advertencia_motivo` (obligatorio en ese caso).
+   - El acta dice «Faltan N documentos sin validar» y el motivo.
+3. **Fuera `decisiones_incorporacion`.** Hoy dependen de ella cuatro piezas, y las cuatro pasan a mirar el acta de selección firmada con `entra`:
+   - `tras_decidir_incorporacion`, el disparador que archiva y descarta al decir «no»;
+   - `guard_estado_anexo`: sin decisión «sí» no se propone el Acuerdo;
+   - `firmar_acuerdo`;
+   - los avisos «por decidir».
+   - La tabla **no se borra**: se queda de solo lectura con lo que tenga, y se borra en otra migración cuando no haga falta. En producción, después de la limpieza, no hay ninguna fila (lo compruebo antes de la migración).
+4. **«Descartar» desde la preselección**, en `descartar_preseleccionada(company, motivo, mensaje)`. Solo dirección.
+   - Descarta la candidatura desde su paso y archiva la compañía, con lo que ella pierde el acceso. Es lo que ya hacía el «no» de la incorporación.
+   - Manda el mensaje.
+   - Conserva la descarga de su NDA. Hoy `es_mi_nda_tras_cierre` solo vale con `cierre`, así que hay que extenderla a «archivada por descarte».
+5. **Reuniones en la preselección.** La tabla es de la candidatura, y la candidatura sigue existiendo, así que no cambia.
+   - Hoy la candidata llega a sus reuniones por el enlace privado. Con cuenta, ese enlace se anula.
+   - Hace falta su bloque de reuniones en la pantalla de su proyecto, con funciones que pregunten por su sesión (`mi_candidatura_id`) y no por el testigo.
+   - La «reunión de negociación» del paso 9 es una reunión más, con su motivo.
+6. **Versiones de la propuesta.** Cada versión propuesta ya queda en `anexo_versiones`. Lo nuevo:
+   - «Qué ha cambiado respecto a la anterior», campo a campo: horas, dinero, equity, hitos y fechas. Se calcula en `lib/`, no en SQL.
+   - Ella ve siempre la vigente, y las anteriores plegadas.
+7. **Varios adjuntos al presentarse.** `candidatura_documentos.tipo`: prueba, deck, business plan u otro.
+   - Un límite por fichero.
+   - La prueba sigue siendo obligatoria salvo en idea.
+   - El bloque «Lo que ha adjuntado» ya lee de esa tabla: solo cambia de dónde sale «para qué es».
+
+**Pantallas**
+- **Embudo**: el recorrido nuevo. Debajo, la lista de **preseleccionadas** con su due diligence («12 de 18 validados»), que hoy es el bloque «En entrada» de la Cartera y se mueve aquí.
+- **Cartera**: sin el bloque «En entrada». Las cifras de la cohorte ya no las cuentan.
+- **Ficha de la compañía en preselección**: la misma de hoy (hoja de ruta, due diligence, diagnóstico), con «Preseleccionada» donde ahora pone «En entrada». Se quita la «Decisión de incorporación» y entran el comité de selección y «Descartar».
+- **Su pantalla, la de la preseleccionada**: «tu proyecto», no «tu compañía», con lo que se le pide, sus reuniones y, con la propuesta, el Acuerdo vigente y qué ha cambiado.
+- **Guías** de dirección, equipo, candidata y fundadora, y `docs/AVISOS.md`: el proceso nuevo.
+
+**Lo que se queda igual**
+- La compañía como objeto en la base, la hoja de ruta, el due diligence y el diagnóstico.
+- El NDA al principio, el filtro y el acta con firmas.
+- Firmar el Acuerdo crea la incubación, como ahora.
+
+**Riesgos**
+1. **La mentora no ve el Embudo** (decidido el 23 nov), y hoy entra a sus preseleccionadas por la Cartera. Si salen de la Cartera sin más, se queda sin camino a la compañía que mentoriza: el mismo callejón sin salida que ya pasó con el due diligence técnico. Ver la pregunta 1.
+2. **Qué cuenta compañías sin mirar el tramo.** La Cartera ya filtra. Hay que repasar, con una preseleccionada recién creada y no con la semilla:
+   - Comparativa e informes;
+   - Administración → Compañías;
+   - el número de la barra lateral;
+   - el resumen diario de avisos;
+   - las cifras de cohorte.
+3. **Quitar `decisiones_incorporacion` toca tres funciones de la base y un guardián.** Si una se queda mirando la tabla vieja, el Acuerdo no se puede proponer y no falla ninguna prueba que no lo recorra entero. Hace falta una prueba de punta a punta: preselección → due diligence → comité de selección → propuesta → firma.
+4. **Datos a migrar.**
+   - En producción hay **una candidatura en «Preseleccionada» que ya tiene compañía y acta firmada**: alguien la movió a mano desde «En entrada» (lo cuento en la entrada de abajo). Con el modelo nuevo, ese es justo su sitio. La migración tiene que llevar `entrada` a `preseleccionada` y dejar bien esa.
+   - Las actas que haya se marcan de preselección.
+5. **La semilla y las pruebas** que dan por hecho la decisión de incorporación se reescriben: `en-entrada.spec`, `onboarding.spec`, `acuerdo.spec` y las RLS de entrada. No es poco trabajo, y es donde aparecerán los callejones.
+6. **El enlace privado se anula al darle cuenta**: si las reuniones de la preselección dependen de él, se pierden. Por eso el punto 5 va por la sesión.
+
+**Qué necesito que decidas**
+1. ¿Dónde ve la mentora sus preseleccionadas? Propongo, en su Cartera, un bloque aparte, «Preseleccionadas que mentorizas», que no cuenta en nada.
+2. Con varios adjuntos, ¿la mentora ve también el deck y el business plan, o solo la prueba como hasta hoy?
+3. Comité de selección sin el due diligence completo: ¿bloqueado, o se celebra con la advertencia y su motivo? Propongo lo segundo, y solo dirección.
+4. ¿El comité de selección lo forman las mismas personas por defecto que el de preselección?
+5. Las candidaturas dadas de alta a mano, sin NDA en la plataforma, ¿siguen existiendo? Si sí, ¿cuándo firman el NDA?
+6. `decisiones_incorporacion`: ¿la dejo de solo lectura para el histórico, como propongo, o la borro ya?
+
+**Siguiente**
+- Con tus respuestas, por este orden: migración y funciones, con sus pruebas RLS; Embudo y Cartera; la ficha y su pantalla; comité de selección; versiones de la propuesta; adjuntos múltiples; guías.
+
+## 2026-12-23 · Los adjuntos se abren desde el Embudo, y el NDA deja de ser un paso · commit 4f9a66f
+
+**Qué cambió**
+- **«Lo que ha adjuntado»** en la ficha de la candidatura. Sale en cuanto hay algún documento, sea cual sea el paso, con:
+  - el nombre, para qué es («Prueba del estadio»), el tipo, el tamaño y la fecha;
+  - **Abrir**, que lo abre en una pestaña nueva, con dirección firmada de 5 minutos.
+- La prueba se abre también desde su nombre en el filtro.
+- **Quién lo abre lo decide la base** (`abrir_documento_candidatura`, migración `20261223100000_abrir_adjuntos_candidatura.sql`):
+  - dirección y equipo, todo;
+  - la mentora de la compañía, **solo la prueba del estadio**;
+  - la candidata y sus fundadoras, lo suyo;
+  - nadie más.
+- **Lo que abren IWL o la mentora queda en «Qué ha pasado»**: «Laura Gleizer abrió «…»», con día y hora de Madrid.
+- **Había un agujero.** `puede_ver_expediente` dejaba leer la carpeta entera de la candidatura a cualquiera que leyera la compañía: el revisor de Niage, un lector externo y la mentora, con el NDA y las actas. Ahora no, y `tests/rls/adjuntos.test.ts` lo comprueba entrando como cada uno.
+- La ficha de entrada de la mentora abre la prueba con el mismo botón. Antes se firmaba la dirección al pintar la ficha, sin rastro.
+- **El recorrido**: Presentada → En revisión → Reunión → Comité → En entrada → Acuerdo propuesto → Firmada, con «Dónde está cada una ahora» encima.
+- **El NDA es un dato:** «NDA aceptado el …» con su **PDF**, en cada fila del Embudo (en pantalla ancha) y en la cabecera de la ficha.
+- **Las que aceptaron el NDA y no han enviado** van en una línea aparte, plegada, debajo del recorrido. No cuentan en el recorrido ni en los totales.
+- **Fuera «NDA enviado» y «Preseleccionada»** del recorrido y de «Moverla a». La acción de mover tampoco los acepta.
+  - Si alguna está ahí, sale en una línea «Fuera del recorrido», con su enlace para moverla.
+  - Después del comité ya no hay «Pasar a»: lo decide el acta. «Pasar a en entrada» la dejaba en entrada sin compañía.
+- Las guías de dirección y equipo lo cuentan. Ni ellas, ni `docs/AVISOS.md`, ni los correos nombraban «NDA enviado» como paso. El correo `nda_enviado` ya no lo manda nadie; queda su nombre para el histórico.
+- Pruebas:
+  - de interfaz, `tests/e2e/adjuntos.spec.ts`: una candidata se presenta con un PDF; dirección lo abre desde el bloque y desde el filtro, y queda dos veces en «Qué ha pasado»; la que no envió sale aparte;
+  - RLS, las 5 de los adjuntos;
+  - unitaria, la hora de Madrid.
+- Capturas en `docs/constancia/`, fuera del repositorio, con tres candidatas (sin enviar, en revisión y en entrada), en escritorio y en móvil:
+  - `embudo-recorrido-*.png`;
+  - `embudo-adjuntos-*.png`;
+  - `embudo-filtro-*.png`;
+  - `embudo-ficha-cabecera-*.png`.
+
+**En producción, leído sin tocar**
+- No queda ninguna en «NDA enviado» ni sin enviar.
+- **Hay una en «Preseleccionada»** con compañía, acta de preselección firmada y NDA aceptado. Su historia: comité → preseleccionada → entrada (el acta) → **entrada → preseleccionada, a mano**. Con este cambio sale en «Fuera del recorrido». Desde su ficha se devuelve a «En entrada» con «Moverla a».
+
+**Qué decidí yo**
+- «Preseleccionada» sale del recorrido, como pedía el punto 5. Sigue existiendo para las dadas de alta a mano sin NDA, y su descripción ya no habla de «registrar el NDA firmado fuera», sino del acta.
+- Ni «NDA enviado» ni «Preseleccionada» se meten en el recorrido aunque haya alguna. La primera versión lo hacía y contradecía el punto 3. Van en su línea, con un estado «Fuera del recorrido».
+- «Lo que ha adjuntado» es lo que subió ella: sin autor (al presentarse, sin cuenta) o con su cuenta. El NDA y las actas los genera la plataforma y tienen su bloque.
+- La mentora ve solo la prueba, como se decidió el 23 nov. El deck y el business plan, cuando existan, son la pregunta 2 del plan.
+- Un lector externo se vincula a la compañía con el papel «fundadora». Por eso la regla pide además que el perfil sea de fundadora (`app.es_fundadora_de`). Con `fundadora_de` a secas, el lector lo abría todo.
+- La pestaña se abre en el mismo clic y luego se lleva al documento: abierta después de esperar, Safari la bloquea sin avisar. Lo mismo en «Abrir el NDA».
+- En las filas, la pastilla del paso se corta con puntos suspensivos si no cabe: «NDA enviado (proceso anterior)» empujaba la flecha fuera de la pantalla en móvil.
+- Los pasos de presentarse de la prueba pasan a `tests/e2e/candidata-flujo.ts`, para usarlos también en las capturas.
+
+**Qué necesito que decidas**
+1. La candidatura de producción en «Preseleccionada» con compañía: ¿la devuelvo yo a «En entrada», o lo hace Luciana desde su ficha?
+
+**Estado**
+- Unitarias 356, RLS 386 dos veces y tsc, en verde.
+- **Interfaz**: la primera pasada completa dio 490 en verde y 2 fallos, los dos del móvil y los dos míos. El Embudo se salía 14 px por la pastilla larga. Arreglado, y la prueba de móvil pasa entera (10 de 10).
+- **La segunda pasada completa no terminó**: Claude Code la paró por falta de memoria en la máquina. Antes de pararse, «la fundadora trabaja desde el móvil» había tardado 16,7 minutos y falló, que es la señal de la máquina sin memoria. No la he relanzado.
+- Sin desplegar. **Lleva migración**.
+
+**Pasos para desplegar**, cuando esté la segunda pasada:
+
+```
+git push
+npx supabase db push        # 20261223100000_abrir_adjuntos_candidatura.sql
+npx vercel --prod
+```
+
+Después, en producción: abrir una candidatura con prueba, pulsar «Abrir» y ver la línea en «Qué ha pasado».
+
+**Siguiente**
+- La segunda pasada de interfaz, con memoria libre. Después, desplegar.
+- Y tu revisión del plan de encima.
+
 ## 2026-12-21 · db:reset solo en local, y las de nonage.es se quedan · commits 8fd099a y 7e8ecb9
 
 **Qué cambió**
