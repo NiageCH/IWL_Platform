@@ -22,13 +22,14 @@ async function soloIwl() {
 }
 
 /**
- * El mensaje de un descarte, el que se redactó en el acta del comité o en
- * la decisión de no incorporarla. Lo leen con la sesión —es de IWL por
- * RLS— y sale una sola vez: si ya se le envió, se dice cuándo.
+ * El mensaje de un descarte, el que se redactó en el acta del comité (de
+ * preselección o de selección) o al descartar a una preseleccionada. Lo
+ * leen con la sesión —es de IWL por RLS— y sale una sola vez: si ya se le
+ * envió, se dice cuándo.
  */
 export async function enviarMensajeDescarte(formData: FormData): Promise<Resultado> {
   const { datos, fallo } = validar(
-    z.object({ origen: z.enum(["acta", "incorporacion"]), id: z.string().uuid() }),
+    z.object({ origen: z.enum(["acta", "descarte"]), id: z.string().uuid() }),
     formData,
   );
   if (fallo) return fallo;
@@ -45,19 +46,21 @@ export async function enviarMensajeDescarte(formData: FormData): Promise<Resulta
       .select("mensaje, decision, cerrada_at, candidaturas ( id, nombre, contacto_nombre, contacto_email )")
       .eq("id", datos.id)
       .maybeSingle();
-    if (!data || data.decision !== "descartada" || !data.cerrada_at) {
+    if (!data || (data.decision !== "descartada" && data.decision !== "no_entra") || !data.cerrada_at) {
       return error("Ese mensaje sale de un acta de descarte firmada por todos.");
     }
     mensaje = data.mensaje;
     candidatura = data.candidaturas as unknown as typeof candidatura;
   } else {
-    const [{ data: d }, { data: c }] = await Promise.all([
-      supabase.from("decisiones_incorporacion").select("decision, mensaje").eq("company_id", datos.id).maybeSingle(),
-      supabase.from("candidaturas").select("id, nombre, contacto_nombre, contacto_email").eq("company_id", datos.id).maybeSingle(),
-    ]);
-    if (!d || d.decision !== "no") return error("Ese mensaje sale de una decisión de no incorporarla.");
-    mensaje = d.mensaje;
-    candidatura = c;
+    // `id` es la candidatura: el descarte de dirección guarda ahí su mensaje
+    const { data } = await supabase
+      .from("candidaturas")
+      .select("id, nombre, contacto_nombre, contacto_email, estado, descartada_mensaje")
+      .eq("id", datos.id)
+      .maybeSingle();
+    if (!data || data.estado !== "descartada") return error("Ese mensaje sale de un descarte.");
+    mensaje = data.descartada_mensaje;
+    candidatura = data;
   }
 
   if (!mensaje?.trim()) return error("No hay mensaje redactado.");

@@ -3,55 +3,77 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
 import { nombreCompleto, nombrePersona } from "@/lib/etiquetas";
 import { clienteServidor } from "@/lib/supabase/servidor";
-import { estadoTope, pasoEntrada, type BaseIncorporacion, type DecisionIncorporacion } from "@/lib/entrada";
+import { estadoTope, pasoEntrada, type Seleccion } from "@/lib/entrada";
 import { revisionDe, type Estadio } from "@/lib/estadios";
+import { tramosDeLaLista } from "@/lib/tramos";
 import { firmarLogos } from "@/lib/datos/logos";
 
-export interface DecisionLeida {
-  decision: DecisionIncorporacion;
-  base: BaseIncorporacion;
-  motivo: string;
-  mensaje: string | null;
-  decididoOn: string;
-  quien: string | null;
+/** El acta de selección de una preseleccionada, la última que se redactó */
+export interface SeleccionLeida {
+  actaId: string;
+  decision: "entra" | "no_entra";
+  fecha: string;
+  cerrada: boolean;
+  faltaban: number;
+  advertencia: string | null;
+  motivo: string | null;
 }
 
 /**
- * Lo que IWL necesita de una compañía en entrada: su decisión, si la hay,
- * y la candidatura de la que viene, para el mensaje y para volver a ella.
- * La decisión es solo de IWL por RLS: a una fundadora le llega vacía.
+ * Lo que IWL necesita de una preseleccionada: cómo va su comité de
+ * selección, cuánto le falta para él, y la candidatura de la que viene,
+ * para el mensaje y para volver a ella. Las actas son de IWL por RLS: a
+ * una fundadora le llega vacío.
  */
 export const leerEntrada = cache(async (companyId: string) => {
   const supabase = await clienteServidor();
-  const [{ data: d }, { data: c }] = await Promise.all([
-    supabase
-      .from("decisiones_incorporacion")
-      .select("decision, base, motivo, mensaje, decidido_on, profiles:decidido_por(full_name, last_name, email)")
-      .eq("company_id", companyId)
-      .maybeSingle(),
-    supabase
-      .from("candidaturas")
-      .select("id, contacto_nombre, contacto_email")
-      .eq("company_id", companyId)
-      .maybeSingle(),
+  const { data: c } = await supabase
+    .from("candidaturas")
+    .select("id, estado, contacto_nombre, contacto_email, descartada_motivo, descartada_mensaje, descartada_at")
+    .eq("company_id", companyId)
+    .maybeSingle();
+
+  const [{ data: actas }, { data: pendientes }] = await Promise.all([
+    c
+      ? supabase
+          .from("comite_actas")
+          .select("id, decision, fecha, cerrada_at, faltaban, advertencia_motivo, motivo, created_at")
+          .eq("candidatura_id", c.id)
+          .eq("tipo", "seleccion")
+          .order("created_at", { ascending: false })
+          .limit(1)
+      : Promise.resolve({ data: [] as never[] }),
+    supabase.rpc("pendientes_seleccion", { p_company: companyId }),
   ]);
 
-  const p = d?.profiles as unknown as { full_name: string | null; last_name: string | null; email: string | null } | null;
-  const decision: DecisionLeida | null = d
+  const a = actas?.[0];
+  const seleccion: SeleccionLeida | null = a
     ? {
-        decision: d.decision as DecisionIncorporacion,
-        base: d.base as BaseIncorporacion,
-        motivo: d.motivo,
-        mensaje: d.mensaje,
-        decididoOn: d.decidido_on,
-        quien: p ? nombrePersona(p) : null,
+        actaId: a.id,
+        decision: a.decision as SeleccionLeida["decision"],
+        fecha: a.fecha,
+        cerrada: Boolean(a.cerrada_at),
+        faltaban: a.faltaban ?? 0,
+        advertencia: a.advertencia_motivo,
+        motivo: a.motivo,
       }
     : null;
 
   return {
-    decision,
+    seleccion,
+    /** Lo que falta hoy para el comité de selección; null si no es de IWL */
+    pendientes: typeof pendientes === "number" ? pendientes : null,
     candidatura: c
-      ? { id: c.id, contacto: c.contacto_nombre ?? "", correo: c.contacto_email ?? "" }
+      ? {
+          id: c.id,
+          estado: c.estado,
+          contacto: c.contacto_nombre ?? "",
+          correo: c.contacto_email ?? "",
+          descarte:
+            c.estado === "descartada"
+              ? { motivo: c.descartada_motivo ?? "", mensaje: c.descartada_mensaje, cuando: c.descartada_at }
+              : null,
+        }
       : null,
   };
 });
@@ -108,23 +130,27 @@ export interface FilaEntrada {
   estadio: Estadio | null;
   dias: number;
   paso: ReturnType<typeof pasoEntrada>;
-  obligatoriosHechos: number;
-  obligatorios: number;
+  /** Lo que cuenta para el comité de selección: en idea, el diagnóstico; en el resto, el due diligence */
+  hechos: number;
+  total: number;
+  seleccion: Seleccion;
   /** El diagnóstico (idea): reunión celebrada, ficha completa, situación confirmada */
   diagnostico: { reunion: boolean; ficha: boolean; situacion: boolean };
   candidaturaId: string | null;
   /** A quién recordar: la fundadora con cuenta, si la hay */
   fundadora: { id: string; nombre: string; correo: string | null } | null;
-  /** En idea, si ha pasado el tope del tramo de entrada */
+  /** En idea, si ha pasado el tope de la preselección */
   tope: "atencion" | "vencido" | null;
 }
 
 /**
- * Las compañías en entrada, para la lista «En entrada» de la cartera.
+ * Las preseleccionadas, para su lista del Embudo y el bloque de la mentora
+ * en la Cartera.
  *
- * Solo IWL: RLS no le da compañías en entrada a nadie más que a su
- * fundadora, y la cartera de una fundadora no pasa por aquí. Las
- * archivadas —«No incorporada»— no están: ya no esperan nada.
+ * Con la sesión: IWL las ve todas; una mentora, las suyas, porque es de su
+ * compañía. Las archivadas —descartadas— no están: ya no esperan nada.
+ * El comité de selección sale de las actas, que solo lee IWL: a la mentora
+ * le llegan todas «sin convocar», y su bloque no lo enseña.
  */
 export const leerEnEntrada = cache(async (): Promise<FilaEntrada[]> =>
   leerEnEntradaCon(await clienteServidor(), { logos: true }),
@@ -147,9 +173,17 @@ export async function leerEnEntradaCon(
   if (!companias?.length) return [];
 
   const ids = companias.map((c) => c.id);
-  const [puntos, decisiones, anexos, candidaturas, miembros, ajuste] = await Promise.all([
+  const [puntos, respuestas, hitosDiagnostico, anexos, candidaturas, miembros, ajuste] = await Promise.all([
     supabase.from("dd_items").select("company_id, status").in("company_id", ids).eq("is_required", true),
-    supabase.from("decisiones_incorporacion").select("company_id, decision").in("company_id", ids),
+    supabase.from("entry_checks").select("company_id, template_milestone_id, answer, verification").in("company_id", ids),
+    // Los hitos del diagnóstico: los fundamentales del tramo 1, como cuenta la base
+    supabase
+      .from("roadmap_template_milestones")
+      .select("id, roadmap_template_stages!inner(tramo, roadmap_templates!inner(code))")
+      .eq("fundamental", true)
+      .is("retired_at", null)
+      .eq("roadmap_template_stages.roadmap_templates.code", "hoja_iwl")
+      .in("roadmap_template_stages.tramo", tramosDeLaLista("idea")),
     supabase.from("annexes").select("company_id, status, version").in("company_id", ids).order("version", { ascending: false }),
     supabase.from("candidaturas").select("id, company_id").in("company_id", ids),
     supabase
@@ -160,27 +194,52 @@ export async function leerEnEntradaCon(
     supabase.from("platform_settings").select("value").eq("key", "entrada_tope_diagnostico_dias").maybeSingle(),
   ]);
   const tope = typeof ajuste.data?.value === "number" ? ajuste.data.value : 14;
+  const diagnostico = new Set((hitosDiagnostico.data ?? []).map((h) => h.id));
 
   const idsCandidatura = (candidaturas.data ?? []).map((c) => c.id);
-  const { data: reuniones } = idsCandidatura.length
-    ? await supabase
-        .from("candidatura_reuniones")
-        .select("candidatura_id")
-        .in("candidatura_id", idsCandidatura)
-        .not("celebrada_on", "is", null)
-    : { data: [] as { candidatura_id: string }[] };
+  const [{ data: reuniones }, { data: actas }] = idsCandidatura.length
+    ? await Promise.all([
+        supabase
+          .from("candidatura_reuniones")
+          .select("candidatura_id")
+          .in("candidatura_id", idsCandidatura)
+          .not("celebrada_on", "is", null),
+        supabase
+          .from("comite_actas")
+          .select("candidatura_id, decision, cerrada_at")
+          .in("candidatura_id", idsCandidatura)
+          .eq("tipo", "seleccion"),
+      ])
+    : [{ data: [] as { candidatura_id: string }[] }, { data: [] as { candidatura_id: string; decision: string; cerrada_at: string | null }[] }];
 
   const logos = conLogos ? await firmarLogos(companias.map((c) => c.logo_path)) : new Map<string, string>();
   const hoy = Date.now();
   return companias.map((c) => {
-    const suyos = (puntos.data ?? []).filter((p) => p.company_id === c.id && p.status !== "no_aplica");
-    const hechos = suyos.filter((p) => p.status === "validado").length;
-    const decision = (decisiones.data ?? []).find((d) => d.company_id === c.id)?.decision ?? null;
+    const estadio = c.entry_state as Estadio | null;
+    let hechos: number;
+    let total: number;
+    if (revisionDe(estadio) === "due_diligence") {
+      const suyos = (puntos.data ?? []).filter((p) => p.company_id === c.id && p.status !== "no_aplica");
+      hechos = suyos.filter((p) => p.status === "validado").length;
+      total = suyos.length;
+    } else {
+      // Un «todavía no» es una respuesta; un «ya lo tenemos», cuando se verifica
+      total = diagnostico.size;
+      hechos = (respuestas.data ?? []).filter(
+        (r) => r.company_id === c.id && diagnostico.has(r.template_milestone_id) && (r.answer === "no" || r.verification === "verificado"),
+      ).length;
+    }
+
     const anexo = (anexos.data ?? []).find((a) => a.company_id === c.id)?.status ?? null;
     const candidatura = (candidaturas.data ?? []).find((x) => x.company_id === c.id) ?? null;
+    const suyas = (actas ?? []).filter((a) => a.candidatura_id === candidatura?.id);
+    const seleccion: Seleccion = suyas.some((a) => a.cerrada_at && a.decision === "entra")
+      ? "entra"
+      : suyas.some((a) => !a.cerrada_at)
+        ? "convocado"
+        : "sin_convocar";
     const m = (miembros.data ?? []).find((x) => x.company_id === c.id);
     const perfil = m?.profiles as unknown as { full_name: string | null; last_name: string | null; email: string | null } | null;
-    const estadio = c.entry_state as Estadio | null;
     const dias = Math.max(0, Math.floor((hoy - new Date(c.created_at).getTime()) / 86_400_000));
 
     return {
@@ -195,13 +254,14 @@ export async function leerEnEntradaCon(
         estadio,
         situacionDicha: Boolean(c.situacion_societaria),
         situacionConfirmada: Boolean(c.situacion_confirmada_at),
-        obligatoriosHechos: hechos,
-        obligatorios: suyos.length,
-        decision: decision as DecisionIncorporacion | null,
+        hechos,
+        total,
+        seleccion,
         anexo,
       }),
-      obligatoriosHechos: hechos,
-      obligatorios: suyos.length,
+      hechos,
+      total,
+      seleccion,
       diagnostico: {
         reunion: Boolean(candidatura && (reuniones ?? []).some((r) => r.candidatura_id === candidatura.id)),
         ficha: Boolean(c.sector && c.one_liner),
@@ -215,27 +275,27 @@ export async function leerEnEntradaCon(
   });
 }
 
-/** Una compañía que espera a que dirección decida su incorporación */
-export interface PorDecidir {
+/** Una preseleccionada que espera algo de IWL o de dirección */
+export interface PorHacer {
   slug: string;
   nombre: string;
-  /** Qué pasó: por qué toca decidir ahora */
+  /** Qué pasó: por qué toca ahora */
   paso: string;
   dias: number;
   tope: "atencion" | "vencido" | null;
 }
 
 /**
- * «Decidir la incorporación», el aviso que se calcula (REVISION, 19 nov).
- *
- * Toca cuando `pasoEntrada` lo dice: en Aceleración, con lo obligatorio
- * validado; en Construcción, con la situación confirmada, sin esperar al
- * tope. Si además ha pasado el tope, lo lleva dicho. No se guarda: sale del
- * estado, y desaparece en cuanto hay decisión o la compañía se archiva.
+ * «Convocar el comité de selección», el aviso que se calcula: lo que cuenta
+ * está completo y no hay acta. En idea, también cuando ha pasado el tope
+ * sin terminar el diagnóstico, y lo lleva dicho (REVISION, 19 nov): con lo
+ * que falta, dirección lo convoca con su motivo. No se guarda: sale del estado, y desaparece en cuanto se
+ * redacta el acta o se descarta.
  */
-export function porDecidir(filas: FilaEntrada[]): PorDecidir[] {
+export function porConvocar(filas: FilaEntrada[]): PorHacer[] {
   return filas
-    .filter((f) => f.paso.texto === "Decidir la incorporación")
+    // Pasado el tope también, con el diagnóstico a medias: dirección lo puede convocar con su motivo
+    .filter((f) => f.paso.texto === "Convocar el comité de selección" || (f.tope && f.seleccion === "sin_convocar"))
     .map((f) => ({
       slug: f.slug,
       nombre: f.nombre,
@@ -243,31 +303,36 @@ export function porDecidir(filas: FilaEntrada[]): PorDecidir[] {
       tope: f.tope,
       paso:
         revisionDe(f.estadio) === "due_diligence"
-          ? `${f.nombre} tiene lo obligatorio validado (${f.obligatoriosHechos} de ${f.obligatorios})`
+          ? `${f.nombre} tiene lo obligatorio validado (${f.hechos} de ${f.total})`
           : f.tope
-            ? `${f.nombre} lleva ${f.dias} días en entrada sin Acuerdo`
-            : `${f.nombre} tiene la situación societaria confirmada`,
+            ? `${f.nombre} lleva ${f.dias} días preseleccionada sin Acuerdo`
+            : `${f.nombre} tiene el diagnóstico revisado (${f.hechos} de ${f.total})`,
     }));
 }
 
 /**
  * «Proponerle el Acuerdo», el otro aviso que se calcula (REVISION, 20 nov):
- * la incorporación está decidida y no hay Anexo propuesto. Va a dirección,
- * y desaparece en cuanto se le propone o la compañía se archiva.
+ * el comité de selección ha dicho que entra y no hay Anexo propuesto. Va a
+ * dirección, y desaparece en cuanto se le propone o se la descarta.
  */
-export function porProponer(filas: FilaEntrada[]): Array<{ slug: string; nombre: string; paso: string }> {
+export function porProponer(filas: FilaEntrada[]): PorHacer[] {
   return filas
     .filter((f) => f.paso.texto === "Proponerle el Acuerdo")
-    .map((f) => ({ slug: f.slug, nombre: f.nombre, paso: `Incorporación de ${f.nombre} decidida; falta proponerle el Acuerdo` }));
+    .map((f) => ({
+      slug: f.slug,
+      nombre: f.nombre,
+      dias: f.dias,
+      tope: f.tope,
+      paso: `El comité de selección ha dicho que ${f.nombre} entra; falta proponerle el Acuerdo`,
+    }));
 }
 
 /**
- * Las que esperan a dirección: decidir la incorporación y proponer el
- * Acuerdo. Confirmar la
- * situación y firmar el Acuerdo ya tienen su aviso y no se cuentan dos
- * veces; lo que espera a ella, y lo por construir, no cuenta.
+ * Las que esperan a dirección: convocar el comité de selección y proponer
+ * el Acuerdo. Confirmar la situación y firmar el Acuerdo ya tienen su
+ * aviso y no se cuentan dos veces; lo que espera a ella no cuenta.
  */
 export const contarEntradaParaDireccion = cache(async (): Promise<number> => {
   const filas = await leerEnEntrada();
-  return porDecidir(filas).length + porProponer(filas).length;
+  return porConvocar(filas).length + porProponer(filas).length;
 });

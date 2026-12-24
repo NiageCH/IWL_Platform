@@ -23,8 +23,9 @@ interface Paso {
 }
 
 /**
- * El embudo de una candidatura, del NDA a la entrada (REVISION, 22 nov): el
- * NDA va primero, con una casilla, y la preselección ya abre la entrada.
+ * El embudo de una candidatura, del NDA a la firma (REVISION, 23 dic): el
+ * NDA va primero, y entre la preselección y la propuesta hay un segundo
+ * comité, el de selección, con el due diligence revisado.
  */
 const EMBUDO: Paso[] = [
   { hacer: "Aceptar el NDA", hecho: "NDA aceptado" },
@@ -34,36 +35,44 @@ const EMBUDO: Paso[] = [
   { hacer: "Tener la reunión", hecho: paso("reunion").nombre },
   { hacer: "Pasar por comité", hecho: paso("comite").nombre },
   { hacer: "Preseleccionarla", hecho: paso("preseleccionada").nombre },
-  { hacer: "Que diga su situación societaria", hecho: paso("entrada").nombre },
+  { hacer: "Hacer su due diligence", hecho: "Due diligence revisado" },
+  { hacer: "Pasar por el comité de selección", hecho: paso("comite_seleccion").nombre },
+  { hacer: "Proponerle el Acuerdo", hecho: paso("acuerdo").nombre },
+  { hacer: "Firmar el Acuerdo", hecho: paso("firmada").nombre },
 ];
 
 /**
- * La entrada de una compañía: un estado por paso, en idea, que va con
- * diagnóstico y no pasa por el recuento de obligatorios.
+ * La preseleccionada: un estado por paso, en idea, que va con diagnóstico.
+ * Lo que cuenta para el comité ya está completo en cada uno: el recorrido
+ * es el camino de siempre, no el que se salta algo.
  */
 const BASE: EstadoEntrada = {
   estadio: "idea",
   situacionDicha: false,
   situacionConfirmada: false,
-  obligatoriosHechos: 0,
-  obligatorios: 0,
-  decision: null,
+  hechos: 5,
+  total: 5,
+  seleccion: "sin_convocar",
   anexo: null,
 };
+
+const CONFIRMADA: EstadoEntrada = { ...BASE, situacionDicha: true, situacionConfirmada: true };
 
 export const ESTADOS_ENTRADA: EstadoEntrada[] = [
   BASE,
   { ...BASE, situacionDicha: true },
-  { ...BASE, situacionDicha: true, situacionConfirmada: true },
-  { ...BASE, situacionDicha: true, situacionConfirmada: true, decision: "si" },
-  { ...BASE, situacionDicha: true, situacionConfirmada: true, decision: "si", anexo: "propuesto" },
-  { ...BASE, situacionDicha: true, situacionConfirmada: true, decision: "si", anexo: "aceptado" },
+  CONFIRMADA,
+  { ...CONFIRMADA, seleccion: "convocado" },
+  { ...CONFIRMADA, seleccion: "entra" },
+  { ...CONFIRMADA, seleccion: "entra", anexo: "propuesto" },
+  { ...CONFIRMADA, seleccion: "entra", anexo: "aceptado" },
 ];
 
 const HECHO_ENTRADA = [
   "Situación societaria dicha",
   "Situación confirmada",
-  "Incorporación decidida",
+  "Comité de selección convocado",
+  "Entra: acta de selección firmada",
   "Acuerdo propuesto",
   "Acuerdo aceptado por ella",
   "Acuerdo firmado",

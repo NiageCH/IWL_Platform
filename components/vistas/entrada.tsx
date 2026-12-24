@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { Bloque, Metadato, TituloBloque } from "@/components/ui/primitivas";
 import { Estado } from "@/components/ui/estado";
-import { ConfirmarSituacion, DecidirIncorporacion, DecirSituacion, MentorPrincipal } from "@/components/formularios/entrada";
+import { ConfirmarSituacion, DecirSituacion, DescartarPreseleccionada, MentorPrincipal } from "@/components/formularios/entrada";
 import { estadioYPrograma, type Estadio } from "@/lib/estadios";
-import { BASES, siguientePasoEntrada } from "@/lib/entrada";
+import { siguientePasoEntrada } from "@/lib/entrada";
 import { describirSituacion, type DatosSocietarios } from "@/lib/societario";
-import type { DecisionLeida, FichaEntrada } from "@/lib/datos/entrada";
+import type { FichaEntrada, leerEntrada } from "@/lib/datos/entrada";
 import { ESTADIOS } from "@/lib/estadios";
 import { DECISIONES } from "@/lib/comite";
 import { fecha } from "@/lib/utils";
@@ -39,7 +39,7 @@ function LineaSituacion({ compania }: { compania: CompaniaEnEntrada }) {
 }
 
 /**
- * Lo que ve la fundadora mientras su compañía está en entrada.
+ * Lo que ve la fundadora mientras está preseleccionada.
  *
  * Mi compañía abre con la situación societaria si nadie la ha dicho: de
  * ella dependen sus puntos societarios, quién firma el Acuerdo y el hito
@@ -74,8 +74,8 @@ export function EntradaFundadora({
 
   return (
     <Bloque className="mb-8">
-      <TituloBloque accion={<Metadato>{estadio ? estadioYPrograma(estadio) : "En entrada"}</Metadato>}>
-        En entrada
+      <TituloBloque accion={<Metadato>{estadio ? estadioYPrograma(estadio) : "Preseleccionada"}</Metadato>}>
+        Preseleccionada
       </TituloBloque>
       <div className="flex flex-col gap-3 px-5 py-4">
         {propuesta === "propuesto" || propuesta === "comentado" ? (
@@ -97,38 +97,52 @@ export function EntradaFundadora({
   );
 }
 
+/** Lo que falta para el comité de selección, en una frase */
+function textoPendientes(pendientes: number | null, estadio: Estadio | null): string {
+  const que = estadio === "idea" ? "del diagnóstico" : "obligatorios del due diligence";
+  if (pendientes === null) return "";
+  if (pendientes === 0) return `Lo que pide el comité está completo: nada ${que} sin revisar.`;
+  return pendientes === 1 ? `Falta 1 punto ${que} por revisar.` : `Faltan ${pendientes} puntos ${que} por revisar.`;
+}
+
 /**
- * Lo que ve IWL de una compañía en entrada: vía, situación por confirmar y
- * la decisión de incorporación. Cuando no se incorpora, el mensaje para
- * ella se abre en el correo, como el descarte del comité.
+ * Lo que ve IWL de una preseleccionada (REVISION, 23 dic): situación por
+ * confirmar, mentor principal, cómo va su comité de selección y, para
+ * dirección, «Descartar». Todavía no es compañía de la cohorte: no está en
+ * la Cartera ni cuenta en ninguna media.
+ *
+ * El acta de selección se redacta y se firma en su candidatura, junto a la
+ * de preselección: aquí se dice cómo va y se lleva allí.
  */
 export function EntradaIwl({
   compania,
-  decision,
-  candidatura,
+  entrada,
   esDireccion,
   archivada,
   mentor = null,
   mentores = [],
 }: {
   compania: CompaniaEnEntrada;
-  decision: DecisionLeida | null;
-  candidatura: { id: string; contacto: string; correo: string } | null;
+  entrada: Awaited<ReturnType<typeof leerEntrada>>;
   esDireccion: boolean;
   archivada: boolean;
   mentor?: { id: string; nombre: string } | null;
   mentores?: { id: string; nombre: string }[];
 }) {
   const estadio = compania.entry_state as Estadio | null;
+  const { seleccion, pendientes, candidatura } = entrada;
+  const descarte = candidatura?.descarte ?? null;
+  const descartada = Boolean(descarte) || archivada;
+  const comite = candidatura ? `/embudo/${candidatura.id}#comite` : null;
 
   return (
     <Bloque id="situacion" className="mb-8 scroll-mt-48">
       <TituloBloque accion={<Metadato>{estadio ? estadioYPrograma(estadio) : "Sin estadio"}</Metadato>}>
-        {decision?.decision === "no" || archivada ? "No incorporada" : "En entrada"}
+        {descartada ? "Descartada" : "Preseleccionada"}
       </TituloBloque>
       <div className="flex flex-col gap-4 px-5 py-4">
         <p className="text-sm text-secundario">
-          Todavía no cuenta en la cartera ni en ninguna media.
+          Todavía no es compañía de la cohorte: no está en la Cartera ni cuenta en ninguna media.
           {candidatura ? (
             <>
               {" "}
@@ -155,55 +169,90 @@ export function EntradaIwl({
             companyId={compania.id}
             actual={mentor}
             mentores={mentores}
-            puedeCambiar={esDireccion && decision?.decision !== "no"}
+            puedeCambiar={esDireccion && !descartada}
           />
         </div>
 
-        {decision ? (
-          <div className="flex flex-col gap-2 border-t border-filete pt-4 text-sm">
-            <p className="text-titular">
-              {decision.decision === "si" ? "Se incorpora" : "No se incorpora"}
-              <span className="text-metadato">
-                {" "}
-                · base {BASES[decision.base].toLowerCase()} · {fecha(decision.decididoOn)}
-                {decision.quien ? ` · ${decision.quien}` : ""}
-              </span>
+        <div id="seleccion" className="flex scroll-mt-48 flex-col gap-2 border-t border-filete pt-4 text-sm">
+          <p className="font-medium text-titular">Comité de selección</p>
+          {descarte ? (
+            <>
+              <p className="text-titular">
+                {seleccion?.decision === "no_entra" && seleccion.cerrada ? "No entra" : "Descartada"}
+                {descarte.cuando ? <span className="text-metadato"> · {fecha(descarte.cuando)}</span> : null}
+              </p>
+              <p className="whitespace-pre-wrap text-secundario">{descarte.motivo}</p>
+              {candidatura?.correo && seleccion?.decision === "no_entra" && seleccion.cerrada ? (
+                <div>
+                  <EnviarMensajeDescarte origen="acta" id={seleccion.actaId} />
+                </div>
+              ) : candidatura?.correo && descarte.mensaje ? (
+                <div>
+                  <EnviarMensajeDescarte origen="descarte" id={candidatura.id} />
+                </div>
+              ) : null}
+            </>
+          ) : !seleccion ? (
+            <>
+              <p className="text-secundario">Sin convocar. {textoPendientes(pendientes, estadio)}</p>
+              {comite && (pendientes === 0 || esDireccion) ? (
+                <p>
+                  <Link href={comite} className="enlace text-acento-texto">
+                    Convocar el comité de selección
+                  </Link>
+                  {pendientes ? <span className="text-xs text-metadato"> · con lo que falta, solo dirección y con motivo</span> : null}
+                </p>
+              ) : (
+                <p className="text-xs text-metadato">Con lo que falta, el comité de selección lo convoca dirección.</p>
+              )}
+            </>
+          ) : !seleccion.cerrada ? (
+            <p className="text-secundario">
+              Convocado el {fecha(seleccion.fecha)}: falta que lo firmen todos.{" "}
+              {comite ? (
+                <Link href={comite} className="enlace text-acento-texto">
+                  Ver el acta
+                </Link>
+              ) : null}
             </p>
-            <p className="whitespace-pre-wrap text-secundario">{decision.motivo}</p>
-            {decision.decision === "no" && decision.mensaje && candidatura?.correo ? (
-              <div>
-                <EnviarMensajeDescarte origen="incorporacion" id={compania.id} />
-              </div>
-            ) : null}
-            {decision.decision === "si" ? (
+          ) : (
+            <>
+              <p className="text-titular">
+                Entra<span className="text-metadato"> · acta firmada · {fecha(seleccion.fecha)}</span>
+              </p>
               <p className="text-sm">
                 Siguiente: el Acuerdo.{" "}
                 <Link href={`/cartera/${compania.slug}/programa`} className="enlace text-acento-texto">
                   Prepararlo y proponérselo en Programa
                 </Link>
               </p>
-            ) : null}
-          </div>
-        ) : esDireccion ? (
-          <div id="incorporacion" className="-mx-5 -mb-4 scroll-mt-48">
-            <DecidirIncorporacion
-              companyId={compania.id}
-              estadio={estadio}
-              contacto={candidatura?.contacto ?? ""}
+            </>
+          )}
+          {seleccion && seleccion.faltaban > 0 && !descarte ? (
+            <p className="text-xs text-secundario">
+              Se convocó con {seleccion.faltaban === 1 ? "1 punto" : `${seleccion.faltaban} puntos`} sin validar:{" "}
+              {seleccion.advertencia}
+            </p>
+          ) : null}
+        </div>
+
+        {esDireccion && !descartada && candidatura ? (
+          <div id="descartar" className="-mx-5 -mb-4 scroll-mt-48">
+            <DescartarPreseleccionada
+              candidaturaId={candidatura.id}
+              contacto={candidatura.contacto}
               startup={compania.name}
             />
           </div>
-        ) : (
-          <p className="text-xs text-metadato">La incorporación la decide dirección.</p>
-        )}
+        ) : null}
       </div>
     </Bloque>
   );
 }
 
 /**
- * Lo que el mentor ve de la candidatura mientras la compañía está en
- * entrada (REVISION, 23 nov): lo que presentó ella y el resultado del
+ * Lo que el mentor ve de la candidatura mientras está preseleccionada
+ * (REVISION, 23 nov): lo que presentó ella y el resultado del
  * comité con el estadio confirmado. Ni las notas de las reuniones, ni la
  * deliberación, ni el due diligence: eso sigue siendo de IWL.
  */

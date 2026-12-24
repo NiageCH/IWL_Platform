@@ -216,9 +216,10 @@ export default async function AdminPrograma() {
           Entrada con diagnóstico
         </TituloBloque>
         <p className="border-b border-filete px-4 py-3 text-sm text-secundario">
-          En idea, la entrada es un diagnóstico corto para decidir, no para
-          construir. Al llegar a estos días sin Acuerdo, la compañía sale en
-          atención en «En entrada» y en tus avisos; a la semana, vencida. Con
+          En idea, la preselección es un diagnóstico corto para decidir, no
+          para construir. Al llegar a estos días sin Acuerdo, sale en
+          atención en «Preseleccionadas», en el Embudo, y en tus avisos; a
+          la semana, vencida. Con
           due diligence (MVP y facturando) no hay tope: el due diligence ya
           tiene sus avisos.
         </p>

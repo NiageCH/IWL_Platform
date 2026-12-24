@@ -80,8 +80,18 @@ export default async function AdminCompanias() {
   }));
 
   // Las cerradas viven en el Histórico (bloque 8): aquí, con «Restaurar» al lado, no
-  const { data: cerradas } = await supabase.from("companies").select("id").not("cierre", "is", null);
+  const [{ data: cerradas }, { data: enPreseleccion }] = await Promise.all([
+    supabase.from("companies").select("id").not("cierre", "is", null),
+    supabase.from("companies").select("id").eq("tramo", "entrada"),
+  ]);
   const idsCerradas = new Set((cerradas ?? []).map((c) => c.id));
+  /*
+   * Las preseleccionadas se administran aquí —su equipo, su mentora— pero
+   * no son de la cartera hasta que firman (REVISION, 23 dic): no cuentan en
+   * «en la cartera» y llevan su pastilla. Todavía no tienen etapa ni perfil
+   * técnico: se deciden al firmar.
+   */
+  const idsPreseleccion = new Set((enPreseleccion ?? []).map((c) => c.id));
   const todas = (companias.data ?? []).filter((c) => !idsCerradas.has(c.id!));
 
   /*
@@ -149,7 +159,16 @@ export default async function AdminCompanias() {
   return (
     <div className="flex flex-col gap-6">
       <Bloque>
-        <TituloBloque accion={<Metadato>{activas.length} en la cartera</Metadato>}>
+        <TituloBloque
+          accion={
+            <Metadato>
+              {activas.filter((c) => !idsPreseleccion.has(c.id!)).length} en la cartera
+              {activas.some((c) => idsPreseleccion.has(c.id!))
+                ? ` · ${activas.filter((c) => idsPreseleccion.has(c.id!)).length} preseleccionadas`
+                : ""}
+            </Metadato>
+          }
+        >
           Compañías
         </TituloBloque>
 
@@ -188,8 +207,14 @@ export default async function AdminCompanias() {
                     </Link>
                     <Metadato>{c.sector ?? "Sin sector"}</Metadato>
                     <span className="flex-1" />
-                    <Etiqueta>{nombreEtapa(c.stage!)}</Etiqueta>
-                    <Etiqueta>{nombrePerfil(c.tech_profile!)}</Etiqueta>
+                    {idsPreseleccion.has(c.id!) ? (
+                      <Etiqueta>Preseleccionada</Etiqueta>
+                    ) : (
+                      <>
+                        <Etiqueta>{nombreEtapa(c.stage!)}</Etiqueta>
+                        <Etiqueta>{nombrePerfil(c.tech_profile!)}</Etiqueta>
+                      </>
+                    )}
                   </div>
 
                   <dl className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs">

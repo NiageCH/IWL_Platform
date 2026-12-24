@@ -2,19 +2,49 @@
  * El acta de comité: el estadio que confirma, el mensaje de un descarte y lo
  * que firman sus miembros. El PDF, en `lib/acta-pdf.ts`.
  *
+ * Hay dos comités (REVISION, 23 dic). El de preselección decide si sigue
+ * —preseleccionada, descartada o aplazada— y crea su ficha. El de
+ * selección mira su due diligence y decide si entra: con «entra» se le
+ * propone el Acuerdo; con «no entra», queda descartada.
+ *
  * Cálculo puro: sin base de datos, para usarlo igual en el formulario, en
  * la acción y en el PDF, y probarlo solo.
  */
 
 import type { Estadio } from "@/lib/estadios";
 
-export type Decision = "preseleccionada" | "descartada" | "aplazada";
+export type TipoActa = "preseleccion" | "seleccion";
 
-export const DECISIONES: Record<Decision, string> = {
+export type DecisionPreseleccion = "preseleccionada" | "descartada" | "aplazada";
+export type DecisionSeleccion = "entra" | "no_entra";
+export type Decision = DecisionPreseleccion | DecisionSeleccion;
+
+export const DECISIONES_PRESELECCION: Record<DecisionPreseleccion, string> = {
   preseleccionada: "Preseleccionada",
   descartada: "Descartada",
   aplazada: "Aplazada",
 };
+
+export const DECISIONES_SELECCION: Record<DecisionSeleccion, string> = {
+  entra: "Entra",
+  no_entra: "No entra",
+};
+
+export const DECISIONES: Record<Decision, string> = { ...DECISIONES_PRESELECCION, ...DECISIONES_SELECCION };
+
+export const COMITES: Record<TipoActa, string> = {
+  preseleccion: "Comité de preselección",
+  seleccion: "Comité de selección",
+};
+
+/**
+ * Lo que falta para el comité de selección, como lo dice la advertencia:
+ * en idea, el diagnóstico; en el resto, documentos del due diligence.
+ */
+export function textoFaltan(n: number, diagnostico: boolean): string {
+  if (diagnostico) return n === 1 ? "Falta 1 punto del diagnóstico sin revisar" : `Faltan ${n} puntos del diagnóstico sin revisar`;
+  return n === 1 ? "Falta 1 documento sin validar" : `Faltan ${n} documentos sin validar`;
+}
 
 /**
  * El mensaje de un descarte, en la voz de IWL: claro, con el motivo si es
@@ -45,6 +75,8 @@ export function mensajeDescarte(contacto: string, startup: string, puedeVolver: 
  * regenerar su PDF se vuelve a calcular y tiene que coincidir.
  */
 export interface ContenidoActa {
+  /** Sin tipo, preselección: es lo que eran todas las actas hasta el 24 dic */
+  tipo?: TipoActa;
   actaId: string;
   candidaturaId: string;
   fecha: string;
@@ -59,9 +91,33 @@ export interface ContenidoActa {
   revisionOn: string | null;
   puedeVolver: boolean | null;
   miembros: string[];
+  /** Solo selección: lo que faltaba al convocarlo, y por qué se celebró igual */
+  faltaban?: number | null;
+  advertenciaMotivo?: string | null;
 }
 
+/**
+ * El texto de preselección no se toca, ni su cabecera, que dice «comité de
+ * selección» porque era el único que había: cambiar una letra deja sin
+ * comprobar el hash de cada acta firmada antes. El de selección lleva su
+ * propia cabecera y lo que faltaba.
+ */
 export function contenidoActa(c: ContenidoActa): string {
+  if (c.tipo === "seleccion") {
+    return [
+      "Acta del comité de selección · due diligence",
+      `Acta: ${c.actaId}`,
+      `Candidatura: ${c.candidaturaId}`,
+      `Fecha: ${c.fecha}`,
+      `Decisión: ${c.decision}`,
+      `Motivo: ${c.motivo ?? ""}`,
+      `Faltaban sin validar al convocarlo: ${c.faltaban ?? 0}`,
+      `Por qué se celebró igual: ${c.advertenciaMotivo ?? ""}`,
+      `Miembros: ${[...c.miembros].sort().join(", ")}`,
+      "Resumen:",
+      c.resumen,
+    ].join("\n");
+  }
   return [
     "Acta del comité de selección",
     `Acta: ${c.actaId}`,

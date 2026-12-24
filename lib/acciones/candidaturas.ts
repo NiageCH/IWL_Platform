@@ -1,7 +1,7 @@
 "use server";
 
 import { ORDEN_ESTADIOS_TUPLA } from "@/lib/estadios";
-import { PASOS_ABIERTOS, type EstadoCandidatura } from "@/lib/embudo";
+import { PASOS_MOVIBLES, conCompania, type EstadoCandidatura } from "@/lib/embudo";
 import { revalidatePath } from "next/cache";
 import { fecha, hoyMadrid } from "@/lib/utils";
 import { z } from "zod";
@@ -65,7 +65,7 @@ function refrescar(id?: string) {
  *
  * `.optional()` va antes del transform, como en `textoOpcional`: es lo que
  * marca la clave como opcional dentro del objeto. Sin eso, un formulario que
- * sencillamente no trae el campo —el alta a mano no pide el tamaño del
+ * sencillamente no trae el campo —corregir no pide el tamaño del
  * equipo— falla la validación entera con un «revisa los campos marcados»
  * que no señala ninguno.
  */
@@ -98,25 +98,11 @@ const esquemaCandidatura = z.object({
   notas: textoOpcional,
 });
 
-export async function crearCandidatura(formData: FormData): Promise<Resultado> {
-  const { fallo, persona } = await soloIwl();
-  if (fallo) return fallo;
-
-  const validado = validar(esquemaCandidatura, formData);
-  if (validado.fallo) return validado.fallo;
-  const datos = validado.datos;
-
-  const supabase = await clienteServidor();
-  const { error: falloAlta } = await supabase.from("candidaturas").insert({
-    ...datos,
-    created_by: persona!.id,
-  });
-
-  if (falloAlta) return traducirError(falloAlta);
-
-  refrescar();
-  return ok(`${datos.nombre} entra en el embudo.`);
-}
+/*
+ * No hay alta a mano (REVISION, 24 dic, punto 5): toda candidatura entra por
+ * /presentarse, con el NDA. El esquema sigue aquí porque es la base del de
+ * corregir.
+ */
 
 /*
  * Al corregir, los apellidos no son obligatorios: las candidaturas de antes
@@ -172,7 +158,7 @@ export async function editarCandidatura(
  * antes. En producción una con compañía en entrada acabó movida a mano a
  * preseleccionada.
  */
-const MOVIBLES = [...PASOS_ABIERTOS.map((p) => p.codigo), "firmada", "descartada"] as unknown as [EstadoCandidatura, ...EstadoCandidatura[]];
+const MOVIBLES = [...PASOS_MOVIBLES.map((p) => p.codigo), "firmada", "descartada"] as unknown as [EstadoCandidatura, ...EstadoCandidatura[]];
 
 const esquemaMover = z.object({
   id: uuid,
@@ -246,6 +232,10 @@ export async function descartarCandidatura(
   if (antes.estado === "firmada") {
     return error("Esa candidatura ya firmó. No se descarta lo que está dentro.");
   }
+  // Preseleccionada, con compañía: la descarta dirección, con mensaje para ella
+  if (conCompania(antes.estado)) {
+    return error("Está preseleccionada: la descarta dirección, con «Descartar» y un mensaje para ella.");
+  }
 
   const { error: falloDescarte } = await supabase
     .from("candidaturas")
@@ -285,13 +275,19 @@ export async function reabrirCandidatura(
   /*
    * Vuelve a donde estaba, no al principio. Una candidata que se descartó en
    * comité y se reabre no tiene que repetir la reunión.
+   *
+   * Desde el comité de selección vuelve a preseleccionada: al descartarla se
+   * borró el acta sin firmar, y un comité sin acta no es un sitio. Su
+   * compañía se desarchiva sola (`tras_descartar_preseleccionada`).
    */
+  const desde = antes?.descartada_desde === "comite_seleccion" ? "preseleccionada" : antes?.descartada_desde;
   const { error: falloReapertura } = await supabase
     .from("candidaturas")
     .update({
-      estado: antes?.descartada_desde ?? "en_revision",
+      estado: desde ?? "en_revision",
       descartada_desde: null,
       descartada_motivo: null,
+      descartada_mensaje: null,
       descartada_at: null,
       descartada_por: null,
     })
@@ -657,10 +653,6 @@ export async function darAccesoCandidata(
 
   if (!candidatura) return error("Esa candidatura ya no está.");
   if (candidatura.profile_id) return error("Esa candidata ya tiene acceso.");
-  // Sin NDA después de la preselección (REVISION, 22 nov): sin NDA aceptado, se registra el firmado fuera
-  if (candidatura.estado === "preseleccionada") {
-    return error("Esta candidatura no tiene NDA aceptado. Registra su NDA firmado fuera y nacerá su compañía.");
-  }
 
   /*
    * Sin texto de NDA no se le da cuenta: lo primero que vería es «tu NDA

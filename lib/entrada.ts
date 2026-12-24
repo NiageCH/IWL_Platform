@@ -2,36 +2,28 @@ import { revisionDe, type Estadio } from "@/lib/estadios";
 import { equity } from "@/lib/utils";
 
 /**
- * La compañía en entrada: entre el NDA firmado por las dos partes y el
- * Acuerdo. Lo compartido entre el servidor y los formularios.
+ * La preseleccionada: entre el acta de preselección, que crea su compañía,
+ * y la firma del Acuerdo (REVISION, 23 dic). En la base la compañía está en
+ * `tramo = 'entrada'`; en pantalla es «preseleccionada», no compañía. Lo
+ * compartido entre el servidor y los formularios.
  */
-
-export type DecisionIncorporacion = "si" | "no";
-export type BaseIncorporacion = "due_diligence" | "estrategica";
-
-export const BASES: Record<BaseIncorporacion, string> = {
-  due_diligence: "Due diligence",
-  estrategica: "Estratégica",
-};
 
 /**
- * La base normal de cada estadio: con due diligence se decide con él; en
- * idea, que va con diagnóstico, es estratégica. Las dos valen en cualquier
- * estadio, con su motivo.
+ * Cómo va su comité de selección: sin convocar (no hay acta), convocado
+ * (hay acta sin firmar por todos) o «entra» (acta firmada). «No entra» no
+ * hace falta: la descarta, y una descartada no está en ninguna lista.
  */
-export function baseSugerida(estadio: Estadio | null | undefined): BaseIncorporacion {
-  return revisionDe(estadio) === "due_diligence" ? "due_diligence" : "estrategica";
-}
+export type Seleccion = "sin_convocar" | "convocado" | "entra";
 
 /** El siguiente paso, en palabras de ella, según su revisión de entrada */
 export function siguientePasoEntrada(estadio: Estadio | null | undefined): string {
   return revisionDe(estadio) === "due_diligence"
-    ? "Ahora, el due diligence: en «Due diligence» tienes lo que te pedimos. Con lo obligatorio validado, IWL decide la incorporación y te propone el Acuerdo."
-    : "Ahora, un diagnóstico corto con IWL: una reunión, tu ficha y tu situación societaria. Lo documental se construye con nosotras dentro del programa; no tienes que entregar nada para entrar.";
+    ? "Ahora, el due diligence: en «Due diligence» tienes lo que te pedimos. Con lo obligatorio validado, el comité de selección decide si entras; si es que sí, te proponemos el Acuerdo."
+    : "Ahora, un diagnóstico corto con IWL: tu lista «Diagnóstico», una reunión, tu ficha y tu situación societaria. Con el diagnóstico revisado, el comité de selección decide si entras.";
 }
 
-/** El mensaje para ella si no se incorpora, en la voz de IWL y para editar */
-export function mensajeNoIncorporada(contacto: string, startup: string): string {
+/** El mensaje para ella si se la descarta en la preselección, en la voz de IWL y para editar */
+export function mensajeDescartePreseleccionada(contacto: string, startup: string): string {
   const pila = contacto.split(" ")[0] || contacto;
   return (
     `Hola, ${pila}:\n\n` +
@@ -43,15 +35,19 @@ export function mensajeNoIncorporada(contacto: string, startup: string): string 
   );
 }
 
-/** Lo que hace falta saber de una compañía en entrada para decir su paso */
+/** Lo que hace falta saber de una preseleccionada para decir su paso */
 export interface EstadoEntrada {
   estadio: Estadio | null;
   situacionDicha: boolean;
   situacionConfirmada: boolean;
-  /** Puntos obligatorios del due diligence: validados (o que no aplican) y total */
-  obligatoriosHechos: number;
-  obligatorios: number;
-  decision: DecisionIncorporacion | null;
+  /**
+   * Lo que cuenta para el comité de selección, el mismo número que pone la
+   * base en el acta (`app.pendientes_seleccion`): en idea, el diagnóstico;
+   * en el resto, lo obligatorio del due diligence.
+   */
+  hechos: number;
+  total: number;
+  seleccion: Seleccion;
   /** El estado del último Anexo, si hay */
   anexo: string | null;
 }
@@ -59,25 +55,31 @@ export interface EstadoEntrada {
 export type QuienMueve = "ella" | "iwl" | "direccion";
 
 /**
- * El paso en que está una compañía en entrada, y a quién le toca moverlo.
+ * El paso en que está una preseleccionada, y a quién le toca moverlo.
  *
- * En el orden del recorrido: situación, due diligence (no en idea),
- * decisión, propuesta, aceptación y firma. La lista «En entrada» enseña
- * esto en cada fila, y el contador de dirección cuenta las que esperan a
- * dirección.
+ * En el orden del recorrido: situación, due diligence (diagnóstico en
+ * idea), comité de selección, propuesta, aceptación y firma. La lista de
+ * preseleccionadas del Embudo enseña esto en cada fila.
+ *
+ * Con lo que cuenta completo, convocar el comité es de IWL. Sin completar
+ * también se puede, pero solo dirección y con motivo: eso no es «el paso»,
+ * es una excepción, y por eso aquí se espera a ella.
  */
 export function pasoEntrada(e: EstadoEntrada): { texto: string; quien: QuienMueve } {
   if (!e.situacionDicha) return { texto: "Falta que diga su situación societaria", quien: "ella" };
   if (!e.situacionConfirmada) return { texto: "Confirmar su situación societaria", quien: "iwl" };
 
-  if (!e.decision) {
-    if (revisionDe(e.estadio) === "due_diligence" && e.obligatoriosHechos < e.obligatorios) {
-      return { texto: `Due diligence: ${e.obligatoriosHechos} de ${e.obligatorios} obligatorios`, quien: "ella" };
+  if (e.seleccion === "sin_convocar") {
+    if (e.hechos < e.total) {
+      return revisionDe(e.estadio) === "due_diligence"
+        ? { texto: `Due diligence: ${e.hechos} de ${e.total} obligatorios`, quien: "ella" }
+        : { texto: `Diagnóstico: ${e.hechos} de ${e.total} revisados`, quien: "ella" };
     }
-    return { texto: "Decidir la incorporación", quien: "direccion" };
+    return { texto: "Convocar el comité de selección", quien: "iwl" };
   }
+  if (e.seleccion === "convocado") return { texto: "Firmar el acta del comité de selección", quien: "iwl" };
 
-  if (!e.anexo || e.anexo === "borrador") return { texto: "Proponerle el Acuerdo", quien: "iwl" };
+  if (!e.anexo || e.anexo === "borrador") return { texto: "Proponerle el Acuerdo", quien: "direccion" };
   if (e.anexo === "propuesto" || e.anexo === "comentado") {
     return { texto: "Esperando que acepte la propuesta de Acuerdo", quien: "ella" };
   }
@@ -126,7 +128,7 @@ export function estadoEquity(
 }
 
 /**
- * El tope del tramo de entrada con diagnóstico (idea): al llegar, atención;
+ * El tope de la preselección con diagnóstico (idea): al llegar, atención;
  * a la semana, vencido. Con due diligence no hay tope: el due diligence ya
  * avisa.
  */

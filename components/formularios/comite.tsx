@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { regenerarPdfActa, borrarActa, firmarActa, guardarComiteDefecto, redactarActa } from "@/lib/acciones/comite";
-import { DECISIONES, mensajeDescarte, type Decision } from "@/lib/comite";
+import { regenerarPdfActa, borrarActa, firmarActa, guardarComiteDefecto, redactarActa, redactarActaSeleccion } from "@/lib/acciones/comite";
+import { DECISIONES_PRESELECCION, DECISIONES_SELECCION, mensajeDescarte, textoFaltan, type DecisionPreseleccion, type DecisionSeleccion } from "@/lib/comite";
+import { mensajeDescartePreseleccionada } from "@/lib/entrada";
+import { Estado } from "@/components/ui/estado";
 import { ESTADIOS, PROGRAMAS, programaDe, type Estadio } from "@/lib/estadios";
 import {
   AreaTexto,
@@ -58,12 +60,12 @@ export function RedactarActa({
   contacto: string;
   startup: string;
 }) {
-  const [decision, setDecision] = useState<Decision | "">("");
+  const [decision, setDecision] = useState<DecisionPreseleccion | "">("");
   const [estadio, setEstadio] = useState<Estadio | "">(estadioPropuesto ?? "");
   const [puedeVolver, setPuedeVolver] = useState(true);
 
   return (
-    <Desplegable titulo="Redactar el acta de comité">
+    <Desplegable titulo="Redactar el acta del comité de preselección">
       <Formulario accion={redactarActa} className="gap-4 px-4 pb-4">
         {(r) => {
           const e = (n: string) => (r.ok ? undefined : r.campos?.[n]);
@@ -78,11 +80,11 @@ export function RedactarActa({
                   <Seleccion
                     name="decision"
                     value={decision}
-                    onChange={(ev) => setDecision(ev.currentTarget.value as Decision | "")}
+                    onChange={(ev) => setDecision(ev.currentTarget.value as DecisionPreseleccion | "")}
                     required
                   >
                     <option value="">Elige…</option>
-                    {Object.entries(DECISIONES).map(([v, n]) => (
+                    {Object.entries(DECISIONES_PRESELECCION).map(([v, n]) => (
                       <option key={v} value={v}>
                         {n}
                       </option>
@@ -178,6 +180,117 @@ export function RedactarActa({
                       rows={8}
                       defaultValue={mensajeDescarte(contacto, startup, puedeVolver)}
                     />
+                  </Campo>
+                </>
+              ) : null}
+
+              <div>
+                <Boton variante="secundario">Guardar el acta para firmar</Boton>
+              </div>
+            </>
+          );
+        }}
+      </Formulario>
+    </Desplegable>
+  );
+}
+
+/**
+ * Redactar el acta del comité de selección (REVISION, 23 y 24 dic): «entra»
+ * o «no entra». El comité sale marcado con quien firmó la preselección,
+ * y se cambia si hace falta.
+ *
+ * Con algo sin validar, solo dirección lo convoca: ve la advertencia y
+ * escribe por qué se celebra igual. Al equipo se le dice y no se le da un
+ * formulario que la base va a rechazar.
+ */
+export function RedactarActaSeleccion({
+  candidaturaId,
+  personas,
+  marcados,
+  pendientes,
+  diagnostico,
+  esDireccion,
+  contacto,
+  startup,
+}: {
+  candidaturaId: string;
+  personas: Persona[];
+  /** Los de su comité de preselección; si no hay, el comité por defecto */
+  marcados: string[];
+  /** Lo que falta por validar hoy: el mismo número que pondrá la base */
+  pendientes: number;
+  /** En idea cuenta el diagnóstico, no el due diligence */
+  diagnostico: boolean;
+  esDireccion: boolean;
+  contacto: string;
+  startup: string;
+}) {
+  const [decision, setDecision] = useState<DecisionSeleccion | "">("");
+
+  if (pendientes > 0 && !esDireccion) {
+    return (
+      <p className="flex flex-wrap items-center gap-2 border-t border-filete px-5 py-3 text-sm text-secundario">
+        <Estado valor="atencion" rotulo={textoFaltan(pendientes, diagnostico)} />
+        Con lo que falta, el comité de selección lo convoca dirección.
+      </p>
+    );
+  }
+
+  return (
+    <Desplegable titulo="Convocar el comité de selección">
+      <Formulario accion={redactarActaSeleccion} className="gap-4 px-4 pb-4">
+        {(r) => {
+          const e = (n: string) => (r.ok ? undefined : r.campos?.[n]);
+          return (
+            <>
+              <input type="hidden" name="candidatura_id" value={candidaturaId} />
+              {pendientes > 0 ? (
+                <div className="flex flex-col gap-3 rounded-md border border-filete p-3">
+                  <p className="flex flex-wrap items-center gap-2 text-sm text-titular">
+                    <Estado valor="atencion" rotulo={textoFaltan(pendientes, diagnostico)} />
+                    Se puede celebrar igual: queda en el acta con lo que faltaba y por qué.
+                  </p>
+                  <Campo etiqueta="Por qué se celebra igual" obligatorio error={e("advertencia_motivo")}>
+                    <AreaTexto name="advertencia_motivo" rows={2} required />
+                  </Campo>
+                </div>
+              ) : null}
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Campo etiqueta="Fecha del comité" obligatorio error={e("fecha")}>
+                  <Texto type="date" name="fecha" required defaultValue={new Date().toISOString().slice(0, 10)} />
+                </Campo>
+                <Campo etiqueta="Decisión" obligatorio error={e("decision")}>
+                  <Seleccion
+                    name="decision"
+                    value={decision}
+                    onChange={(ev) => setDecision(ev.currentTarget.value as DecisionSeleccion | "")}
+                    required
+                  >
+                    <option value="">Elige…</option>
+                    {Object.entries(DECISIONES_SELECCION).map(([v, n]) => (
+                      <option key={v} value={v}>
+                        {n}
+                      </option>
+                    ))}
+                  </Seleccion>
+                </Campo>
+              </div>
+
+              <Miembros personas={personas} marcados={marcados} />
+              {e("miembros") ? <p className="text-xs text-mal">{e("miembros")}</p> : null}
+
+              <Campo etiqueta="Resumen" obligatorio error={e("resumen")} ayuda="Qué se valoró del due diligence. Es lo que firma cada miembro">
+                <AreaTexto name="resumen" rows={4} required />
+              </Campo>
+
+              {decision === "no_entra" ? (
+                <>
+                  <Campo etiqueta="Motivo" obligatorio error={e("motivo")}>
+                    <AreaTexto name="motivo" rows={2} required />
+                  </Campo>
+                  <Campo etiqueta="El mensaje para ella" ayuda="Se le manda con «Enviarle el mensaje», con el acta cerrada">
+                    <AreaTexto name="mensaje" rows={8} defaultValue={mensajeDescartePreseleccionada(contacto, startup)} />
                   </Campo>
                 </>
               ) : null}

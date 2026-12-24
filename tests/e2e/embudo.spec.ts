@@ -55,20 +55,19 @@ test("una fundadora no llega al embudo", async ({ page }) => {
 test("una candidatura recorre el embudo y acaba siendo compañía", async ({
   page,
 }) => {
-  await entrarComo(page, USUARIOS.admin, "/embudo");
-
-  // Alta a mano, que es lo que se usa para lo que llega por otro camino
-  await page.getByText("Dar de alta una candidatura a mano").click();
-  const alta = page.locator("form", {
-    has: page.locator('select[name="cohort_id"]'),
+  /*
+   * Sin alta a mano (REVISION, 24 dic): toda candidatura llega por
+   * /presentarse, que tiene su prueba. Aquí se crea por fuera.
+   */
+  await insertar("candidaturas", {
+    cohort_id: COHORTE,
+    nombre: STARTUP,
+    contacto_nombre: "Fundadora Prueba",
+    contacto_apellidos: "De Prueba",
+    contacto_email: CORREO,
+    estado: "presentada",
   });
-  await alta.locator('input[name="nombre"]').fill(STARTUP);
-  await alta.locator('input[name="contacto_nombre"]').fill("Fundadora Prueba");
-  await alta.locator('input[name="contacto_apellidos"]').fill("De Prueba");
-  await alta.locator('input[name="contacto_email"]').fill(CORREO);
-  await alta.getByRole("button", { name: "Dar de alta" }).click();
-
-  await expect(page.getByText(`${STARTUP} entra en el embudo.`)).toBeVisible();
+  await entrarComo(page, USUARIOS.admin, "/embudo");
 
   // Se entra en su ficha
   await page.getByRole("link", { name: STARTUP, exact: true }).first().click();
@@ -76,7 +75,7 @@ test("una candidatura recorre el embudo y acaba siendo compañía", async ({
 
   /*
    * Y se avanza paso a paso. Se usa el botón del siguiente paso, que es el
-   * camino de un clic, hasta llegar a acuerdo.
+   * camino de un clic, hasta el comité.
    */
   for (const paso of ["en revisión", "reunión", "comité"]) {
     await page
@@ -87,24 +86,28 @@ test("una candidatura recorre el embudo y acaba siendo compañía", async ({
 
   /*
    * Después del comité no hay «Pasar a»: lo decide el acta (REVISION,
-   * 23 dic). Y ni preseleccionada ni «NDA enviado» se eligen a mano. Esta
-   * se dio de alta a mano, sin acta: se mueve con la lista.
+   * 23 dic). La lista solo ofrece lo de antes del comité: lo demás lo
+   * mueven las actas. Y sin comités no se firma.
    */
   await expect(page.getByRole("button", { name: /^Pasar a/ })).toHaveCount(0);
   const lista = page.locator('select[name="estado"]');
-  await expect(lista.locator("option")).toHaveText([
-    "Presentada",
-    "En revisión",
-    "Reunión",
-    "Comité",
-    "En entrada",
-    "Acuerdo propuesto",
-  ]);
-  await lista.selectOption("entrada");
-  await page.getByRole("button", { name: "Mover", exact: true }).click();
-  await expect(page.getByText("Movida.")).toBeVisible();
-  await page.getByRole("button", { name: /Pasar a acuerdo propuesto/i }).click();
-  await expect(page.getByText("Movida.").first()).toBeVisible();
+  await expect(lista.locator("option")).toHaveText(["Presentada", "En revisión", "Reunión", "Comité de preselección"]);
+  await expect(page.getByText("Firmar el acuerdo y crear la compañía")).toHaveCount(0);
+
+  /*
+   * Firmar desde aquí queda para el proceso anterior: una con el NDA
+   * enviado y sin compañía. Se la pone ahí por fuera.
+   */
+  /*
+   * Antes, que el último paso haya llegado a la base: «Movida.» sigue en
+   * pantalla del paso anterior, y el cambio por fuera se adelantaba al de
+   * la pantalla, que luego lo pisaba.
+   */
+  await expect
+    .poll(async () => (await consultar<{ estado: string }>("candidaturas", { contacto_email: `eq.${CORREO}` }, "estado"))[0]?.estado)
+    .toBe("comite");
+  await actualizar("candidaturas", { contacto_email: `eq.${CORREO}` }, { estado: "nda" });
+  await page.reload();
 
   // El histórico lo ha ido escribiendo la base, no la pantalla
   await expect(page.getByText("Cambio de paso").first()).toBeVisible();
@@ -469,26 +472,41 @@ test("un identificador ocupado se dice en su campo, no en un aviso general", asy
    * El fallo que paró la firma de Siren: un mensaje arriba que no decía de
    * qué campo era. Aquí se escribe a mano uno que ya existe y se comprueba
    * que el error sale debajo del campo, con las opciones abiertas, y que no
-   * se ha firmado nada.
+   * se ha firmado nada. Firmar desde aquí queda para el proceso anterior,
+   * así que Duna se pone con el NDA enviado y se devuelve al acabar.
    */
-  await entrarComo(page, USUARIOS.admin, `/embudo/${DUNA}`);
-  await page.getByText("Firmar el acuerdo y crear la compañía").click();
-  const firma = page.locator("form", { has: page.locator('input[name="slug"]') });
+  const [antes] = await consultar<{ estado: string }>("candidaturas", { id: `eq.${DUNA}` }, "estado");
+  const desde = new Date().toISOString();
+  await actualizar("candidaturas", { id: `eq.${DUNA}` }, { estado: "nda" });
+  try {
+    await entrarComo(page, USUARIOS.admin, `/embudo/${DUNA}`);
+    await page.getByText("Firmar el acuerdo y crear la compañía").click();
+    const firma = page.locator("form", { has: page.locator('input[name="slug"]') });
 
-  await elegirSituacion(firma, "sin_constituir");
-  await firma.getByText("Opciones avanzadas").click();
-  await firma
-    .getByLabel("Identificador en la plataforma, no es la web")
-    .fill("marea-clinica");
-  await firma.getByRole("button", { name: /Firmar y crear/ }).click();
+    await elegirSituacion(firma, "sin_constituir");
+    await firma.getByText("Opciones avanzadas").click();
+    await firma
+      .getByLabel("Identificador en la plataforma, no es la web")
+      .fill("marea-clinica");
+    await firma.getByRole("button", { name: /Firmar y crear/ }).click();
 
-  await expect(
-    firma.getByText(/Ya hay una compañía con «marea-clinica»\. Prueba con marea-clinica-2\./),
-  ).toBeVisible();
-  await expect(firma.getByText("Revisa este campo: el identificador en la plataforma.")).toBeVisible();
+    await expect(
+      firma.getByText(/Ya hay una compañía con «marea-clinica»\. Prueba con marea-clinica-2\./),
+    ).toBeVisible();
+    await expect(firma.getByText("Revisa este campo: el identificador en la plataforma.")).toBeVisible();
 
-  const [duna] = await consultar<{ estado: string }>("candidaturas", { id: `eq.${DUNA}` }, "estado");
-  expect(duna.estado).not.toBe("firmada");
+    const [duna] = await consultar<{ estado: string }>("candidaturas", { id: `eq.${DUNA}` }, "estado");
+    expect(duna.estado).not.toBe("firmada");
+  } finally {
+    await actualizar("candidaturas", { id: `eq.${DUNA}` }, { estado: antes.estado });
+    // Los dos cambios de paso que ha escrito el disparador no son de la semilla
+    const nuevos = await consultar<{ id: string }>(
+      "candidatura_eventos",
+      { candidatura_id: `eq.${DUNA}`, created_at: `gte.${desde}` },
+      "id",
+    );
+    for (const e of nuevos) await borrar("candidatura_eventos", { id: e.id });
+  }
 });
 
 test("la ficha de una candidatura no se sale de la pantalla con un enlace largo", async ({

@@ -16,7 +16,7 @@ export const DE_LA_COMPANIA = [
   "avisos", "baselines", "bp_section_versions", "bp_sections", "cap_table_entries",
   "cash_commitments", "cash_disbursements", "comments", "company_kpis", "company_members",
   "company_pillars", "contribution_hours", "contribution_items", "correos",
-  "dd_item_status_history", "dd_items", "decisiones_incorporacion", "deliverables",
+  "dd_item_status_history", "dd_items", "deliverables",
   "document_access_log", "document_versions", "documents", "entry_checks", "evidence_links",
   "findings", "hypotheses", "introductions", "kpi_value_history", "kpi_values",
   "milestone_reviews", "milestones", "monthly_updates", "objections", "progress_entries",

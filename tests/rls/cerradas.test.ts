@@ -36,7 +36,6 @@ const porCandidatura = (tabla: string) => TABLAS.push({ tabla, columna: "candida
   "baselines",
   "cash_commitments",
   "cash_disbursements",
-  "decisiones_incorporacion",
   "correos",
   "avisos",
   "candidaturas",
@@ -89,8 +88,7 @@ beforeAll(async () => {
     company_id: compania,
   }))!;
 
-  // La decisión se toma en entrada; después pasa a incubación, que es donde se cierra
-  await crear("decisiones_incorporacion", { company_id: compania, decision: "si", base: "estrategica", motivo: "Prueba de cierre" });
+  // Pasa a incubación, que es donde se cierra
   const incubacion = await servicio.from("companies").update({ tramo: "incubacion" }).eq("id", compania);
   if (incubacion.error) throw incubacion.error;
 
@@ -119,7 +117,7 @@ beforeAll(async () => {
   ruta = `${candidatura}/prueba-${sello}.txt`;
   const subida = await servicio.storage.from("candidaturas").upload(ruta, new Blob(["prueba"]), { contentType: "text/plain" });
   if (subida.error) throw subida.error;
-  const prueba = await crear("candidatura_documentos", { candidatura_id: candidatura, nombre: "Prueba", storage_path: ruta });
+  const prueba = await crear("candidatura_documentos", { candidatura_id: candidatura, nombre: "Prueba", storage_path: ruta, tipo: "prueba" });
   await servicio.from("candidaturas").update({ prueba_documento_id: prueba }).eq("id", candidatura);
   await crear("candidatura_enlaces", { candidatura_id: candidatura, titulo: "Web", url: "https://prueba.test" });
   await crear("candidatura_eventos", { candidatura_id: candidatura, tipo: "nota" });

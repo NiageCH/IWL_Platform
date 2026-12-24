@@ -8,7 +8,7 @@ import {
 } from "lucide-react";
 import { personaActual } from "@/lib/supabase/servidor";
 import { capacidades } from "@/lib/permisos";
-import { convocatoriaPublica, leerCohortes, leerConvocatorias, leerEmbudo } from "@/lib/datos/candidaturas";
+import { convocatoriaPublica, leerConvocatorias, leerEmbudo } from "@/lib/datos/candidaturas";
 import { Estado } from "@/components/ui/estado";
 import { ChipCompania } from "@/components/chip-compania";
 import { EmbudoVisual, FilaCandidatura } from "@/components/embudo-visual";
@@ -20,10 +20,11 @@ import {
   SinDatos,
   TituloBloque,
 } from "@/components/ui/primitivas";
-import { NuevaCandidatura } from "@/components/formularios/candidatura";
 import { Convocatoria } from "@/components/formularios/convocatoria";
 import { EnlacePublico } from "@/components/formularios/enlace-publico";
 import { direccionBase } from "@/lib/direccion";
+import { leerEnEntrada } from "@/lib/datos/entrada";
+import { Preseleccionadas } from "@/components/vistas/en-entrada";
 import { FUERA_DEL_RECORRIDO, RECORRIDO, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
 import { equity, fecha, numero, porcentaje } from "@/lib/utils";
 
@@ -61,19 +62,19 @@ export default async function Embudo() {
    * pública también la fecha, y Luciana vio «abierta» aquí con la página
    * cerrada (REVISION, 21 dic).
    */
-  const [cohortes, convocatorias, abierta] = await Promise.all([
-    leerCohortes(),
+  const [convocatorias, abierta, preseleccionadas] = await Promise.all([
     leerConvocatorias(),
     convocatoriaPublica(),
+    leerEnEntrada(),
   ]);
   // Marcadas como abiertas, pero con la fecha de cierre ya pasada
   const caducadas = convocatorias.filter((c) => c.marcada && !c.admite);
   const base = direccionBase();
 
   /*
-   * Preseleccionada y «NDA enviado» no son pasos del recorrido. Si alguna
-   * está ahí —en producción, una movida a mano—, sale en su línea debajo,
-   * con lo que hay que hacer, para que no desaparezca de la cuenta.
+   * «NDA enviado» y «En entrada» son del proceso anterior: no son pasos del
+   * recorrido. Si alguna está ahí, sale en su línea debajo, con lo que hay
+   * que hacer, para que no desaparezca de la cuenta.
    */
   const fueraDelRecorrido = abiertas.filter((c) => (FUERA_DEL_RECORRIDO as readonly string[]).includes(c.estado ?? ""));
 
@@ -145,9 +146,9 @@ export default async function Embudo() {
         <Bloque className="p-6">
           <Cifra
             icono={CheckCircle2}
-            etiqueta="Firmadas"
+            etiqueta="Seleccionadas"
             valor={numero(cuentas.firmadas)}
-            nota="Ya están en la cartera"
+            nota="Han firmado: ya están en la Cartera"
           />
         </Bloque>
         <Bloque className="p-6">
@@ -162,12 +163,12 @@ export default async function Embudo() {
         <Bloque className="p-6">
           <Cifra
             icono={FileSignature}
-            etiqueta="De cada 100 cerradas, firman"
+            etiqueta="De cada 100 cerradas, se seleccionan"
             valor={conversion === null ? "—" : porcentaje(conversion, 0)}
             nota={
               conversion === null
                 ? "Hacen falta cinco cerradas para que signifique algo"
-                : "Sobre firmadas más descartadas"
+                : "Sobre seleccionadas más descartadas"
             }
           />
         </Bloque>
@@ -247,6 +248,13 @@ export default async function Embudo() {
         ) : null}
       </Bloque>
 
+      {/*
+        Las preseleccionadas, con su due diligence y el paso que les toca
+        (REVISION, 23 dic). Era el bloque «En entrada» de la Cartera: no
+        son compañías de la cohorte hasta que firman.
+      */}
+      <Preseleccionadas filas={preseleccionadas} direccion={base} />
+
       <Bloque className="mb-8">
         <TituloBloque
           accion={<Metadato>{cuentas.abiertas} en proceso</Metadato>}
@@ -282,11 +290,14 @@ export default async function Embudo() {
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Bloque>
-          <TituloBloque accion={<Metadato>Ya en la cartera</Metadato>}>
-            Firmadas
+          <TituloBloque accion={<Metadato>Ya en la Cartera</Metadato>}>
+            Seleccionadas
           </TituloBloque>
           {firmadas.length === 0 ? (
-            <SinDatos>Todavía no ha firmado ninguna.</SinDatos>
+            <SinDatos>
+              Todavía no ha firmado ninguna. Una preseleccionada llega aquí cuando el comité de
+              selección dice que entra y firman las dos partes el Acuerdo.
+            </SinDatos>
           ) : (
             <ul className="divide-y divide-filete">
               {firmadas.map((c) => (
@@ -375,13 +386,12 @@ export default async function Embudo() {
         </Bloque>
       </div>
 
+      {/*
+        Sin alta a mano (REVISION, 24 dic, punto 5): toda candidatura entra
+        por /presentarse, con el NDA. Si IWL quiere invitar a alguien, le
+        manda el enlace de arriba.
+      */}
       <div className="mt-8 flex flex-col gap-4">
-        <Bloque>
-          <NuevaCandidatura
-            cohortes={cohortes.map((c) => ({ id: c.id, name: c.name }))}
-          />
-        </Bloque>
-
         {persona.role === "admin_iwl" ? (
           <Bloque>
             <Convocatoria

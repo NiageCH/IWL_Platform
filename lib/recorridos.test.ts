@@ -12,7 +12,7 @@ describe("los recorridos", () => {
   it("viene de lo hecho antes y va a lo que habrá que hacer después", () => {
     expect(traza("entrada", 1)).toEqual({
       vieneDe: "Situación societaria dicha",
-      despues: "Decidir la incorporación",
+      despues: "Convocar el comité de selección",
     });
     expect(traza("hito", 0).vieneDe).toBeNull();
   });
@@ -76,7 +76,7 @@ describe("cada aviso", () => {
     expect(p.href).toBe(`/cartera/porongo?aviso=${BASE.id}#situacion`);
     expect(p.hasVenidoA).toBe("confirmar la situación societaria de Porongo");
     expect(p.vieneDe).toBe("Situación societaria dicha");
-    expect(p.despues).toBe("Decidir la incorporación");
+    expect(p.despues).toBe("Convocar el comité de selección");
   });
 
   it("anotar la reunión dice qué día fue", () => {

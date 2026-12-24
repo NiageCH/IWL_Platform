@@ -74,6 +74,47 @@ export function clienteServicio(): SupabaseClient {
   });
 }
 
+/**
+ * El comité de selección de una preseleccionada, convocado y firmado por
+ * dirección: el paso que da «entra» (o «no entra») y sin el que no se le
+ * propone el Acuerdo. Para preparar datos, con la clave de servicio: las
+ * pruebas de quién puede convocarlo están en `compania-entrada.test.ts`.
+ *
+ * Lleva siempre el motivo de la advertencia: sin sesión la base no pide
+ * dirección, pero si falta algo sigue pidiendo el porqué. Con todo
+ * completo, la base lo quita.
+ */
+export async function comiteDeSeleccion(
+  candidaturaId: string,
+  { decision = "entra", motivo }: { decision?: "entra" | "no_entra"; motivo?: string } = {},
+): Promise<string> {
+  const servicio = clienteServicio();
+  const { data: admin } = await servicio.from("profiles").select("id").eq("email", USUARIOS.admin).single();
+  const { data, error } = await servicio
+    .from("comite_actas")
+    .insert({
+      candidatura_id: candidaturaId,
+      tipo: "seleccion",
+      decision,
+      resumen: "Comité de selección de prueba",
+      motivo: motivo ?? (decision === "no_entra" ? "No encaja en la cohorte" : null),
+      advertencia_motivo: "Prueba: se convoca con lo que haya.",
+    })
+    .select("id")
+    .single();
+  if (error) throw new Error(`comiteDeSeleccion: ${error.message}`);
+  const { error: miembro } = await servicio.from("comite_firmas").insert({ acta_id: data!.id, profile_id: admin!.id });
+  if (miembro) throw new Error(`comiteDeSeleccion: ${miembro.message}`);
+  const { error: firma } = await servicio.rpc("firmar_acta", {
+    p_acta: data!.id,
+    p_profile: admin!.id,
+    p_ip: "127.0.0.1",
+    p_ua: "prueba",
+  });
+  if (firma) throw new Error(`comiteDeSeleccion: ${firma.message}`);
+  return data!.id as string;
+}
+
 export function claveConfigurada(): boolean {
   return ANON_KEY.length > 0 && SERVICE_KEY.length > 0;
 }

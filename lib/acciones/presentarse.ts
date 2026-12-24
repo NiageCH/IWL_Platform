@@ -347,6 +347,8 @@ export async function enviarCandidatura(formData: FormData): Promise<Resultado> 
       .from("candidatura_documentos")
       .insert({
         candidatura_id: c.id,
+        // El tipo es lo que deja a su mentora abrirlo (REVISION, 24 dic)
+        tipo: "prueba",
         nombre: `Prueba del estadio · ${subido.nombre}`,
         storage_path: subido.ruta,
         mime: subido.tipo,

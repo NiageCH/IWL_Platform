@@ -56,12 +56,16 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
     companiaId = c.company_id;
     const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${companiaId}` }, "slug");
 
-    await insertar("decisiones_incorporacion", {
-      company_id: companiaId,
-      decision: "si",
-      base: "estrategica",
-      motivo: "Encaja en la cohorte y el equipo está completo.",
+    // El comité de selección dice que entra: se pone por fuera, tiene su prueba en dos-comites.test.ts
+    const acta = await insertar<{ id: string }>("comite_actas", {
+      candidatura_id: candidatura.id,
+      tipo: "seleccion",
+      decision: "entra",
+      resumen: "Encaja en la cohorte y el equipo está completo.",
+      advertencia_motivo: "Prueba de interfaz: el diagnóstico se revisa aparte.",
     });
+    await insertar("comite_firmas", { acta_id: acta.id, profile_id: admin.id });
+    await llamar("firmar_acta", { p_acta: acta.id, p_profile: admin.id, p_ip: "1.2.3.4", p_ua: "prueba" });
 
     // Dirección: abre el Anexo, lo rellena y se lo propone
     await entrarComo(page, USUARIOS.admin, `/cartera/${co.slug}/programa`);
@@ -73,7 +77,7 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
     await anexo.locator('input[name="equity_pct"]').fill("3");
     await anexo.getByRole("button", { name: "Guardar el Anexo" }).click();
     await expect(page.getByText("Anexo guardado.")).toBeVisible();
-    // En entrada no se firma desde el borrador
+    // Preseleccionada, no se firma desde el borrador
     await expect(page.getByRole("button", { name: "Firmar el Anexo" })).toHaveCount(0);
 
     /*

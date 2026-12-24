@@ -34,9 +34,11 @@ test("una candidata se presenta con un PDF y dirección lo abre desde el Embudo"
       // El Embudo: la que no envió va fuera del recorrido, en su línea
       await entrarComo(page, USUARIOS.admin, "/embudo");
       await expect(page.getByText("Dónde está cada una ahora.")).toBeVisible();
-      // El recorrido, sin el NDA como paso: de Presentada a Firmada
+      // El recorrido de los dos comités, sin el NDA como paso: de Presentada a Seleccionada
       const recorrido = page.locator("ol").filter({ hasText: "Presentada" }).first();
-      await expect(recorrido).toHaveText(/^Presentada\d+En revisión\d+Reunión\d+Comité\d+En entrada\d+Acuerdo propuesto\d+Firmada\d+$/);
+      await expect(recorrido).toHaveText(
+        /^Presentada\d+En revisión\d+Reunión\d+Comité de preselección\d+Preseleccionada\d+Comité de selección\d+Propuesta de Acuerdo\d+Seleccionada\d+$/,
+      );
       const fuera = page.locator("[data-sin-enviar]");
       await expect(fuera.locator("summary")).toContainText(/ha(n)? aceptado el NDA y no ha(n)? enviado la candidatura/);
       await fuera.locator("summary").click();

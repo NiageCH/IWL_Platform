@@ -45,20 +45,27 @@ export const PASOS = [
   },
   {
     codigo: "comite",
-    nombre: "Comité",
-    descripcion: "Va a comité con su informe.",
+    nombre: "Comité de preselección",
+    descripcion: "Va al comité de preselección con su informe.",
     siguiente: "Decidir si se preselecciona",
   },
   {
+    /*
+     * Desde el 24 dic es un sitio donde se está: la compañía ya existe —el
+     * due diligence y la hoja de ruta la necesitan—, ella tiene cuenta y
+     * carga lo que se le pide. No está en la Cartera ni cuenta en ninguna
+     * cifra hasta que firma. Antes era «En entrada».
+     */
     codigo: "preseleccionada",
     nombre: "Preseleccionada",
-    /*
-     * Con el NDA al principio, el acta del comité la pasa sola a entrada:
-     * aquí no se queda nadie por el camino normal, y por eso no está en el
-     * recorrido. Si alguna está, el Embudo la saca en una línea aparte.
-     */
-    descripcion: "El comité ha dicho que sí y todavía no es compañía. La compañía nace al firmarse el acta del comité.",
-    siguiente: "Firmar el acta del comité",
+    descripcion: "Tiene cuenta y hace su due diligence (en idea, el diagnóstico). Todavía no es compañía de la cohorte.",
+    siguiente: "Convocar el comité de selección",
+  },
+  {
+    codigo: "comite_seleccion",
+    nombre: "Comité de selección",
+    descripcion: "Con su due diligence revisado, el comité decide si entra.",
+    siguiente: "Firmar el acta del comité de selección",
   },
   {
     /*
@@ -73,25 +80,26 @@ export const PASOS = [
   },
   {
     /*
-     * Antes «diligencia»: el due diligence de la candidata. Desde el 22 nov
-     * la compañía nace al preseleccionarla, y la entrada es el diagnóstico
-     * en idea o el due diligence en los demás estadios.
+     * Del proceso de antes del 24 dic: la preseleccionada con compañía se
+     * llamaba «En entrada». La migración `20261224110000_dos_comites.sql`
+     * las pasó todas a «Preseleccionada»; el valor queda en la base para lo
+     * que cuente la historia.
      */
     codigo: "entrada",
-    nombre: "En entrada",
-    descripcion: "Ya es compañía. Diagnóstico en idea; due diligence en el resto.",
-    siguiente: "Decidir la incorporación",
+    nombre: "En entrada (proceso anterior)",
+    descripcion: "Del proceso anterior: lo que hoy es Preseleccionada.",
+    siguiente: null,
   },
   {
     codigo: "acuerdo",
-    nombre: "Acuerdo propuesto",
-    descripcion: "Hay documento sobre la mesa, con aportación y equity.",
-    siguiente: "Firmar",
+    nombre: "Propuesta de Acuerdo",
+    descripcion: "El comité de selección ha dicho que entra. Dirección le propone el Acuerdo, el Anexo y la hoja de ruta; ella la comenta y la acepta.",
+    siguiente: "Firmar el Acuerdo",
   },
   {
     codigo: "firmada",
-    nombre: "Firmada",
-    descripcion: "Dentro del programa. Ya es una compañía de la cartera.",
+    nombre: "Seleccionada",
+    descripcion: "Han firmado las dos partes. Es compañía de la cohorte y está en la Cartera.",
     siguiente: null,
   },
   {
@@ -109,33 +117,50 @@ export const PASOS = [
 
 /**
  * El recorrido del Embudo, de la primera casilla a la última (REVISION,
- * 23 dic): Presentada → En revisión → Reunión → Comité → En entrada →
- * Acuerdo propuesto → Firmada. Descartada va aparte.
+ * 23 dic, el proceso de dos comités): Presentada → En revisión → Reunión →
+ * Comité de preselección → Preseleccionada → Comité de selección →
+ * Propuesta de Acuerdo → Seleccionada. Descartada va aparte, con el paso
+ * en que se cayó.
  *
  * El NDA no es un paso: todas lo tienen aceptado, porque sin él no hay
- * candidatura, y va como dato en cada fila. Preseleccionada y «NDA
- * enviado» no son sitios donde se quede nadie.
+ * candidatura, y va como dato en cada fila. «NDA enviado» y «En entrada»
+ * son del proceso anterior.
  */
 const CODIGOS_RECORRIDO = [
   "presentada",
   "en_revision",
   "reunion",
   "comite",
-  "entrada",
+  "preseleccionada",
+  "comite_seleccion",
   "acuerdo",
   "firmada",
 ] as const satisfies ReadonlyArray<EstadoCandidatura>;
 
 export const RECORRIDO = CODIGOS_RECORRIDO.map((c) => PASOS.find((p) => p.codigo === c)!);
 
-/** Los del recorrido sin el final: por dónde va una abierta, y adónde se mueve */
+/** Los del recorrido sin el final: por dónde va una abierta */
 export const PASOS_ABIERTOS = RECORRIDO.filter((p) => p.codigo !== "firmada");
+
+/**
+ * Los pasos con compañía: desde la preselección hasta la firma. Ahí ya no
+ * se mueve a mano —lo mueven las actas y el Acuerdo—, y descartar es de
+ * dirección, con motivo y mensaje (`descartar_preseleccionada`).
+ */
+export const PASOS_CON_COMPANIA = ["preseleccionada", "comite_seleccion", "acuerdo"] as const satisfies ReadonlyArray<EstadoCandidatura>;
+
+export function conCompania(codigo: EstadoCandidatura): boolean {
+  return (PASOS_CON_COMPANIA as readonly EstadoCandidatura[]).includes(codigo);
+}
+
+/** Adónde se lleva una a mano: los pasos de antes del comité de preselección */
+export const PASOS_MOVIBLES = PASOS_ABIERTOS.filter((p) => !conCompania(p.codigo));
 
 /**
  * Los pasos en que una puede estar aunque no formen el recorrido. El Embudo
  * las enseña en una línea aparte, debajo, para que no desaparezcan.
  */
-export const FUERA_DEL_RECORRIDO = ["preseleccionada", "nda"] as const satisfies ReadonlyArray<EstadoCandidatura>;
+export const FUERA_DEL_RECORRIDO = ["nda", "entrada"] as const satisfies ReadonlyArray<EstadoCandidatura>;
 
 /** Desde dónde se puede haber caído una descartada: todo menos los finales */
 export const PASOS_DE_DESCARTE = PASOS.filter(
@@ -165,16 +190,13 @@ export function siguientePaso(
   codigo: EstadoCandidatura,
 ): EstadoCandidatura | null {
   /*
-   * Después del comité decide el acta, no un clic: el acta firmada crea la
-   * compañía y la pasa a entrada. «Pasar a en entrada» a mano la dejaba en
-   * entrada sin compañía.
+   * Desde el comité de preselección deciden las actas y el Acuerdo, no un
+   * clic: el acta firmada crea la compañía, la de selección la lleva a la
+   * propuesta, y la firma del Acuerdo la deja dentro.
    */
-  if (codigo === "comite") return null;
-  const i = PASOS_ABIERTOS.findIndex((p) => p.codigo === codigo);
-  if (i === -1 || i === PASOS_ABIERTOS.length - 1) {
-    return codigo === "acuerdo" ? "firmada" : null;
-  }
-  return PASOS_ABIERTOS[i + 1].codigo;
+  const i = PASOS_MOVIBLES.findIndex((p) => p.codigo === codigo);
+  if (i === -1 || i === PASOS_MOVIBLES.length - 1) return null;
+  return PASOS_MOVIBLES[i + 1].codigo;
 }
 
 /**
@@ -190,6 +212,6 @@ export function tonoPaso(codigo: EstadoCandidatura): string {
     return "[--tono:var(--color-acento-texto)]";
   }
   if (codigo === "preseleccionada") return "[--tono:var(--color-menta)]";
-  if (codigo === "comite") return "[--tono:var(--color-durazno)]";
+  if (codigo === "comite" || codigo === "comite_seleccion") return "[--tono:var(--color-durazno)]";
   return "[--tono:var(--color-cielo)]";
 }

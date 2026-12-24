@@ -114,6 +114,28 @@ export default async function FichaCandidatura({
               : "Adjunto",
     }));
 
+  /*
+   * Qué comité toca (REVISION, 23 dic): sin ficha, el de preselección;
+   * preseleccionada, el de selección, con lo que falta hoy y los miembros
+   * de su preselección marcados. Con un acta de selección en marcha, o ya
+   * con «entra», no se abre otra: se firma la que hay.
+   */
+  const conFicha = Boolean(c.company_id);
+  let seleccion: { pendientes: number; diagnostico: boolean; marcados: string[] } | null = null;
+  if (conFicha && estado === "preseleccionada") {
+    const [{ data: faltan }, { data: co }] = await Promise.all([
+      supabase.rpc("pendientes_seleccion", { p_company: c.company_id! }),
+      supabase.from("companies").select("entry_state").eq("id", c.company_id!).maybeSingle(),
+    ]);
+    const preseleccion = actas.find((a) => a.tipo === "preseleccion" && a.decision === "preseleccionada" && a.cerradaAt);
+    seleccion = {
+      pendientes: typeof faltan === "number" ? faltan : 0,
+      diagnostico: co?.entry_state === "idea",
+      marcados: preseleccion ? preseleccion.firmas.map((f) => f.profileId) : [],
+    };
+  }
+  const comiteAbierto = conFicha ? seleccion !== null : estado !== "firmada" && estado !== "descartada";
+
   const indice = PASOS_ABIERTOS.findIndex((p) => p.codigo === estado);
 
   const base = direccionBase();
@@ -237,14 +259,15 @@ export default async function FichaCandidatura({
 
       {estado !== "firmada" && c.company_slug ? (
         <Bloque className="mb-6">
-          <TituloBloque accion={<Metadato>Desde el acta del comité</Metadato>}>
-            Ya es compañía, en entrada
+          <TituloBloque accion={<Metadato>Desde el acta de preselección</Metadato>}>
+            Preseleccionada
           </TituloBloque>
           <div className="px-5 py-4 text-sm text-cuerpo">
-            La situación societaria, la decisión de incorporación y el Acuerdo se llevan desde su
-            ficha.{" "}
+            Tiene su ficha, con su due diligence y su hoja de ruta, pero no es compañía de la
+            cohorte hasta que firme el Acuerdo. Su situación societaria, el comité de selección,
+            el Acuerdo y «Descartar» se llevan desde ahí.{" "}
             <Link href={`/cartera/${c.company_slug}`} className="enlace text-acento-texto">
-              Ver la compañía
+              Ver su ficha
             </Link>
           </div>
         </Bloque>
@@ -300,9 +323,10 @@ export default async function FichaCandidatura({
             contacto={c.contacto_nombre ?? ""}
             correo={c.contacto_email}
             startup={c.nombre ?? ""}
-            abierta={estado !== "firmada" && estado !== "descartada"}
+            abierta={comiteAbierto}
             esDireccion={persona.role === "admin_iwl"}
             mentores={mentores}
+            seleccion={seleccion}
           />
 
           <AdjuntosCandidatura adjuntos={adjuntos} />
@@ -578,8 +602,12 @@ export default async function FichaCandidatura({
             </Bloque>
           ) : null}
 
-          {/* Firmar desde aquí queda para las que llegaron sin el NDA en la plataforma */}
-          {estado !== "firmada" && estado !== "descartada" && !c.company_slug ? (
+          {/*
+            Firmar desde aquí queda para las del proceso anterior sin
+            ficha: preseleccionadas o con el NDA enviado. Las demás pasan
+            por los dos comités, y lo dice la base (`firmar_candidatura`).
+          */}
+          {!c.company_slug && ["preseleccionada", "nda", "entrada"].includes(estado) ? (
             <Bloque>
               <FirmarAcuerdo
                 id={c.id!}
@@ -594,6 +622,10 @@ export default async function FichaCandidatura({
                 }}
                 fundadoras={nombreCompleto(c.contacto_nombre, c.contacto_apellidos)}
               />
+              <DescartarCandidatura id={c.id!} />
+            </Bloque>
+          ) : !c.company_slug && estado !== "firmada" && estado !== "descartada" ? (
+            <Bloque>
               <DescartarCandidatura id={c.id!} />
             </Bloque>
           ) : null}

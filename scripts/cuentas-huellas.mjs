@@ -45,7 +45,7 @@ export const SIN_AUTOR = [
   ["contribution_hours", "created_by"], ["contribution_hours", "profile_id"],
   ["contribution_items", "created_by"], ["correos", "created_by"], ["correos", "profile_id"],
   ["dd_item_status_history", "changed_by"], ["dd_items", "created_by"], ["dd_items", "owner_id"],
-  ["dd_items", "validated_by"], ["decisiones_incorporacion", "decidido_por"],
+  ["dd_items", "validated_by"],
   ["deliverables", "created_by"], ["document_access_log", "profile_id"],
   ["document_versions", "uploaded_by"], ["documents", "created_by"],
   ["entry_checks", "answered_by"], ["entry_checks", "verified_by"],
@@ -71,8 +71,9 @@ export const SIN_AUTOR = [
  * autor. Una fila aquí impide borrar la cuenta igual que una de `IMPIDEN`.
  * Pasó con la línea base el 5 nov. Leídos los guardianes el 22 dic:
  * rechazan todo `update` los de `anexo_versiones`, `baselines`,
- * `decisiones_incorporacion`, `milestone_reviews`, `nda_plantillas` y
- * `session_events`. `comite_actas`, solo si alguien firmó el acta: aquí
+ * `milestone_reviews`, `nda_plantillas` y `session_events`
+ * (`decisiones_incorporacion` se fue con los dos comités, 24 dic).
+ * `comite_actas`, solo si alguien firmó el acta: aquí
  * cuenta siempre, que avisar de más no rompe nada.
  *
  * No es la lista entera de lo que puede pararlo: cualquier fila de una
@@ -81,6 +82,6 @@ export const SIN_AUTOR = [
  * queda entera y sale el motivo. `work_sessions` lo deja a propósito.
  */
 export const CONGELADAS = [
-  "anexo_versiones", "baselines", "comite_actas", "decisiones_incorporacion",
+  "anexo_versiones", "baselines", "comite_actas",
   "milestone_reviews", "nda_plantillas", "session_events",
 ];

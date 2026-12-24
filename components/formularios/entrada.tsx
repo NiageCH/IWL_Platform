@@ -4,14 +4,14 @@ import { useState } from "react";
 import {
   cambiarMentorPrincipal,
   confirmarSituacion,
-  decidirIncorporacion,
   decirSituacion,
+  descartarPreseleccionada,
   guardarHorquilla,
   guardarTarifaAnexo,
   guardarDiasAvance,
   guardarTopeEntrada,
 } from "@/lib/acciones/entrada";
-import { BASES, baseSugerida, mensajeNoIncorporada, type BaseIncorporacion } from "@/lib/entrada";
+import { mensajeDescartePreseleccionada } from "@/lib/entrada";
 import { cifraEquity } from "@/lib/utils";
 import { ESTADIOS, ORDEN_ESTADIOS, type Estadio } from "@/lib/estadios";
 import { CamposSituacion } from "@/components/formularios/situacion";
@@ -50,70 +50,43 @@ export function ConfirmarSituacion({ companyId }: { companyId: string }) {
 }
 
 /**
- * Decidir la incorporación. La base sale propuesta por el estadio; el «no»
- * pide además el mensaje para ella, ya redactado y para editar.
+ * Descartar a una preseleccionada: solo dirección, con motivo y el mensaje
+ * para ella, ya redactado y para editar. Desde la preselección hasta antes
+ * de firmar el Acuerdo.
  */
-export function DecidirIncorporacion({
-  companyId,
-  estadio,
+export function DescartarPreseleccionada({
+  candidaturaId,
   contacto,
   startup,
 }: {
-  companyId: string;
-  estadio: Estadio | null;
+  candidaturaId: string;
   contacto: string;
   startup: string;
 }) {
-  const [decision, setDecision] = useState<"" | "si" | "no">("");
-
   return (
-    <Desplegable titulo="Decidir la incorporación">
-      <Formulario accion={decidirIncorporacion} className="gap-4">
+    <Desplegable titulo="Descartar">
+      <Formulario accion={descartarPreseleccionada} className="gap-4">
         {(r) => (
           <>
-            <input type="hidden" name="company_id" value={companyId} />
+            <input type="hidden" name="candidatura_id" value={candidaturaId} />
             <p className="text-xs text-secundario">
-              Solo dirección, y una vez: la decisión no se cambia. «No» archiva la compañía
-              como «No incorporada»; su expediente se queda.
+              Se le cierra el acceso y sale de las listas. Queda en el Embudo como descartada, en
+              el paso en que estaba, y conserva la descarga de su NDA. El mensaje no sale solo:
+              después, «Enviarle el mensaje».
             </p>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Decisión" obligatorio error={r.ok ? undefined : r.campos?.decision}>
-                <Seleccion
-                  name="decision"
-                  value={decision}
-                  onChange={(e) => setDecision(e.currentTarget.value as "" | "si" | "no")}
-                  required
-                >
-                  <option value="">Elige…</option>
-                  <option value="si">Sí, se incorpora</option>
-                  <option value="no">No se incorpora</option>
-                </Seleccion>
-              </Campo>
-              <Campo etiqueta="En qué se basa" obligatorio error={r.ok ? undefined : r.campos?.base}>
-                <Seleccion name="base" defaultValue={baseSugerida(estadio)} required>
-                  {(Object.keys(BASES) as BaseIncorporacion[]).map((b) => (
-                    <option key={b} value={b}>
-                      {BASES[b]}
-                    </option>
-                  ))}
-                </Seleccion>
-              </Campo>
-            </div>
-            <Campo etiqueta="Motivo" obligatorio error={r.ok ? undefined : r.campos?.motivo}>
+            <Campo etiqueta="Motivo" ayuda="Para IWL: queda en su ficha" obligatorio error={r.ok ? undefined : r.campos?.motivo}>
               <AreaTexto name="motivo" rows={3} required />
             </Campo>
-            {decision === "no" ? (
-              <Campo
-                etiqueta="Mensaje para ella"
-                ayuda="En la voz de IWL. Cambia lo que haga falta antes de guardar"
-                obligatorio
-                error={r.ok ? undefined : r.campos?.mensaje}
-              >
-                <AreaTexto name="mensaje" rows={9} defaultValue={mensajeNoIncorporada(contacto, startup)} />
-              </Campo>
-            ) : null}
+            <Campo
+              etiqueta="Mensaje para ella"
+              ayuda="En la voz de IWL. Cambia lo que haga falta antes de guardar"
+              obligatorio
+              error={r.ok ? undefined : r.campos?.mensaje}
+            >
+              <AreaTexto name="mensaje" rows={9} defaultValue={mensajeDescartePreseleccionada(contacto, startup)} />
+            </Campo>
             <div>
-              <Boton>Guardar la decisión</Boton>
+              <Boton>Descartarla</Boton>
             </div>
           </>
         )}
@@ -122,13 +95,13 @@ export function DecidirIncorporacion({
   );
 }
 
-/** El tope de la entrada con diagnóstico (idea), en días */
+/** El tope de la preselección con diagnóstico (idea), en días */
 export function TopeEntrada({ dias }: { dias: number }) {
   return (
     <Formulario accion={guardarTopeEntrada} className="gap-3 px-4 py-4">
       {(r) => (
         <>
-          <Campo etiqueta="Días en entrada antes de avisar" error={r.ok ? undefined : r.campos?.dias}>
+          <Campo etiqueta="Días preseleccionada antes de avisar" error={r.ok ? undefined : r.campos?.dias}>
             <Texto name="dias" inputMode="numeric" defaultValue={String(dias)} className="w-24" />
           </Campo>
           <div>
@@ -223,9 +196,8 @@ export function HorquillaEquity({ horquillas }: { horquillas: Partial<Horquillas
 }
 
 /**
- * El mentor principal, en la decisión de incorporación (REVISION, 23 nov):
- * el actual con un «Cambiar» al lado, para que dirección lo confirme a la
- * vez que decide. El acuse es el nombre cambiado.
+ * El mentor principal, en la ficha de la preseleccionada (REVISION, 23
+ * nov): el actual con un «Cambiar» al lado. El acuse es el nombre cambiado.
  */
 export function MentorPrincipal({
   companyId,

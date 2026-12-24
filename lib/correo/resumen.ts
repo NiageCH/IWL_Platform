@@ -4,7 +4,7 @@ import { direccionBase } from "@/lib/direccion";
 import { lineaAviso } from "@/lib/avisos";
 import { CAMPOS_AVISO, comoAviso, conCuantosCorreos, type FilaAviso } from "@/lib/datos/onboarding";
 import { leerModoPruebas, notificar } from "@/lib/correo";
-import { leerEnEntradaCon, porDecidir, porProponer } from "@/lib/datos/entrada";
+import { leerEnEntradaCon, porConvocar, porProponer } from "@/lib/datos/entrada";
 import { leerHitosVencidosDeMisCompanias, leerLoQueLeToca } from "@/lib/datos/le-toca";
 import { nuevosParaResumen } from "@/lib/le-toca";
 
@@ -25,8 +25,8 @@ interface Calculado {
  * cambio de vía y los hitos entregados, al mentor principal—. Es lo mismo
  * que ve cada cual en la cartera.
  *
- * Lo calculado —el avance del mes, los hitos que vencen, decidir la
- * incorporación, proponer el Acuerdo— va también, pero solo el día que
+ * Lo calculado —el avance del mes, los hitos que vencen, convocar el
+ * comité de selección, proponer el Acuerdo— va también, pero solo el día que
  * aparece y el día que pasa a vencido (REVISION, 21 nov). Lo guardado se
  * repite mientras siga abierto, como hasta ahora. Por lo calculado, el
  * resumen llega también a las fundadoras.
@@ -59,10 +59,10 @@ export async function enviarResumenes(): Promise<{ enviados: number; sinEnviar: 
   const personas = (todas ?? []).filter((p) => !modo.activo || p.resumen_elegido_at);
   const enlaceDe = (ruta: string) => `${direccionBase()}${ruta}`;
   const deDireccion: Calculado[] = [
-    ...porDecidir(enEntrada).map((d) => ({
-      clave: `decidir-${d.slug}`,
+    ...porConvocar(enEntrada).map((d) => ({
+      clave: `seleccion-${d.slug}`,
       estado: d.tope === "vencido" ? ("vencido" as const) : ("atencion" as const),
-      linea: `${d.paso}. Te toca: decidir la incorporación.`,
+      linea: `${d.paso}. Te toca: convocar el comité de selección.`,
     })),
     ...porProponer(enEntrada).map((d) => ({
       clave: `proponer-${d.slug}`,

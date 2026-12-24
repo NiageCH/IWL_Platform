@@ -446,6 +446,16 @@ describe("lo entregado en la selección llega a la compañía", () => {
       })
       .eq("id", CAUCE);
 
+    // En revisión no se firma: sin compañía, solo las del proceso anterior (REVISION, 24 dic)
+    const { error: sinComites } = await iwl.rpc("firmar_candidatura", {
+      p_candidatura: CAUCE,
+      p_slug: `rls-cauce-${Date.now()}`,
+      p_stage: "pre_semilla",
+      p_tech_profile: "software",
+    });
+    expect(sinComites?.message).toMatch(/después de los dos comités/);
+    await servicio.from("candidaturas").update({ estado: "nda" }).eq("id", CAUCE);
+
     const { data: nueva } = await iwl.rpc("firmar_candidatura", {
       p_candidatura: CAUCE,
       p_slug: `rls-cauce-${Date.now()}`,

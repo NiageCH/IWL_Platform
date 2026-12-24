@@ -5,7 +5,7 @@ import { presentarAviso, type DatosAviso, type TipoAviso } from "@/lib/avisos";
 import { leerAviso } from "@/lib/datos/onboarding";
 import { leerRevisionesComite } from "@/lib/datos/comite";
 import { PASO_EMBUDO, traza } from "@/lib/recorridos";
-import { leerEnEntrada, porDecidir, porProponer } from "@/lib/datos/entrada";
+import { leerEnEntrada, porConvocar, porProponer } from "@/lib/datos/entrada";
 import { personaActual, esIwl } from "@/lib/supabase/servidor";
 import { fecha } from "@/lib/utils";
 import type { QuienMueve } from "@/lib/entrada";
@@ -32,7 +32,7 @@ import { Traza } from "@/components/vistas/avisos";
  * Hecha la acción, el aviso se cierra y la franja dice qué viene después y
  * quién lo hace, con su botón si le toca a quien mira.
  *
- * `aviso` es el id de un aviso guardado, o `comite`, `incorporacion` y `proponer` para
+ * `aviso` es el id de un aviso guardado, o `comite`, `seleccion` y `proponer` para
  * los que se calculan y no tienen fila (`tope`, el nombre de antes, sigue
  * valiendo para los enlaces que ya estén en un correo).
  */
@@ -77,8 +77,9 @@ export async function FranjaAviso({ aviso, contexto = {} }: { aviso?: string | s
   if (!persona) return null;
 
   if (clave === "comite") return <FranjaComite contexto={contexto} />;
-  if (clave === "incorporacion" || clave === "tope") {
-    return <FranjaIncorporacion contexto={contexto} esDireccion={persona.role === "admin_iwl"} />;
+  // `incorporacion` y `tope` son nombres de antes, que pueden seguir en un correo
+  if (clave === "seleccion" || clave === "incorporacion" || clave === "tope") {
+    return <FranjaSeleccion contexto={contexto} esDireccion={persona.role === "admin_iwl"} />;
   }
   // El aviso va a dirección; el botón, a cualquiera de IWL, que es quien puede proponerlo
   if (clave === "proponer") return <FranjaProponer contexto={contexto} puede={esIwl(persona.role)} />;
@@ -211,7 +212,7 @@ async function siguienteTras(
 
 function hrefEntrada(slug: string, texto: string): string {
   if (/situaci/i.test(texto)) return `/cartera/${slug}#situacion`;
-  if (/incorporaci/i.test(texto)) return `/cartera/${slug}#incorporacion`;
+  if (/comit/i.test(texto)) return `/cartera/${slug}#seleccion`;
   return `/cartera/${slug}/programa#anexo`;
 }
 
@@ -247,22 +248,21 @@ async function FranjaComite({ contexto }: { contexto: ContextoFranja }) {
 }
 
 /**
- * Decidir la incorporación: pendiente mientras `pasoEntrada` lo diga. Con
- * due diligence, con lo obligatorio validado; en idea, con la situación
- * confirmada. Si ha pasado el tope, lo lleva dicho.
+ * Convocar el comité de selección: pendiente mientras `pasoEntrada` lo
+ * diga, con lo que cuenta completo. Si ha pasado el tope, lo lleva dicho.
  */
-async function FranjaIncorporacion({ contexto, esDireccion }: { contexto: ContextoFranja; esDireccion: boolean }) {
+async function FranjaSeleccion({ contexto, esDireccion }: { contexto: ContextoFranja; esDireccion: boolean }) {
   if (!contexto.slug) return null;
   const filas = await leerEnEntrada();
   const fila = filas.find((f) => f.slug === contexto.slug);
-  const pendiente = porDecidir(filas).find((p) => p.slug === contexto.slug);
+  const pendiente = porConvocar(filas).find((p) => p.slug === contexto.slug);
   const t = traza("entrada", 2);
   if (!pendiente) {
     return (
       <Marco hecho>
         <p className="text-sm text-titular">
           <strong className="font-semibold">Hecho.</strong>
-          {fila ? ` Siguiente: ${fila.paso.texto.toLowerCase()} · ${QUIEN[fila.paso.quien]}` : " Ya no está en entrada."}
+          {fila ? ` Siguiente: ${fila.paso.texto.toLowerCase()} · ${QUIEN[fila.paso.quien]}` : " Ya no está preseleccionada."}
         </p>
         {fila && fila.paso.quien !== "ella" && esDireccion ? (
           <Link href={hrefEntrada(fila.slug, fila.paso.texto)} className="boton-marca self-start px-4 py-1.5 text-xs">
@@ -275,42 +275,38 @@ async function FranjaIncorporacion({ contexto, esDireccion }: { contexto: Contex
   return (
     <Marco>
       <p className="text-sm text-titular">
-        <strong className="font-semibold">Has venido a:</strong> decidir la incorporación de {pendiente.nombre}
+        <strong className="font-semibold">Has venido a:</strong> convocar el comité de selección de {pendiente.nombre}
       </p>
       <p className="text-xs text-secundario">
         {pendiente.paso}
-        {pendiente.tope && !pendiente.paso.includes("días") ? ` · lleva ${pendiente.dias} días en entrada` : ""}
+        {pendiente.tope && !pendiente.paso.includes("días") ? ` · lleva ${pendiente.dias} días preseleccionada` : ""}
       </p>
       <div className="flex flex-wrap items-center gap-3">
-        {esDireccion ? (
-          <IrA ancla="incorporacion" verbo="Decidir la incorporación" />
-        ) : (
-          <span className="text-xs text-metadato">La decide dirección.</span>
-        )}
+        <IrA ancla="seleccion" verbo="Convocar el comité de selección" />
       </div>
       <Traza {...t} />
-      <Destino ancla="incorporacion" />
+      <Destino ancla="seleccion" />
     </Marco>
   );
 }
 
 /**
- * Proponerle el Acuerdo (REVISION, 20 nov): pendiente mientras la
- * incorporación esté decidida y no haya Anexo propuesto. El botón está en
- * el bloque del Anexo, en Programa.
+ * Proponerle el Acuerdo (REVISION, 20 nov): pendiente mientras el comité
+ * de selección haya dicho «entra» y no haya Anexo propuesto. El botón está
+ * en el bloque del Anexo, en Programa.
  */
 async function FranjaProponer({ contexto, puede }: { contexto: ContextoFranja; puede: boolean }) {
   if (!contexto.slug) return null;
   const filas = await leerEnEntrada();
   const fila = filas.find((f) => f.slug === contexto.slug);
   const pendiente = porProponer(filas).find((p) => p.slug === contexto.slug);
-  const t = traza("entrada", 3);
+  const t = traza("entrada", 4);
   if (!pendiente) {
     return (
       <Marco hecho>
         <p className="text-sm text-titular">
           <strong className="font-semibold">Hecho.</strong>
-          {fila ? ` Siguiente: ${fila.paso.texto.toLowerCase()} · ${QUIEN[fila.paso.quien]}` : " Ya no está en entrada."}
+          {fila ? ` Siguiente: ${fila.paso.texto.toLowerCase()} · ${QUIEN[fila.paso.quien]}` : " Ya no está preseleccionada."}
         </p>
       </Marco>
     );

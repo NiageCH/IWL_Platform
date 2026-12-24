@@ -1,15 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo } from "./clientes";
 
 /**
  * El Anexo como propuesta de Acuerdo, la firma desde la compañía y el
  * cambio de vía.
  *
- * Con dos compañías recién nacidas en entrada:
- *   · una de Aceleración, con su fundadora con cuenta: se le propone el
- *     Anexo, lo comenta, lo acepta, y el Acuerdo no se firma hasta que lo
- *     obligatorio del due diligence está validado;
+ * Con dos preseleccionadas recién nacidas:
+ *   · una de Aceleración, con su fundadora con cuenta: pasa el comité de
+ *     selección con todo validado, se le propone el Anexo, lo comenta, lo
+ *     acepta, y el Acuerdo no se firma si algo obligatorio se reabrió;
  *   · una de Construcción, sin cuenta: se firma sin nada validado, y
  *     después dirección la pasa a Aceleración con motivo, y se avisa a su
  *     mentor principal.
@@ -155,16 +155,27 @@ describe("proponer el Anexo", () => {
     expect(data).toEqual([]);
   });
 
-  it("no se propone sin la incorporación en «sí», ni sin quién firma", async () => {
-    const { error: sinDecision } = await proponer(anexoAcel);
-    expect(sinDecision?.message).toMatch(/decidir la incorporación/);
+  it("no se propone sin el comité de selección con «entra», ni sin quién firma", async () => {
+    const { error: sinComite } = await proponer(anexoAcel);
+    expect(sinComite?.message).toMatch(/comité de selección tiene que decir que entra/);
 
-    const admin = await entrarComo(USUARIOS.admin);
-    for (const company of [acel, cons]) {
-      expect(
-        (await admin.from("decisiones_incorporacion").insert({ company_id: company, decision: "si", base: "estrategica", motivo: "Encaja en la cohorte." })).error,
-      ).toBeNull();
-    }
+    // Aceleración llega al comité con lo obligatorio validado; Construcción
+    // (idea), sin el diagnóstico, que dirección convoca con su motivo
+    await clienteServicio()
+      .from("dd_items")
+      .update({ status: "validado" })
+      .eq("company_id", acel)
+      .eq("is_required", true)
+      .not("status", "in", "(validado,no_aplica)");
+    await comiteDeSeleccion(candAcel);
+    await comiteDeSeleccion(candCons);
+    const { data: actas } = await clienteServicio()
+      .from("comite_actas")
+      .select("candidatura_id, faltaban, advertencia_motivo")
+      .in("candidatura_id", [candAcel, candCons])
+      .eq("tipo", "seleccion");
+    expect(actas!.find((a) => a.candidatura_id === candAcel)).toMatchObject({ faltaban: 0, advertencia_motivo: null });
+    expect(actas!.find((a) => a.candidatura_id === candCons)!.faltaban).toBeGreaterThan(0);
 
     const { error: sinFirmantes } = await proponer(anexoAcel, []);
     expect(sinFirmantes?.message).toMatch(/quién firma/);
@@ -251,9 +262,19 @@ describe("comentarlo y aceptarlo", () => {
 });
 
 describe("firmar el Acuerdo", () => {
-  it("con due diligence (facturando), no sin lo obligatorio validado", async () => {
+  it("con due diligence (facturando), si algo obligatorio se reabrió después del comité, no se firma", async () => {
+    const servicio = clienteServicio();
+    const { data: uno } = await servicio
+      .from("dd_items")
+      .select("id")
+      .eq("company_id", acel)
+      .eq("is_required", true)
+      .eq("status", "validado")
+      .limit(1)
+      .single();
+    await servicio.from("dd_items").update({ status: "en_revision" }).eq("id", uno!.id);
     const { error } = await firmar(acel);
-    expect(error?.message).toMatch(/obligatorio del due diligence.*Faltan \d+/);
+    expect(error?.message).toMatch(/obligatorio del due diligence.*Faltan 1/);
   });
 
   it("validado lo obligatorio, pasa a incubación con KPI, y la candidatura queda firmada", async () => {
@@ -338,7 +359,7 @@ describe("firmar el Acuerdo", () => {
     expect((await proponer(anexoCons, firmantes)).error).toBeNull();
   });
 
-  it("en idea, con diagnóstico, se firma sin nada validado, cuando ella lo acepta con su cuenta", async () => {
+  it("en idea, con diagnóstico, se firma sin nada validado del due diligence, cuando ella lo acepta con su cuenta", async () => {
     const segunda = createClient(URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
     expect(
       (await segunda.auth.signInWithPassword({ email: `rls.acuerdo.cons.${SELLO}@ejemplo.test`, password: CLAVE })).error,

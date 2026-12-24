@@ -10,7 +10,6 @@ import { Pencil } from "lucide-react";
 import {
   anadirEnlace,
   anotarEvento,
-  crearCandidatura,
   darAccesoCandidata,
   descartarCandidatura,
   editarCandidatura,
@@ -31,8 +30,9 @@ import {
   Texto,
 } from "@/components/ui/formulario";
 import {
-  PASOS_ABIERTOS,
+  PASOS_MOVIBLES,
   nombrePaso,
+  paso,
   siguientePaso,
   type EstadoCandidatura,
 } from "@/lib/embudo";
@@ -42,89 +42,6 @@ import type { DatosSocietarios, Situacion } from "@/lib/societario";
 import { CamposFirmantes, CamposSituacion } from "@/components/formularios/situacion";
 
 const ESTADOS_ENTRADA = ORDEN_ESTADIOS.map((e) => ({ codigo: e, nombre: ESTADIOS[e] }));
-
-/** Alta a mano, para lo que llega por fuera del formulario */
-export function NuevaCandidatura({
-  cohortes,
-}: {
-  cohortes: { id: string; name: string }[];
-}) {
-  return (
-    <Desplegable titulo="Dar de alta una candidatura a mano">
-      <p className="mb-3 text-sm text-secundario">
-        Para lo que llega por otro camino: una presentación en un evento, una
-        recomendación, o alguien que escribió por correo.
-      </p>
-      <Formulario accion={crearCandidatura}>
-        {(r) => (
-          <>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
-                etiqueta="Cohorte"
-                error={r.ok ? undefined : r.campos?.cohort_id}
-              >
-                <Seleccion name="cohort_id" required>
-                  {cohortes.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Seleccion>
-              </Campo>
-              <Campo
-                etiqueta="Startup"
-                error={r.ok ? undefined : r.campos?.nombre}
-              >
-                <Texto name="nombre" required />
-              </Campo>
-              <Campo etiqueta="Sector">
-                <Texto name="sector" />
-              </Campo>
-              <Campo etiqueta="Web">
-                <Texto name="website" placeholder="https://" />
-              </Campo>
-              <Campo
-                etiqueta="Persona de contacto: nombre"
-                error={r.ok ? undefined : r.campos?.contacto_nombre}
-              >
-                <Texto name="contacto_nombre" required />
-              </Campo>
-              <Campo
-                etiqueta="Sus apellidos"
-                error={r.ok ? undefined : r.campos?.contacto_apellidos}
-              >
-                <Texto name="contacto_apellidos" required />
-              </Campo>
-              <Campo
-                etiqueta="Su correo"
-                error={r.ok ? undefined : r.campos?.contacto_email}
-              >
-                <Texto name="contacto_email" type="email" required />
-              </Campo>
-              <Campo etiqueta="Dice estar en">
-                <Seleccion name="estado_declarado" defaultValue="">
-                  <option value="">Sin decir</option>
-                  {ESTADOS_ENTRADA.map((e) => (
-                    <option key={e.codigo} value={e.codigo}>
-                      {e.nombre}
-                    </option>
-                  ))}
-                </Seleccion>
-              </Campo>
-              <Campo etiqueta="Cómo ha llegado">
-                <Texto name="origen" placeholder="Evento, recomendación…" />
-              </Campo>
-            </div>
-            <Campo etiqueta="En una frase">
-              <Texto name="one_liner" />
-            </Campo>
-            <Boton>Dar de alta</Boton>
-          </>
-        )}
-      </Formulario>
-    </Desplegable>
-  );
-}
 
 /** El siguiente paso del embudo, en un clic. También en la franja de un aviso */
 export function SiguientePaso({ id, estado }: { id: string; estado: EstadoCandidatura }) {
@@ -161,7 +78,11 @@ export function MoverCandidatura({
             <input type="hidden" name="id" value={id} />
             <Campo etiqueta="O moverla a">
               <Seleccion name="estado" defaultValue={estado}>
-                {PASOS_ABIERTOS.map((p) => (
+                {/* Solo los que se mueven a mano: los de la preselección en adelante los mueve la base */}
+                {(PASOS_MOVIBLES.some((p) => p.codigo === estado)
+                  ? PASOS_MOVIBLES
+                  : [...PASOS_MOVIBLES, paso(estado)]
+                ).map((p) => (
                   <option key={p.codigo} value={p.codigo}>
                     {p.nombre}
                   </option>
@@ -743,8 +664,8 @@ export function AccesoCandidata({
           if (estado === "preseleccionada") {
             return (
               <p className="text-sm text-cuerpo">
-                Preseleccionada sin NDA aceptado: se dio de alta a mano. Registra su NDA firmado
-                fuera, en el bloque «NDA», y nacerá su compañía en entrada.
+                Preseleccionada sin NDA aceptado, del proceso anterior. Registra su NDA firmado
+                fuera, en el bloque «NDA», y nacerá su ficha de preseleccionada.
               </p>
             );
           }

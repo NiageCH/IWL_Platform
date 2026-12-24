@@ -77,7 +77,23 @@ describe("el PDF", () => {
     ]) {
       const pdf = await PDFDocument.load(await generarPdfActa(d));
       expect(pdf.getPageCount()).toBe(2);
-      expect(pdf.getTitle()).toBe("Acta del comité de selección · Startup de Prueba");
+      expect(pdf.getTitle()).toBe("Acta del comité de preselección · Startup de Prueba");
     }
+  });
+
+  it("el de selección se titula como su comité y dice lo que faltaba al convocarlo", async () => {
+    const sel = {
+      ...ACTA,
+      tipo: "seleccion" as const,
+      decision: "entra" as const,
+      estadio: null,
+      faltaban: 2,
+      advertenciaMotivo: "El comité se reúne antes de vacaciones.",
+    };
+    const pdf = await PDFDocument.load(await generarPdfActa(sel));
+    expect(pdf.getTitle()).toBe("Acta del comité de selección · Startup de Prueba");
+    expect(parrafosDecision(sel)).toContain(
+      "Faltan 2 documentos sin validar al convocarlo. Se celebró igual porque: El comité se reúne antes de vacaciones.",
+    );
   });
 });

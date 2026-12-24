@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USUARIOS, clienteServicio, entrarComo, registrarSesion } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, registrarSesion } from "./clientes";
 
 /**
  * Sin Acuerdo no se trabaja, y entrar antes cuesta más equity.
@@ -78,7 +78,7 @@ beforeAll(async () => {
   await servicio.from("company_members").insert({ company_id: compania, profile_id: fundadoraId, member_role: "fundadora" });
 
   const admin = await entrarComo(USUARIOS.admin);
-  await admin.from("decisiones_incorporacion").insert({ company_id: compania, decision: "si", base: "estrategica", motivo: "Encaja en la cohorte." });
+  await comiteDeSeleccion(candidatura);
   const { data: a } = await admin
     .from("annexes")
     .insert({ company_id: compania, version: 1, duration_months: 12, committed_hours: 120, equity_pct: 3 })

@@ -8,15 +8,15 @@ import { error, numeroEscritoAMano, ok, traducirError, validar, type Resultado }
 import { camposSocietarios, exigir, paraGuardar } from "@/lib/societario";
 
 /**
- * La compañía en entrada: la situación que dice ella, la confirmación de
- * IWL y la decisión de incorporarla.
+ * La preseleccionada: la situación que dice ella, la confirmación de IWL y
+ * descartarla.
  *
  * Las tres van con la sesión. Quién puede cada una lo dice la base: el
  * guardián de gobierno deja a la fundadora decir la situación una sola vez,
- * y la decisión es de dirección por su política.
+ * y descartar es de dirección (`descartar_preseleccionada`).
  *
  * Ninguna devuelve mensaje: cada formulario vive en una condición que su
- * propio éxito vuelve falsa —sin decir, sin confirmar, sin decidir—, así
+ * propio éxito vuelve falsa —sin decir, sin confirmar, sin descartar—, así
  * que el acuse es la pantalla cambiada.
  */
 
@@ -74,46 +74,40 @@ export async function confirmarSituacion(formData: FormData): Promise<Resultado>
   return ok();
 }
 
-const esquemaDecision = z
-  .object({
-    company_id: uuid,
-    decision: z.enum(["si", "no"], { message: "¿Se incorpora o no?" }),
-    base: z.enum(["due_diligence", "estrategica"], { message: "¿En qué se basa la decisión?" }),
-    motivo: z.string().trim().min(10, "Escribe el motivo: queda en el registro y es lo que se lee después."),
-    mensaje: z
-      .union([z.string(), z.null()])
-      .optional()
-      .transform((v) => (v ?? "").trim() || null),
-  })
-  .superRefine((d, ctx) => {
-    if (d.decision === "no" && !d.mensaje) {
-      ctx.addIssue({ code: "custom", path: ["mensaje"], message: "Si no se incorpora, hace falta el mensaje para ella." });
-    }
-  });
+/**
+ * Descartar a una preseleccionada (REVISION, 23 dic): solo dirección, con
+ * motivo y mensaje para ella. La base archiva su compañía —con lo que ella
+ * pierde el acceso y sale de las listas—, la deja en el Embudo como
+ * descartada en el paso en que estaba, y le conserva la descarga del NDA.
+ *
+ * El mensaje se guarda y sale con «Enviar el mensaje», como el de un acta:
+ * así se lee antes de mandarlo. Esta acción devuelve sin mensaje: el
+ * formulario vive en una ficha que su éxito cambia entera.
+ */
+const esquemaDescarte = z.object({
+  candidatura_id: uuid,
+  motivo: z.string().trim().min(10, "Escribe el motivo: queda en su ficha y es lo que se lee después."),
+  mensaje: z.string().trim().min(10, "Hace falta el mensaje para ella."),
+});
 
-export async function decidirIncorporacion(formData: FormData): Promise<Resultado> {
-  const { datos, fallo } = validar(esquemaDecision, formData);
+export async function descartarPreseleccionada(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(esquemaDescarte, formData);
   if (fallo) return fallo;
 
   const persona = await personaActual();
   if (!persona) return error("Tu sesión ha caducado. Vuelve a entrar.");
-  if (persona.role !== "admin_iwl") return error("La incorporación la decide la dirección de IWL.");
+  if (persona.role !== "admin_iwl") return error("A una preseleccionada solo la descarta dirección.");
 
   const supabase = await clienteServidor();
-  const { error: falloBase } = await supabase.from("decisiones_incorporacion").insert({
-    company_id: datos.company_id,
-    decision: datos.decision,
-    base: datos.base,
-    motivo: datos.motivo,
-    mensaje: datos.decision === "no" ? datos.mensaje : null,
+  const { error: falloBase } = await supabase.rpc("descartar_preseleccionada", {
+    p_candidatura: datos.candidatura_id,
+    p_motivo: datos.motivo,
+    p_mensaje: datos.mensaje,
   });
-
-  if (falloBase) {
-    if (falloBase.code === "23505") return error("Esta compañía ya tiene su decisión. Una decisión no se cambia.");
-    return traducirError(falloBase);
-  }
+  if (falloBase) return traducirError(falloBase);
 
   refrescar();
+  revalidatePath(`/embudo/${datos.candidatura_id}`);
   return ok();
 }
 
@@ -145,7 +139,7 @@ export async function guardarTopeEntrada(formData: FormData): Promise<Resultado>
   return guardarAjuste(
     "entrada_tope_diagnostico_dias",
     datos.dias,
-    `Guardado. Una compañía en idea avisará a los ${datos.dias} días en entrada sin Acuerdo, y estará vencida a la semana.`,
+    `Guardado. Una preseleccionada en idea avisará a los ${datos.dias} días sin Acuerdo, y estará vencida a la semana.`,
   );
 }
 
@@ -226,9 +220,9 @@ export async function guardarHorquilla(formData: FormData): Promise<Resultado> {
 }
 
 /**
- * Cambiar el mentor principal desde la decisión de incorporación
- * (REVISION, 23 nov): la decisión enseña el actual con un «Cambiar». Es de
- * dirección, y lo dice la base (`cambiar_mentor_principal`).
+ * Cambiar el mentor principal desde la ficha de la preseleccionada
+ * (REVISION, 23 nov): enseña el actual con un «Cambiar». Es de dirección,
+ * y lo dice la base (`cambiar_mentor_principal`).
  */
 export async function cambiarMentorPrincipal(formData: FormData): Promise<Resultado> {
   const { datos, fallo } = validar(

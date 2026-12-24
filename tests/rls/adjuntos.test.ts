@@ -6,13 +6,14 @@ import { COMPANIAS, USUARIOS, clienteAnonimo, clienteServicio, entrarComo } from
  * Quién abre lo que adjunta una candidata (REVISION, 23 dic).
  *
  * Dirección y equipo IWL, todo. La mentora de la compañía que nació de la
- * candidatura, solo la prueba del estadio, que es «lo que presentó ella»
- * (23 nov). Las fundadoras, lo suyo. Nadie más: ni el revisor de Niage ni
+ * candidatura, todo lo que adjuntó ella —prueba, deck, business plan y
+ * otros— desde la preselección (REVISION, 24 dic, punto 2), pero no lo
+ * que genera la plataforma, como el NDA. Las fundadoras, lo suyo. Nadie más: ni el revisor de Niage ni
  * un lector externo, que hasta hoy leían la carpeta entera porque leían la
  * compañía. Y lo que abren IWL o la mentora queda en «Qué ha pasado».
  *
  * Se monta una candidatura propia colgada de Marea, con tres ficheros: la
- * prueba, un NDA y un adjunto suelto. Se borra entera al acabar.
+ * prueba y un adjunto suyo, cada uno con su tipo, y un NDA, sin él. Se borra entera al acabar.
  */
 
 const PASSWORD = "iwl-local-2026";
@@ -32,7 +33,7 @@ beforeAll(async () => {
       nombre: "Adjuntos de prueba",
       contacto_nombre: "Ana",
       contacto_email: "ana-adjuntos@ejemplo.test",
-      estado: "entrada",
+      estado: "preseleccionada",
       company_id: COMPANIAS.marea,
     })
     .select("id")
@@ -48,7 +49,15 @@ beforeAll(async () => {
     if (e) throw e;
     const { data: d, error: e2 } = await servicio
       .from("candidatura_documentos")
-      .insert({ candidatura_id: candidatura, nombre: `${k}.pdf`, storage_path: rutas[k], mime: "application/pdf", bytes: 15 })
+      .insert({
+        candidatura_id: candidatura,
+        nombre: `${k}.pdf`,
+        storage_path: rutas[k],
+        mime: "application/pdf",
+        bytes: 15,
+        // Lo que adjuntó ella lleva tipo; lo que genera la plataforma, no
+        tipo: k === "nda" ? null : k,
+      })
       .select("id")
       .single();
     if (e2) throw e2;
@@ -118,19 +127,19 @@ describe("abrir lo que adjunta una candidata", () => {
     expect(ev.filter((e) => e.titulo?.includes("abrió «nda.pdf»"))).toHaveLength(1);
   });
 
-  it("la mentora de la compañía abre la prueba del estadio y nada más", async () => {
+  it("la mentora de la compañía abre lo que adjuntó ella, no el NDA, y queda apuntado", async () => {
     const mentora = await entrarComo(USUARIOS.mentorProducto);
     const antes = (await eventos()).length;
 
-    expect(await abre(mentora, docs.prueba)).toMatchObject({ ok: true });
-    expect(await firma(mentora, rutas.prueba)).toBe(true);
-    expect(await eventos()).toHaveLength(antes + 1);
-
-    for (const k of ["nda", "otro"] as const) {
-      expect(await abre(mentora, docs[k])).toMatchObject({ ok: false, codigo: "42501" });
-      expect(await firma(mentora, rutas[k])).toBe(false);
+    for (const k of ["prueba", "otro"] as const) {
+      expect(await abre(mentora, docs[k]), k).toMatchObject({ ok: true });
+      expect(await firma(mentora, rutas[k]), k).toBe(true);
     }
-    expect(await filas(mentora)).toEqual([docs.prueba]);
+    expect(await eventos()).toHaveLength(antes + 2);
+
+    expect(await abre(mentora, docs.nda)).toMatchObject({ ok: false, codigo: "42501" });
+    expect(await firma(mentora, rutas.nda)).toBe(false);
+    expect(await filas(mentora)).toEqual([docs.prueba, docs.otro].sort());
   });
 
   it("el revisor de Niage y el lector externo no abren nada, aunque lean la compañía", async () => {

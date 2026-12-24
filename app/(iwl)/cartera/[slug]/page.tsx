@@ -31,8 +31,8 @@ export default async function ResumenCompania({ params, searchParams }: PageProp
   const enEntrada = resumen.compania.tramo === "entrada" && esIwl(persona?.role);
   const entrada = enEntrada ? await leerEntrada(resumen.compania.id) : null;
   // La lista la ve también el mentor principal, que es quien la verifica
-  // (REVISION, 23 nov). La ficha de entrada —candidatura y decisión— sigue
-  // siendo de IWL: son datos del embudo que el mentor no lee.
+  // (REVISION, 23 nov). La ficha de la preseleccionada —candidatura y
+  // comité— sigue siendo de IWL: son datos del embudo que el mentor no lee.
   const listaVisible = resumen.compania.tramo === "entrada" && resumen.permisos.coordina;
   const lista = listaVisible ? await leerListaEntrada(resumen.compania.id) : null;
   // El mentor, sin ser de IWL, ve lo que presentó ella y el comité: no el embudo entero
@@ -61,8 +61,7 @@ export default async function ResumenCompania({ params, searchParams }: PageProp
         {entrada ? (
           <EntradaIwl
             compania={resumen.compania}
-            decision={entrada.decision}
-            candidatura={entrada.candidatura}
+            entrada={entrada}
             esDireccion={persona?.role === "admin_iwl"}
             archivada={Boolean(resumen.compania.archived_at)}
             mentor={mentor}

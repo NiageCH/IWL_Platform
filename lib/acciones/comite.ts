@@ -7,7 +7,7 @@ import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { clienteServicio } from "@/lib/supabase/servicio";
 import { error, ok, traducirError, validar, type Resultado } from "@/lib/acciones/resultado";
 import { createHash } from "node:crypto";
-import { contenidoActa, type Decision } from "@/lib/comite";
+import { contenidoActa, type Decision, type TipoActa } from "@/lib/comite";
 import { ORDEN_ESTADIOS, type Estadio } from "@/lib/estadios";
 import { generarPdfActa } from "@/lib/acta-pdf";
 
@@ -131,6 +131,91 @@ export async function redactarActa(formData: FormData): Promise<Resultado> {
   return ok();
 }
 
+/**
+ * El acta del comité de selección (REVISION, 23 dic): «entra» o «no
+ * entra», con el due diligence de la preseleccionada delante.
+ *
+ * Lo que faltaba lo pone la base al guardarla (`app.preparar_acta`), y es
+ * ella la que dice que con algo sin validar solo la convoca dirección y
+ * con motivo. Aquí se comprueba antes solo para decirlo bien: si la
+ * pantalla y la base discrepan, manda la base.
+ */
+const esquemaSeleccion = z
+  .object({
+    candidatura_id: z.string().uuid(),
+    fecha: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "¿Qué día se reunió?"),
+    resumen: z.string().trim().min(10, "Resume qué se valoró: es lo que firma cada miembro."),
+    decision: z.enum(["entra", "no_entra"], { message: "¿Entra o no entra?" }),
+    motivo: texto,
+    mensaje: texto,
+    advertencia_motivo: texto,
+  })
+  .superRefine((d, ctx) => {
+    if (d.decision === "no_entra" && !d.motivo) {
+      ctx.addIssue({ code: "custom", path: ["motivo"], message: "El motivo de un «no entra» queda en el acta." });
+    }
+  });
+
+export async function redactarActaSeleccion(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(esquemaSeleccion, formData);
+  if (fallo) return fallo;
+  const { persona, fallo: sinPermiso } = await soloIwl();
+  if (sinPermiso) return sinPermiso;
+
+  const miembros = [...new Set(formData.getAll("miembros").map(String).filter(Boolean))];
+  if (!miembros.length) {
+    return error("Marca quién forma el comité: cada uno tendrá que firmar el acta.", { miembros: "Al menos una persona." });
+  }
+
+  const supabase = await clienteServidor();
+  const { data: c } = await supabase
+    .from("candidaturas")
+    .select("company_id")
+    .eq("id", datos.candidatura_id)
+    .maybeSingle();
+  if (!c?.company_id) return error("El comité de selección es para una preseleccionada, con su ficha.");
+
+  const { data: faltan } = await supabase.rpc("pendientes_seleccion", { p_company: c.company_id });
+  if (typeof faltan === "number" && faltan > 0) {
+    if (persona!.role !== "admin_iwl") {
+      return error("Con lo que falta por validar, el comité de selección lo convoca dirección.");
+    }
+    if (!datos.advertencia_motivo) {
+      return error("Escribe por qué se celebra igual: queda en el acta.", {
+        advertencia_motivo: "Queda en el acta, con lo que faltaba.",
+      });
+    }
+  }
+
+  const { data: acta, error: falloActa } = await supabase
+    .from("comite_actas")
+    .insert({
+      candidatura_id: datos.candidatura_id,
+      tipo: "seleccion",
+      fecha: datos.fecha,
+      resumen: datos.resumen,
+      decision: datos.decision,
+      motivo: datos.decision === "no_entra" ? datos.motivo : null,
+      mensaje: datos.decision === "no_entra" ? datos.mensaje : null,
+      advertencia_motivo: datos.advertencia_motivo,
+      created_by: persona!.id,
+    })
+    .select("id")
+    .single();
+  if (falloActa) return traducirError(falloActa);
+
+  const { error: falloMiembros } = await supabase
+    .from("comite_firmas")
+    .insert(miembros.map((profile_id) => ({ acta_id: acta.id, profile_id })));
+  if (falloMiembros) {
+    await supabase.from("comite_actas").delete().eq("id", acta.id);
+    return traducirError(falloMiembros);
+  }
+
+  refrescar(datos.candidatura_id);
+  return ok();
+}
+
 export async function borrarActa(formData: FormData): Promise<Resultado> {
   const { datos, fallo } = validar(
     z.object({ acta_id: z.string().uuid(), candidatura_id: z.string().uuid() }),
@@ -216,7 +301,16 @@ async function guardarPdfActa(actaId: string, autor: string, regenerar = false):
     navegador: f.firmado_ua,
   }));
 
+  const tipo = (acta.tipo ?? "preseleccion") as TipoActa;
+  // En idea, lo que contaba era el diagnóstico: la advertencia lo dice así
+  const { data: co } = await servicio
+    .from("candidaturas")
+    .select("companies(entry_state)")
+    .eq("id", acta.candidatura_id)
+    .maybeSingle();
+  const diagnostico = (co?.companies as unknown as { entry_state: string | null } | null)?.entry_state === "idea";
   const contenido = {
+    tipo,
     actaId: acta.id,
     candidaturaId: acta.candidatura_id,
     fecha: acta.fecha,
@@ -229,6 +323,8 @@ async function guardarPdfActa(actaId: string, autor: string, regenerar = false):
     revisionOn: acta.revision_on,
     puedeVolver: acta.puede_volver,
     miembros: filas.map((f) => f.profile_id),
+    faltaban: acta.faltaban,
+    advertenciaMotivo: acta.advertencia_motivo,
   };
   const hash = createHash("sha256").update(contenidoActa(contenido), "utf8").digest("hex");
   if (acta.contenido_hash && acta.contenido_hash !== hash) {
@@ -249,6 +345,7 @@ async function guardarPdfActa(actaId: string, autor: string, regenerar = false):
   } | null;
   const bytes = await generarPdfActa({
     ...contenido,
+    diagnostico,
     candidatura: c?.nombre ?? "",
     contacto: [c?.contacto_nombre, c?.contacto_apellidos].filter(Boolean).join(" ") || "—",
     cohorte: c?.cohorts?.name ?? "—",
@@ -258,7 +355,7 @@ async function guardarPdfActa(actaId: string, autor: string, regenerar = false):
     generado: new Date().toISOString(),
   });
 
-  const ruta = `${acta.candidatura_id}/${Date.now()}-acta-comite.pdf`;
+  const ruta = `${acta.candidatura_id}/${Date.now()}-acta-comite${tipo === "seleccion" ? "-seleccion" : ""}.pdf`;
   const { error: falloSubida } = await supabase.storage
     .from("candidaturas")
     .upload(ruta, bytes, { contentType: "application/pdf" });
@@ -269,7 +366,7 @@ async function guardarPdfActa(actaId: string, autor: string, regenerar = false):
     .from("candidatura_documentos")
     .insert({
       candidatura_id: acta.candidatura_id,
-      nombre: regenerar ? `Acta de comité del ${fecha} (regenerada).pdf` : `Acta de comité del ${fecha}.pdf`,
+      nombre: `Acta del comité de ${tipo === "seleccion" ? "selección" : "preselección"} del ${fecha}${regenerar ? " (regenerada)" : ""}.pdf`,
       storage_path: ruta,
       mime: "application/pdf",
       bytes: bytes.length,

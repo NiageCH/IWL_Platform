@@ -1,18 +1,22 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo } from "./clientes";
 
 /**
- * La compañía nace al contrafirmar el NDA, en entrada.
+ * La preseleccionada: su compañía nace al contrafirmar el NDA, y no es
+ * compañía de la cohorte hasta que firma (REVISION, 23 dic).
  *
  * Con dos candidaturas recién creadas:
  *   · una de Construcción, con cuenta, que firma el NDA en la plataforma:
  *     nace su compañía con todo «por construir», ella pasa a fundadora, dice
- *     su situación una vez, IWL la confirma y dirección decide que no;
+ *     su situación una vez, IWL la confirma y dirección la descarta;
  *   · una de Aceleración, sin cuenta, con el NDA firmado fuera: nace con
- *     el checklist por entregar y sin nadie dentro.
+ *     el checklist por entregar y sin nadie dentro, y su comité de
+ *     selección —que solo dirección convoca con el due diligence a medias—
+ *     dice que no entra.
  *
- * Se prueba entrando como ella, como el equipo y como una fundadora ajena.
+ * Se prueba entrando como ella, como el equipo, como dirección y como una
+ * fundadora ajena.
  */
 
 const URL = process.env.SUPABASE_URL ?? "http://127.0.0.1:54321";
@@ -95,7 +99,7 @@ afterAll(async () => {
 });
 
 describe("al contrafirmar el NDA", () => {
-  it("nace la compañía en entrada, con su vía, y ella pasa a fundadora", async () => {
+  it("nace la compañía, preseleccionada, con su vía, y ella pasa a fundadora", async () => {
     const servicio = clienteServicio();
     // La que vale para ella, preguntada con su sesión: con la de servicio no hay a quién responder
     const { data: plantilla } = await ella.rpc("plantilla_nda_de", { p_candidatura: construccion });
@@ -127,7 +131,7 @@ describe("al contrafirmar el NDA", () => {
     expect(error).toBeNull();
 
     const c = await companiaDe(construccion);
-    expect(c.estado).toBe("entrada");
+    expect(c.estado).toBe("preseleccionada");
     companiaC = c.company_id!;
 
     const { data: co } = await servicio
@@ -152,7 +156,7 @@ describe("al contrafirmar el NDA", () => {
       .from("candidatura_eventos")
       .select("titulo")
       .eq("candidatura_id", construccion)
-      .eq("titulo", "Compañía creada, en entrada");
+      .eq("titulo", "Preseleccionada: empieza su due diligence");
     expect(eventos).toHaveLength(1);
   });
 
@@ -182,7 +186,7 @@ describe("al contrafirmar el NDA", () => {
     expect(error).toBeNull();
 
     const c = await companiaDe(aceleracion);
-    expect(c.estado).toBe("entrada");
+    expect(c.estado).toBe("preseleccionada");
     companiaA = c.company_id!;
 
     const { data: puntos } = await admin.from("dd_items").select("status").eq("company_id", companiaA);
@@ -297,66 +301,146 @@ describe("su due diligence, que es el checklist de la compañía", () => {
   });
 });
 
-describe("la decisión de incorporación", () => {
-  it("no la toma el equipo ni la lee una fundadora", async () => {
+describe("el comité de selección", () => {
+  it("lo que falta lo pregunta IWL; una fundadora no", async () => {
     const equipo = await entrarComo(USUARIOS.equipoIwl);
-    const { error } = await equipo
-      .from("decisiones_incorporacion")
-      .insert({ company_id: companiaC, decision: "si", base: "estrategica", motivo: "Del equipo, sin permiso" });
-    expect(error).not.toBeNull();
+    const { data: faltan } = await equipo.rpc("pendientes_seleccion", { p_company: companiaA });
+    expect(faltan).toBeGreaterThan(0);
 
-    const admin = await entrarComo(USUARIOS.admin);
-    expect(
-      (await admin.from("decisiones_incorporacion").insert({ company_id: companiaA, decision: "si", base: "due_diligence", motivo: "Para ver si ella la lee" })).error,
-    ).toBeNull();
-
-    const fundadora = await entrarComo(USUARIOS.fundadoraMarea);
-    const { data } = await fundadora.from("decisiones_incorporacion").select("id");
-    expect(data).toEqual([]);
-    const { data: suya } = await ella.from("decisiones_incorporacion").select("id");
-    expect(suya).toEqual([]);
+    const { data: suyo } = await ella.rpc("pendientes_seleccion", { p_company: companiaC });
+    expect(suyo).toBeNull();
   });
 
-  it("«no» pide el mensaje, archiva la compañía como No incorporada y descarta la candidatura", async () => {
-    const admin = await entrarComo(USUARIOS.admin);
-    const { error: sinMensaje } = await admin
-      .from("decisiones_incorporacion")
-      .insert({ company_id: companiaC, decision: "no", base: "estrategica", motivo: "El proyecto ha cambiado de foco." });
-    expect(sinMensaje).not.toBeNull();
+  it("con el due diligence a medias no lo convoca el equipo, y dirección solo con motivo", async () => {
+    const equipo = await entrarComo(USUARIOS.equipoIwl);
+    const { error: delEquipo } = await equipo
+      .from("comite_actas")
+      .insert({ candidatura_id: aceleracion, tipo: "seleccion", decision: "entra", resumen: "Del equipo" });
+    expect(delEquipo?.message).toMatch(/lo convoca dirección/);
 
-    const { error } = await admin.from("decisiones_incorporacion").insert({
-      company_id: companiaC,
-      decision: "no",
-      base: "estrategica",
-      motivo: "El proyecto ha cambiado de foco.",
-      mensaje: "Hola: esta vez no seguimos.",
+    const admin = await entrarComo(USUARIOS.admin);
+    const { error: sinMotivo } = await admin
+      .from("comite_actas")
+      .insert({ candidatura_id: aceleracion, tipo: "seleccion", decision: "entra", resumen: "Sin motivo" });
+    expect(sinMotivo?.message).toMatch(/escribe por qué/);
+
+    // Lo que faltaba lo pone la base, diga lo que diga quien redacta
+    const { data, error } = await admin
+      .from("comite_actas")
+      .insert({
+        candidatura_id: aceleracion,
+        tipo: "seleccion",
+        decision: "entra",
+        resumen: "Borrador",
+        faltaban: 0,
+        advertencia_motivo: "Se reúne el comité antes de las vacaciones.",
+      })
+      .select("id, faltaban")
+      .single();
+    expect(error).toBeNull();
+    expect(data!.faltaban).toBeGreaterThan(0);
+    expect((await companiaDe(aceleracion)).estado).toBe("comite_seleccion");
+
+    // Borrado el borrador sin firmas, vuelve a preseleccionada
+    expect((await admin.from("comite_actas").delete().eq("id", data!.id)).error).toBeNull();
+    expect((await companiaDe(aceleracion)).estado).toBe("preseleccionada");
+  });
+
+  it("una candidatura sin compañía no tiene comité de selección", async () => {
+    const servicio = clienteServicio();
+    const { data: otra } = await servicio
+      .from("candidaturas")
+      .insert({ cohort_id: COHORTE, nombre: `RLS Sin compañía ${SELLO}`, contacto_nombre: "X", contacto_email: `rls.sin.${SELLO}@ejemplo.test`, estado: "comite" })
+      .select("id")
+      .single();
+    const { error } = await servicio
+      .from("comite_actas")
+      .insert({ candidatura_id: otra!.id, tipo: "seleccion", decision: "entra", resumen: "x", advertencia_motivo: "x" });
+    expect(error?.message).toMatch(/para una preseleccionada/);
+    await servicio.from("candidaturas").delete().eq("id", otra!.id);
+  });
+
+  it("«no entra», firmada, la descarta en el comité de selección y archiva su compañía", async () => {
+    await comiteDeSeleccion(aceleracion, { decision: "no_entra", motivo: "El modelo no encaja con la cohorte." });
+
+    const servicio = clienteServicio();
+    const { data: c } = await servicio
+      .from("candidaturas")
+      .select("estado, descartada_desde, descartada_motivo")
+      .eq("id", aceleracion)
+      .single();
+    expect(c).toEqual({ estado: "descartada", descartada_desde: "comite_seleccion", descartada_motivo: "El modelo no encaja con la cohorte." });
+    const { data: co } = await servicio.from("companies").select("archived_at, archive_reason").eq("id", companiaA).single();
+    expect(co!.archived_at).not.toBeNull();
+    expect(co!.archive_reason).toBe("Descartada: El modelo no encaja con la cohorte.");
+  });
+});
+
+describe("descartar a una preseleccionada", () => {
+  it("solo dirección, y con motivo: ni el equipo por la función ni cambiando el paso a mano", async () => {
+    const equipo = await entrarComo(USUARIOS.equipoIwl);
+    const { error: funcion } = await equipo.rpc("descartar_preseleccionada", {
+      p_candidatura: construccion,
+      p_motivo: "Del equipo, sin permiso",
+      p_mensaje: "Hola",
+    });
+    expect(funcion?.message).toMatch(/solo la descarta dirección/);
+
+    const { error: aMano } = await equipo
+      .from("candidaturas")
+      .update({ estado: "descartada", descartada_motivo: "A mano" })
+      .eq("id", construccion);
+    expect(aMano?.message).toMatch(/solo la descarta dirección/);
+
+    const admin = await entrarComo(USUARIOS.admin);
+    const { error: sinMotivo } = await admin.rpc("descartar_preseleccionada", {
+      p_candidatura: construccion,
+      p_motivo: " ",
+      p_mensaje: "Hola",
+    });
+    expect(sinMotivo?.message).toMatch(/Escribe por qué/);
+    expect((await companiaDe(construccion)).estado).toBe("preseleccionada");
+  });
+
+  it("con compañía no vuelve a los pasos de antes del comité, ni con la clave de servicio", async () => {
+    const { error } = await clienteServicio().from("candidaturas").update({ estado: "reunion" }).eq("id", construccion);
+    expect(error?.message).toMatch(/no vuelve a los pasos de antes/);
+  });
+
+  it("dirección la descarta: queda en su paso con el mensaje, se archiva su compañía y ella pierde el acceso", async () => {
+    // Antes de descartarla, ella ve su compañía
+    expect((await ella.from("companies").select("id").eq("id", companiaC)).data).toHaveLength(1);
+
+    const admin = await entrarComo(USUARIOS.admin);
+    const { error } = await admin.rpc("descartar_preseleccionada", {
+      p_candidatura: construccion,
+      p_motivo: "El proyecto ha cambiado de foco.",
+      p_mensaje: "Hola: esta vez no seguimos.",
     });
     expect(error).toBeNull();
 
     const servicio = clienteServicio();
+    const { data: c } = await servicio
+      .from("candidaturas")
+      .select("estado, descartada_desde, descartada_mensaje")
+      .eq("id", construccion)
+      .single();
+    expect(c).toEqual({ estado: "descartada", descartada_desde: "preseleccionada", descartada_mensaje: "Hola: esta vez no seguimos." });
     const { data: co } = await servicio.from("companies").select("archived_at, archive_reason").eq("id", companiaC).single();
     expect(co!.archived_at).not.toBeNull();
-    expect(co!.archive_reason).toBe("No incorporada: El proyecto ha cambiado de foco.");
+    expect(co!.archive_reason).toBe("Descartada: El proyecto ha cambiado de foco.");
 
-    const { data: c } = await servicio.from("candidaturas").select("estado, descartada_desde").eq("id", construccion).single();
-    expect(c).toEqual({ estado: "descartada", descartada_desde: "entrada" });
+    expect((await ella.from("companies").select("id").eq("id", companiaC)).data).toEqual([]);
+    expect((await ella.from("dd_items").select("id").eq("company_id", companiaC)).data).toEqual([]);
   });
 
-  it("una decisión no se cambia ni se borra, ni con la clave de servicio", async () => {
-    const servicio = clienteServicio();
-    const { error: cambiar } = await servicio
-      .from("decisiones_incorporacion")
-      .update({ decision: "si" })
-      .eq("company_id", companiaC);
-    expect(cambiar?.message).toMatch(/no se cambia/);
-
-    const { error: borrar } = await servicio.from("decisiones_incorporacion").delete().eq("company_id", companiaC);
-    expect(borrar?.message).toMatch(/no se cambia/);
-
+  it("una ya descartada no se descarta otra vez", async () => {
     const admin = await entrarComo(USUARIOS.admin);
-    const { error: otra } = await admin
-      .from("decisiones_incorporacion")
-      .insert({ company_id: companiaA, decision: "no", base: "due_diligence", motivo: "Otra decisión", mensaje: "Hola" });
-    expect(otra).not.toBeNull();
+    const { error } = await admin.rpc("descartar_preseleccionada", {
+      p_candidatura: construccion,
+      p_motivo: "Otra vez",
+      p_mensaje: null,
+    });
+    expect(error?.message).toMatch(/antes de firmar el Acuerdo/);
   });
 });

@@ -14,7 +14,7 @@ import { Boton, Campo, Desplegable, Formulario, Texto } from "@/components/ui/fo
  * Enviarle el mensaje de un descarte. Se queda montado con su mensaje: el
  * acuse dice a qué correo salió, o por qué no.
  */
-export function EnviarMensajeDescarte({ origen, id }: { origen: "acta" | "incorporacion"; id: string }) {
+export function EnviarMensajeDescarte({ origen, id }: { origen: "acta" | "descarte"; id: string }) {
   return (
     <Formulario accion={enviarMensajeDescarte}>
       {() => (

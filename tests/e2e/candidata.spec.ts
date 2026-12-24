@@ -142,41 +142,41 @@ test("antes del comité no se le da cuenta, ni hay NDA que enviar", async ({ pag
 /*
  * Sin NDA después de la preselección (REVISION, 22 nov): el NDA se acepta
  * al presentarse, y preseleccionar ya crea la compañía. La que llega aquí
- * preseleccionada es una dada de alta a mano, sin NDA.
+ * preseleccionada sin NDA es del proceso anterior.
  */
 test("preseleccionada sin NDA no se le envía: se registra el firmado fuera", async ({ page }) => {
   const c = await preseleccionada("sin-nda");
   await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
-  await expect(page.getByText(/Preseleccionada sin NDA aceptado: se dio de alta a mano/)).toBeVisible();
+  await expect(page.getByText(/Preseleccionada sin NDA aceptado, del proceso anterior/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Enviar el NDA" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Darle cuenta/ })).toHaveCount(0);
 });
 
 // Presentarse por el formulario —NDA, proyecto y filtro— se prueba en `presentarse.spec.ts`
 
-test("a quien da de alta IWL se le pide que se presente, no se le dan las gracias", async ({
+test("a quien invitó IWL se le pide que se presente, no se le dan las gracias", async ({
   page,
 }) => {
   /*
-   * El camino de la invitación: IWL conoce a alguien en un evento, la da de
-   * alta con el nombre y un correo, y le manda el enlace. Ella no ha
-   * mandado nada todavía, así que agradecérselo es raro y además no le dice
-   * lo único que importa, que le toca a ella.
+   * El camino de la invitación, del proceso anterior: IWL la daba de alta
+   * con el nombre y un correo, y le mandaba el enlace. Ya no se da de alta
+   * a mano (REVISION, 24 dic), pero las que quedan siguen con su enlace, y
+   * agradecerle lo que no ha mandado sería raro y no le diría lo único que
+   * importa, que le toca a ella.
    */
   const correo = `e2e.invitada.${Date.now()}@ejemplo.test`;
   CORREOS.push(correo);
 
-  await entrarComo(page, USUARIOS.admin, "/embudo");
-  await page.getByText("Dar de alta una candidatura a mano").click();
-  const alta = page.locator("form", {
-    has: page.locator('select[name="cohort_id"]'),
+  // Invitada: la creó alguien de IWL, que es lo que la distingue de una que se presentó sola
+  const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
+  await insertar("candidaturas", {
+    created_by: admin.id,
+    cohort_id: "00000000-0000-0000-0003-000000000001",
+    nombre: "Invitada A Dedo",
+    contacto_nombre: "Quien Sea",
+    contacto_apellidos: "De Prueba",
+    contacto_email: correo,
   });
-  await alta.locator('input[name="nombre"]').fill("Invitada A Dedo");
-  await alta.locator('input[name="contacto_nombre"]').fill("Quien Sea");
-  await alta.locator('input[name="contacto_apellidos"]').fill("De Prueba");
-  await alta.locator('input[name="contacto_email"]').fill(correo);
-  await alta.getByRole("button", { name: "Dar de alta" }).click();
-  await expect(page.getByText(/entra en el embudo/)).toBeVisible();
 
   const [fila] = await consultar<{ token: string }>(
     "candidaturas",

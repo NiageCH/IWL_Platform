@@ -7,6 +7,66 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-24 · Dos comités, primera parte: base, Embudo, Cartera, ficha y acta de selección · commit (este)
+
+Es el plan aprobado en REVISION del 24 dic, hasta el punto 4 del orden: migración y funciones con sus pruebas de RLS, Embudo y Cartera, la ficha de la preseleccionada y el comité de selección. Las versiones de la propuesta, los adjuntos múltiples y las guías van en los commits siguientes.
+
+**Qué cambió**
+- **Dos migraciones.** `20261224100000_comite_seleccion_enum.sql` solo añade el paso «Comité de selección», porque un valor de enum no se usa en la misma migración que lo crea. `20261224110000_dos_comites.sql` hace el resto:
+  - el acta lleva `tipo`, preselección o selección;
+  - la de selección decide «entra» o «no entra»;
+  - si se celebra con el due diligence incompleto, guarda cuántos faltaban y por qué se celebró igual;
+  - ella se descarta desde la preselección con motivo y mensaje;
+  - **se borra `decisiones_incorporacion`**.
+- **Recorrido del Embudo:** Presentada → En revisión → Reunión → Comité de preselección → Preseleccionada → Comité de selección → Propuesta de Acuerdo → Seleccionada. Descartada, aparte.
+- **La preseleccionada sale de la Cartera.** El Embudo tiene un bloque «Preseleccionadas», con avance, quién valida y qué falta. No cuenta en las cifras de la cohorte. La mentora la ve en su Cartera, en «Preseleccionadas que mentorizas», que tampoco cuenta.
+- **Ficha de la preseleccionada.** Dice «Preseleccionada», con el estado del comité de selección: sin convocar, convocado o entra. Dirección tiene «Descartar», con motivo y mensaje. El mensaje no sale solo: se manda con el mismo botón que el de un acta.
+- **Comité de selección.** Se convoca desde la ficha en el Embudo. Los miembros salen marcados los mismos que firmaron el de preselección, y se pueden cambiar.
+  - Con lo obligatorio sin validar, solo dirección lo convoca. La pantalla avisa «Faltan N documentos sin validar» y pide un motivo; la base lo exige igual.
+  - En idea cuenta el diagnóstico: «Faltan N puntos del diagnóstico sin revisar».
+  - El acta en PDF se titula «Acta del comité de selección» y lleva las dos líneas de la advertencia.
+- **«Entra» lleva a proponer el Acuerdo.** Proponerlo es de dirección, y le aparece como aviso.
+- **La mentora abre todo lo que adjuntó la candidata**, desde la preselección: prueba, deck, business plan y otros. El NDA, las actas y el due diligence societario, no. Lo que abre queda en «Qué ha pasado», como lo de IWL. Para distinguir unos de otros, los adjuntos llevan `tipo`, y /presentarse marca la prueba al subirla.
+- **No hay alta a mano.** Se quitó el formulario del Embudo y la acción `crearCandidatura`.
+- **Sus reuniones en /proyecto.** Mientras está preseleccionada, ve allí las que IWL le propone. Antes solo salían en el enlace de candidata.
+- **Avisos.** «Convocar el comité de selección» cuando tiene lo obligatorio validado o pasa del tope de días; «Proponerle el Acuerdo» cuando entra. Están en la portada de dirección, en la franja de la ficha y en el resumen por correo.
+- **Pruebas.** Nueva `tests/rls/dos-comites.test.ts`: el camino entero de preselección a firma, más la advertencia, el descarte y quién convoca. `lib/anexo-cambios.ts`, con su prueba, adelanta lo de las versiones; todavía no lo usa ninguna pantalla.
+
+**Qué decidí yo**
+- **`firmar_candidatura` ya no firma desde cualquier paso.** Sin compañía, solo firma las del proceso anterior: preseleccionadas o con el NDA enviado. Las nuevas firman por la vía de los dos comités, con el Acuerdo aceptado por ella. Era la puerta trasera de las altas a mano, que ya no existen. El panel de firmar de la ficha sigue la misma regla.
+- **Puerta del due diligence al firmar.** Si el acta de selección se firmó con la advertencia, firmar no vuelve a exigir el due diligence completo. Exigirlo dejaría sin salida una decisión que dirección ya tomó con su motivo.
+- **«Faltaban N» se calcula al insertar el acta**, no al firmarla: es lo que había cuando se convocó.
+- **El acta de selección pasa la candidatura a «Comité de selección».** Reabrirla la devuelve a «Preseleccionada».
+- **En idea cuentan los puntos del diagnóstico:** los hitos fundamentales del tramo 1, revisados o contestados con un no.
+- **El aviso de convocar también salta al pasar el tope de días**, aunque falten documentos: es cuando hay que decidir si se celebra con advertencia.
+- **Un arreglo en `dar_acceso_candidatura`.** Una preseleccionada sin NDA se quedaba sin salida. Ahora, si tiene compañía, entra como su fundadora.
+- **La lista de pasos de la ficha solo ofrece hasta «Comité de preselección».** Lo de después lo mueven las actas. Si está en otro paso, se añade el actual para que no desaparezca.
+- **La página de compañías de administración enseña también las preseleccionadas**, con su pastilla y aparte en el recuento. Si no salieran, no habría dónde archivarlas.
+- **El alta a mano no se ha convertido en invitación.** Mandar el enlace a /presentarse ya es eso. Las invitadas que quedan siguen funcionando, y su prueba sigue.
+- **`mis_peticiones` sigue filtrando por el paso viejo «entrada».** Solo afecta a candidaturas del proceso anterior y no hace daño.
+
+**Qué necesito que decidas**
+1. ¿Te vale que firmar desde la ficha quede solo para las del proceso anterior? Si alguna vez hace falta firmar sin pasar por los comités, ahora no se puede.
+2. ¿Quieres que el mensaje de descarte de una preseleccionada salga solo al descartarla? Ahora se manda con el botón, como el de las actas, para que alguien lo lea antes.
+
+**Estado**
+- Unitarias 365, RLS 395 en 40 ficheros (dos veces seguidas), interfaz 492 (dos pasadas), tsc y eslint limpios.
+- La primera pasada de interfaz dio 5 fallos en pruebas que no tocan nada de esto. Tardó 1,7 h, y una sola prueba 1,3 h, con `caffeinate` puesto: el Mac se quedó parado; en el registro de energía se ve el cargador al volver. Esas cinco pasan solas en 1,2 min, y la segunda pasada entera, en 7,5 min, sale sin fallos.
+- Cuatro pruebas de interfaz rotas por el cambio, arregladas. La invitada no llevaba `created_by`, que es lo que la distingue. El acta tenía nombre nuevo. Para firmar desde la ficha, la prueba pone la candidatura en el paso viejo por fuera y luego deja Duna y su historia como estaban. Y había una carrera: «Movida.» seguía en pantalla del paso anterior y el cambio de la pantalla pisaba el hecho por fuera.
+- Un susto a medias: una edición mía dejó `tests/e2e/candidata.spec.ts` con 186.000 líneas repetidas, y tsc se caía por desbordamiento de pila. Lo restauré desde git y rehíce el cambio. Comprobé el tamaño de los demás cambios: todos normales.
+- **Simulacro de la migración.** Reinicié la base a `20261223100000`, creé los tres casos que puede haber en producción, apliqué las dos migraciones con `migration up` y miré cómo quedaban:
+  - **la de producción**, con compañía y movida a mano a «Preseleccionada»: sigue igual, con la compañía abierta y su historia intacta (3 eventos). Admite el comité de selección, que la pasa a «Comité de selección», con 23 documentos por validar;
+  - una con compañía en «En entrada» pasa a «Preseleccionada». Como es idea, cuenta 5 puntos del diagnóstico;
+  - una preseleccionada del proceso anterior, sin NDA ni compañía, se queda como estaba y no admite comité de selección;
+  - `decisiones_incorporacion` ya no existe.
+- `scripts/checklist-pruebas.py`: actualizado lo de esta parte. El resto lo reviso con las guías: arrastra pasos de antes del 23 dic, como «Enviar el NDA» desde Preseleccionada.
+- **Sin desplegar.** Para producción, por este orden: `supabase db push`, con dos migraciones nuevas, `20261224100000` y `20261224110000`; luego `vercel --prod`. Mejor con `--dry-run` antes.
+
+**Siguiente**
+- Versiones de la propuesta de Acuerdo: ella ve la vigente, comenta y ve qué cambió respecto a la anterior.
+- Varios adjuntos en /presentarse, con tipo y límite de tamaño, y la prueba obligatoria salvo en idea.
+- Las guías y `docs/AVISOS.md`.
+
 ## 2026-12-24 · Las fuentes, en el repositorio · commit (este)
 
 Es la entrada del 22 dic, punto 1, que se quedó sin hacer.

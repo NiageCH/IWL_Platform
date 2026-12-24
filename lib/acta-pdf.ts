@@ -1,4 +1,4 @@
-import { DECISIONES, fechaActa, type Decision } from "@/lib/comite";
+import { COMITES, DECISIONES, fechaActa, textoFaltan, type Decision, type TipoActa } from "@/lib/comite";
 import { ESTADIOS, PROGRAMAS, programaDe, type Estadio } from "@/lib/estadios";
 import { hora, lineasFirma, type FirmaNda } from "@/lib/firmas";
 import { DocumentoIwl, type DatoRegistro } from "@/lib/pdf";
@@ -15,6 +15,8 @@ import { DocumentoIwl, type DatoRegistro } from "@/lib/pdf";
  */
 
 export interface DatosActa {
+  /** Sin tipo, preselección: las de antes de los dos comités */
+  tipo?: TipoActa;
   actaId: string;
   /** El nombre de la startup */
   candidatura: string;
@@ -31,6 +33,11 @@ export interface DatosActa {
   motivo: string | null;
   revisionOn: string | null;
   puedeVolver: boolean | null;
+  /** Solo selección: lo que faltaba al convocarlo, y por qué se celebró igual */
+  faltaban?: number | null;
+  advertenciaMotivo?: string | null;
+  /** En idea lo que cuenta es el diagnóstico, no el due diligence */
+  diagnostico?: boolean;
   /** Cada miembro, con su firma; en el orden en que firmaron */
   firmas: FirmaNda[];
   /** SHA-256 de `contenidoActa`: lo que firmaron */
@@ -59,6 +66,11 @@ export function parrafosDecision(d: DatosActa): string[] {
     if (d.puedeVolver !== null) {
       p.push(d.puedeVolver ? "Puede volver a presentarse en una próxima convocatoria." : "No se le propone volver a presentarse.");
     }
+  }
+  if (d.decision === "entra") p.push("Se le propone el Acuerdo de incorporación al programa.");
+  if (d.decision === "no_entra" && d.motivo) p.push(`Motivo: ${d.motivo}`);
+  if (d.tipo === "seleccion" && d.faltaban) {
+    p.push(`${textoFaltan(d.faltaban, Boolean(d.diagnostico))} al convocarlo. Se celebró igual porque: ${d.advertenciaMotivo ?? "—"}`);
   }
   return p;
 }
@@ -99,12 +111,14 @@ export function lineasRastroActa(d: DatosActa): string[] {
 }
 
 export async function generarPdfActa(d: DatosActa): Promise<Uint8Array> {
+  // El título dice qué comité: hasta el 24 dic solo había uno, el de preselección
+  const nombre = `Acta del ${COMITES[d.tipo ?? "preseleccion"].toLowerCase()}`;
   const doc = await DocumentoIwl.crear({
-    titulo: `Acta del comité de selección · ${d.candidatura}`,
-    cabecera: `Acta del comité de selección · ${d.candidatura} · ${fechaActa(d.fecha)}`,
+    titulo: `${nombre} · ${d.candidatura}`,
+    cabecera: `${nombre} · ${d.candidatura} · ${fechaActa(d.fecha)}`,
   });
 
-  doc.titulo("Acta del comité de selección", [
+  doc.titulo(nombre, [
     `${d.candidatura} · ${d.contacto}`,
     `${d.cohorte} · acta del ${fechaActa(d.fecha)}`,
   ]);

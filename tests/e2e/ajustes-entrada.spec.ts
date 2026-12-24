@@ -22,9 +22,9 @@ test("dirección fija el tope, la horquilla y el lugar del NDA", async ({ page }
     await entrarComo(page, USUARIOS.admin, "/admin/programa");
 
     const tope = page.locator("form", { has: page.getByRole("button", { name: "Guardar el tope" }) });
-    await tope.getByLabel("Días en entrada antes de avisar").fill("21");
+    await tope.getByLabel("Días preseleccionada antes de avisar").fill("21");
     await tope.getByRole("button", { name: "Guardar el tope" }).click();
-    await expect(page.getByText(/avisará a los 21 días en entrada sin Acuerdo/)).toBeVisible();
+    await expect(page.getByText(/avisará a los 21 días sin Acuerdo/)).toBeVisible();
 
     const horquilla = page.locator("form", { has: page.getByRole("button", { name: "Guardar la horquilla" }) });
     const idea = horquilla.locator("fieldset", { hasText: "Idea" });

@@ -32,9 +32,8 @@ import { AvisosDireccion, AvisosParaMi, HitosPorRevisar } from "@/components/vis
 import { leerHitosPorRevisar } from "@/lib/datos/ruta";
 import { leerHitosVencidosDeMisCompanias } from "@/lib/datos/le-toca";
 import { describirSituacion } from "@/lib/societario";
-import { leerEnEntrada, porDecidir, porProponer } from "@/lib/datos/entrada";
-import { EnEntrada } from "@/components/vistas/en-entrada";
-import { direccionBase } from "@/lib/direccion";
+import { leerEnEntrada, porConvocar, porProponer } from "@/lib/datos/entrada";
+import { PreseleccionadasQueMentorizas } from "@/components/vistas/en-entrada";
 
 export const metadata = { title: "Cartera · Plataforma IWL" };
 
@@ -112,13 +111,15 @@ export default async function Cartera() {
     : [[], [], []];
   const [paraMi, enEntrada, porRevisar, vencidos] = await Promise.all([
     leerAvisosParaMi(persona.id, !esDireccion && esIwl(persona.role)),
-    esIwl(persona.role) ? leerEnEntrada() : Promise.resolve([]),
+    // Dirección, por sus avisos; la mentora, por sus preseleccionadas
+    esDireccion || persona.role === "mentor" ? leerEnEntrada() : Promise.resolve([]),
     leerHitosPorRevisar({ id: persona.id, role: persona.role }),
     leerHitosVencidosDeMisCompanias(persona.id),
   ]);
   /*
-   * Lo de arriba del todo: lo que espera a alguien, y las compañías en
-   * entrada, que no cuentan en la cartera y solo se ven aquí.
+   * Lo de arriba del todo: lo que espera a alguien. Las preseleccionadas no
+   * son de la cartera (REVISION, 23 dic): IWL las ve en el Embudo, y la
+   * mentora, que no ve el Embudo, en su bloque aparte.
    */
   const paraDireccion = (
     <>
@@ -130,11 +131,11 @@ export default async function Cartera() {
           avisos={avisos.filter((a) => a.tipo !== "hito_entregado")}
           altas={altas}
           revisiones={revisiones}
-          incorporaciones={porDecidir(enEntrada)}
+          convocatorias={porConvocar(enEntrada)}
           propuestas={porProponer(enEntrada)}
         />
       ) : null}
-      <EnEntrada filas={enEntrada} direccion={direccionBase()} />
+      {persona.role === "mentor" ? <PreseleccionadasQueMentorizas filas={enEntrada} /> : null}
     </>
   );
 

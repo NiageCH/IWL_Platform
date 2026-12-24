@@ -10,6 +10,8 @@ import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
 import { leerAvisosParaMi } from "@/lib/datos/onboarding";
 import { AvisosParaMi } from "@/components/vistas/alta";
 import { leerLoQueLeToca } from "@/lib/datos/le-toca";
+import { leerReunionDeElla } from "@/lib/datos/reuniones";
+import { TarjetaReunion } from "@/components/vistas/reunion-candidata";
 
 export default async function ResumenProyecto() {
   const resumen = await companiaDeLaPersona();
@@ -21,11 +23,19 @@ export default async function ResumenProyecto() {
     resumen.compania.tramo === "entrada" ? Promise.resolve([]) : leerLoQueLeToca(resumen.compania.id),
   ]);
 
-  const lista = resumen.compania.tramo === "entrada" ? await leerListaEntrada(resumen.compania.id) : null;
+  const preseleccionada = resumen.compania.tramo === "entrada";
+  /*
+   * Sus reuniones de la preselección (REVISION, 23 dic), por su sesión: con
+   * cuenta, su enlace privado ya no vale. La base la encuentra por su
+   * perfil (`mi_candidatura_id`), igual que en «Tu candidatura».
+   */
+  const [lista, reunion] = preseleccionada
+    ? await Promise.all([leerListaEntrada(resumen.compania.id), leerReunionDeElla()])
+    : [null, null];
 
   // El borrador no le llega (RLS): lo que vea aquí ya se le ha propuesto
   let propuesta: string | null = null;
-  if (resumen.compania.tramo === "entrada") {
+  if (preseleccionada) {
     const supabase = await clienteServidor();
     const { data } = await supabase
       .from("annexes")
@@ -43,7 +53,12 @@ export default async function ResumenProyecto() {
         movimiento={movimiento} base="/proyecto" seccionActiva="resumen" />
       <main className="mx-auto w-full max-w-6xl px-6 py-8">
         <AvisosParaMi avisos={avisos} calculados={calculados} titulo="Te toca" />
-        {resumen.compania.tramo === "entrada" ? <EntradaFundadora compania={resumen.compania} propuesta={propuesta} /> : null}
+        {reunion ? (
+          <div className="mb-8">
+            <TarjetaReunion reunion={reunion} />
+          </div>
+        ) : null}
+        {preseleccionada ? <EntradaFundadora compania={resumen.compania} propuesta={propuesta} /> : null}
         {/* Su lista de entrada: «Diagnóstico» o «Lo que ya tenéis» (REVISION, 22 nov) */}
         {lista && resumen.compania.situacion_societaria ? (
           <ListaDeEntrada lista={lista} companyId={resumen.compania.id} slug={resumen.compania.slug} contesta verifica={false} />

@@ -37,9 +37,9 @@ export async function leerCartera() {
      */
     .is("archived_at", null)
     /*
-     * Ni las que están en entrada: aceptadas pero sin Acuerdo, todavía no
-     * son de la cartera. Se ven aparte, en «En entrada», y no cuentan en
-     * ninguna media.
+     * Ni las preseleccionadas (`tramo = 'entrada'`): sin Acuerdo todavía no
+     * son de la cartera. Se ven en el Embudo, la mentora en su bloque
+     * aparte, y no cuentan en ninguna media (REVISION, 23 dic).
      */
     .eq("tramo", "incubacion")
     .order("name");

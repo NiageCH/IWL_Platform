@@ -31,7 +31,7 @@ test("se redacta el acta, se firma y la decisión se aplica", async ({ page }) =
 
   try {
     await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
-    await page.getByText("Redactar el acta de comité").click();
+    await page.getByText("Redactar el acta del comité de preselección").click();
     const acta = page.locator("form", { has: page.locator('textarea[name="resumen"]') });
 
     await acta.getByLabel("Decisión").selectOption("preseleccionada");
@@ -63,7 +63,7 @@ test("se redacta el acta, se firma y la decisión se aplica", async ({ page }) =
     expect(cerrada.documento_id).toBeTruthy();
     // Al cerrarla se guarda el hash de lo firmado
     expect(cerrada.contenido_hash).toMatch(/^[0-9a-f]{64}$/);
-    await expect(page.getByText(/Acta de comité del/).first()).toBeVisible();
+    await expect(page.getByText(/Acta del comité de preselección del/).first()).toBeVisible();
 
     // Dirección la regenera: PDF nuevo, el de antes se queda, el hash no cambia
     await page.getByRole("button", { name: "Regenerar el PDF" }).click();
@@ -75,7 +75,7 @@ test("se redacta el acta, se firma y la decisión se aplica", async ({ page }) =
     );
     expect(rehecha.contenido_hash).toBe(cerrada.contenido_hash);
     expect(rehecha.documento_id).not.toBe(cerrada.documento_id);
-    const docs = await consultar("candidatura_documentos", { candidatura_id: `eq.${c.id}`, nombre: "like.Acta de comité*" }, "id");
+    const docs = await consultar("candidatura_documentos", { candidatura_id: `eq.${c.id}`, nombre: "like.Acta del comité de preselección*" }, "id");
     expect(docs.length).toBe(2);
   } finally {
     await quitarFicheros("candidaturas", c.id);

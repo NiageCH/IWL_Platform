@@ -430,6 +430,8 @@ export async function elegirFranja(formData: FormData): Promise<Resultado> {
     refrescar(r.candidatura_id);
   }
   revalidatePath(`/candidatura/${datos.token ?? ""}`);
+  // Con cuenta y ya preseleccionada, su tarjeta está en su proyecto
+  if (!datos.token) revalidatePath("/proyecto");
   // El acuse es la tarjeta cambiada a «Reunión confirmada»
   return ok();
 }
@@ -474,6 +476,8 @@ export async function contraproponerReunion(formData: FormData): Promise<Resulta
     refrescar(r.candidatura_id);
   }
   revalidatePath(`/candidatura/${datos.token ?? ""}`);
+  // Con cuenta y ya preseleccionada, su tarjeta está en su proyecto
+  if (!datos.token) revalidatePath("/proyecto");
   // El acuse es la tarjeta cambiada: «Has propuesto otras fechas»
   return ok();
 }

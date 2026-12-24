@@ -211,12 +211,21 @@ add(M, "/cartera (avisos)", "admin@iwl.test", "Al contrafirmar, nace la compañ�
 add(M, "/proyecto", "la candidata", "Entra en Mi compañía y dice su situación",
     "Entrar con su cuenta de siempre.",
     "Cae en /proyecto, no en /candidatura. Lo primero es «¿Desde dónde partís?». Al guardarla sale «En entrada» con la situación «Por confirmar», y no se la deja cambiar otra vez.")
-add(M, "/cartera/<slug>", "admin@iwl.test", "Confirmar la situación y decidir la incorporación",
-    "Desde el aviso «… ha dicho la situación societaria», «Confirmarla». Después «Decidir la incorporación».",
-    "La situación pasa a «Confirmada». Con «No», pide el mensaje para ella, ya escrito; la compañía queda «No incorporada», archivada, y la candidatura descartada. Una decisión no se cambia. Solo dirección ve el formulario.")
-add(M, "/cartera", "admin@iwl.test", "«En entrada», al lado de la cartera",
-    "Con alguna compañía con el NDA firmado y sin Acuerdo, abrir la cartera.",
-    "Sale arriba el bloque «En entrada»: cada compañía con su vía, sus días y su paso, y a quién le toca. En Aceleración, «Due diligence: x de y», «Validar» y «Recordar»; en Construcción, el diagnóstico (Reunión, Ficha, Situación). NO salen en la lista de la cartera ni en sus cifras. Las que esperan a dirección suben el contador de la barra lateral.")
+add(M, "/cartera/<slug>", "admin@iwl.test", "Confirmar la situación",
+    "Desde el aviso «… ha dicho la situación societaria», «Confirmarla».",
+    "La situación pasa a «Confirmada». Ya no hay «Decidir la incorporación»: lo decide el comité de selección.")
+add(M, "/embudo", "admin@iwl.test", "«Preseleccionadas», en el Embudo",
+    "Con alguna preseleccionada sin Acuerdo, abrir el Embudo.",
+    "Debajo del recorrido, el bloque «Preseleccionadas»: cada una con su avance (due diligence, o el diagnóstico en idea), sus días y a quién le toca, con «Validar» y «Recordar». NO salen en la Cartera ni en sus cifras.")
+add(M, "/cartera", "mentor@iwl.test", "«Preseleccionadas que mentorizas»",
+    "Entrar como la mentora de una preseleccionada.",
+    "Sale el bloque aparte, que no cuenta en nada. Desde la ficha abre todo lo que adjuntó ella (prueba, deck…), no el NDA ni las actas, y lo que abre queda en «Qué ha pasado».")
+add(M, "/embudo/<id>", "admin@iwl.test", "Comité de selección",
+    "En la ficha de una preseleccionada, «Convocar el comité de selección», con lo obligatorio sin validar.",
+    "Avisa «Faltan N documentos sin validar» y pide por qué se celebra igual; al equipo no le deja. Los miembros salen marcados como en el de preselección. Firmada con «Entra», a dirección le sale «Proponerle el Acuerdo»; con «No entra», pide el motivo y el mensaje.")
+add(M, "/cartera/<slug>", "admin@iwl.test", "Descartar a una preseleccionada",
+    "En su ficha, «Descartar», con motivo y mensaje.",
+    "Solo dirección. Queda descartada en el Embudo en su paso, sin acceso salvo para bajarse el NDA. El mensaje se manda con su botón.")
 add(M, "/candidatura/<testigo>", "sin cuenta", "El enlace privado deja de valer",
     "Después de darle cuenta, abrir el enlace privado de antes.",
     "404. Desde que tiene cuenta, se entra por la puerta.")
@@ -231,7 +240,7 @@ add(M, "/admin/programa", "admin@iwl.test", "Tope de entrada y horquilla de equi
     "Se guardan. Un máximo menor que el mínimo no. Vacía, la horquilla no comprueba nada.")
 add(M, "/cartera", "admin@iwl.test", "Construcción que pasa el tope sin Acuerdo",
     "Con una compañía de Construcción que lleve en entrada más días que el tope.",
-    "En «En entrada», «N días sin Acuerdo» en Atención (Vencido a la semana). En tus avisos, «… lleva N días en entrada sin Acuerdo», con «Decidir», y el contador de la barra lo cuenta.")
+    "En «Preseleccionadas», «N días sin Acuerdo» en Atención. En tus avisos, «Convocar el comité de selección», y el contador de la barra lo cuenta.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponer fuera de la horquilla, y sin sociedad",
     "Con la horquilla fijada, proponer un Anexo con el equity fuera. En una sin sociedad, mirar el formulario.",
     "Enseña la horquilla y pide «Por qué se sale», que se ve en la propuesta y queda en el registro. Sin sociedad pide «Constituir la sociedad, prevista para», y el equity sale «Comprometido · se materializa al constituir». Al constituirse, «Materializado el …».")
@@ -239,8 +248,8 @@ add(M, "/cartera/<slug>/aportacion", "admin@iwl.test", "Sin Acuerdo no se imputa
     "En una compañía en entrada, ir a Aportación.",
     "No sale el registro de horas: dice que cuentan desde la firma. Después de firmar, una hora con fecha anterior a la firma tampoco se guarda.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponerle el Acuerdo (compañía en entrada)",
-    "Con la incorporación en «sí»: «Abrir el Anexo», rellenar duración, horas y equity, y «Proponerle el Acuerdo».",
-    "Sin decisión en «sí» la base no deja proponer, ni sin una fundadora con cuenta (sale «Dar acceso»). El campo de quién firma trae a la persona de contacto. Propuesto, ya no se edita y NO hay «Firmar el Anexo» suelto.")
+    "Con el acta de selección en «Entra»: «Abrir el Anexo», rellenar duración, horas y equity, y «Proponerle el Acuerdo».",
+    "Sin acta de selección en «Entra» la base no deja proponer, ni sin una fundadora con cuenta (sale «Dar acceso»). El campo de quién firma trae a la persona de contacto. Propuesto, ya no se edita y NO hay «Firmar el Anexo» suelto.")
 add(M, "/proyecto", "la fundadora", "Ver, comentar y aceptar la propuesta",
     "Entrar: el resumen dice «te ha propuesto el Acuerdo». En Programa, comentar y después «Aceptar la propuesta».",
     "Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")

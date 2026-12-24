@@ -107,8 +107,8 @@ const PASO_DEL_RECORRIDO: Partial<Record<TipoAviso, [Recorrido, number]>> = {
   // Del NDA de antes del 22 nov, que ya no está en el recorrido: sin «Viene de»
   recomendacion_pendiente: ["embudo", PASO_EMBUDO.filtro],
   situacion_dicha: ["entrada", 1],
-  anexo_comentario: ["entrada", 4],
-  anexo_aceptado: ["entrada", 5],
+  anexo_comentario: ["entrada", 5],
+  anexo_aceptado: ["entrada", 6],
   reunion_contrapropuesta: ["reunion", 1],
   reunion_caducada: ["reunion", 0],
   reunion_anotar: ["reunion", 3],

@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { clienteServidor } from "@/lib/supabase/servidor";
-import type { Decision } from "@/lib/comite";
+import type { Decision, TipoActa } from "@/lib/comite";
 import type { Estadio } from "@/lib/estadios";
 import { nombrePersona } from "@/lib/etiquetas";
 
@@ -43,13 +43,16 @@ export async function leerActas(candidaturaId: string) {
   const { data } = await supabase
     .from("comite_actas")
     .select(
-      "id, fecha, resumen, decision, estadio, estadio_propuesto, estadio_motivo, motivo, revision_on, puede_volver, mensaje, cerrada_at, documento_id, mentor:profiles!comite_actas_mentor_principal_id_fkey(full_name, last_name, email), candidatura_documentos(id, nombre, storage_path, bytes, created_at), comite_firmas(profile_id, firmado_at, profiles(full_name, last_name, email))",
+      "id, tipo, faltaban, advertencia_motivo, fecha, resumen, decision, estadio, estadio_propuesto, estadio_motivo, motivo, revision_on, puede_volver, mensaje, cerrada_at, documento_id, mentor:profiles!comite_actas_mentor_principal_id_fkey(full_name, last_name, email), candidatura_documentos(id, nombre, storage_path, bytes, created_at), comite_firmas(profile_id, firmado_at, profiles(full_name, last_name, email))",
     )
     .eq("candidatura_id", candidaturaId)
     .order("created_at", { ascending: false });
 
   return (data ?? []).map((a) => ({
     id: a.id,
+    tipo: (a.tipo ?? "preseleccion") as TipoActa,
+    faltaban: a.faltaban,
+    advertencia: a.advertencia_motivo,
     fecha: a.fecha,
     resumen: a.resumen,
     decision: a.decision as Decision,
