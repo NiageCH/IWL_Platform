@@ -7,6 +7,26 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-23 · Desplegados los adjuntos y el recorrido sin NDA · commit 93f7744
+
+**Qué cambió**
+- `git push`: `main` en 93f7744.
+- `supabase db push`: solo `20261223100000_abrir_adjuntos_candidatura.sql`, comprobado antes con `--dry-run`.
+- `vercel --prod`: en `ride.inceptionwlab.es`, que responde.
+
+**Qué decidí yo**
+- El primer despliegue falló al compilar: Vercel no pudo bajar la tipografía de Google (`next/font/google`). Es lo mismo que el fallo de hace dos días, y no es del código. Lo relancé sin tocar nada.
+
+**Qué necesito que decidas**
+1. Prueba en producción: abre una candidatura con prueba, pulsa «Abrir» y mira que salga la línea en «Qué ha pasado».
+2. Si el fallo de la tipografía vuelve a pasar, ¿sirvo Zalando Sans Expanded desde el repositorio con `next/font/local`? Así la compilación no depende de Google.
+
+**Estado**
+- En producción. Esta entrada está sin subir.
+
+**Siguiente**
+- Tu revisión del plan de los dos comités.
+
 ## 2026-12-23 · Segunda pasada de interfaz de 4f9a66f · sin código
 
 **Qué cambió**
