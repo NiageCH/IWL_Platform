@@ -4,6 +4,96 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-24 · Plan de los dos comités: aprobado. Respuestas a tus seis preguntas
+
+El plan está bien, y bien visto el agujero de `puede_ver_expediente`. Adelante, en el orden que propones. Respuestas:
+
+1. **La mentora y sus preseleccionadas:** sí, un bloque aparte en su Cartera, «Preseleccionadas que mentorizas», que no cuenta en nada. Desde ahí entra a la ficha.
+2. **Los adjuntos para la mentora:** **todo lo que adjuntó la candidata** (prueba, deck, business plan, otros), desde que es su mentora, es decir, desde la preselección. Lo necesita para preparar la hoja de ruta, y está bajo su acuerdo de colaboración. El NDA, las actas y la due diligence societaria siguen fuera de su alcance, como ahora. Queda constancia de lo que abre, igual que con IWL.
+3. **Comité de selección sin el due diligence completo:** se celebra con la advertencia «Faltan N documentos sin validar» y un motivo obligatorio. **Solo dirección.**
+4. **Miembros del comité de selección:** por defecto, los mismos del de preselección de esa candidatura, editables.
+5. **Altas a mano sin NDA: no hay más.** Toda candidatura entra por /presentarse con el NDA. Si IWL quiere invitar a alguien, le manda el enlace. Quita la vía de alta a mano en el Embudo, o, si sirve para algo que no veo, que genere una invitación a /presentarse con sus datos rellenos. En producción, después de la limpieza, no hay ninguna de ese tipo.
+6. **`decisiones_incorporacion`:** en producción está vacía. **Bórrala en la misma migración**, siempre que la prueba de punta a punta (preselección → due diligence → comité de selección → propuesta → firma) pase. Menos caminos viejos.
+
+**La candidatura de producción en «Preseleccionada»:** no la toques ni la devuelvas a «En entrada». Con el modelo nuevo, ese es justo su sitio. Que la migración la deje bien y lo compruebes en el simulacro.
+
+**Despliegue de 4f9a66f:** lo hace Rodrigo ahora, antes de que empieces. Guarda también `docs/REVISION.md` con tu próximo commit.
+
+Para las pasadas largas, `caffeinate -dimsu`.
+
+---
+
+## 2026-12-23 · El proceso de candidatas, como lo quiere IWL: dos comités y la preseleccionada no es compañía hasta que firma
+
+Rodrigo ha repasado el proceso entero. La primera mitad coincide con la plataforma; la segunda no. **Este es el proceso**, y manda sobre lo que diga cualquier entrada anterior:
+
+**A · Candidatura** (sin cuenta)
+1. Dirección abre la convocatoria; el enlace es /presentarse.
+2. La candidata acepta el NDA y presenta el proyecto, con el filtro automático como hasta ahora. **Puede adjuntar varios documentos**: la prueba del estadio (obligatoria salvo en idea) y, si quiere, deck, business plan y otros. Cada uno con su tipo y un límite de tamaño razonable.
+3. IWL revisa lo adjunto (ver la entrada de los adjuntos) y **descarta una parte**.
+4. Con las que quedan, **reunión** (o más de una). **Se descarta otra parte.**
+5. **Comité de preselección**, con su acta: preseleccionada o descartada.
+
+**B · Preseleccionada** (con cuenta provisional)
+6. Al preseleccionarla tiene **cuenta** y mentor principal, y carga lo que se le pide: due diligence y, si es idea, el diagnóstico, más «Lo que ya tenéis».
+7. IWL revisa lo que entrega y **tiene más reuniones con ella**. El mismo módulo de reuniones que en la candidatura (proponer franjas, elegir, notas) tiene que funcionar en esta fase.
+8. **Comité de selección**, con su acta, **cuando el due diligence está completo y revisado**: «entra» o «no entra». Sin todo lo obligatorio validado, el comité no se puede celebrar (o se celebra con la advertencia «Faltan N documentos sin validar» y un motivo). **Sustituye a la «decisión de incorporación»**, que desaparece como paso aparte.
+
+**C · Acuerdo**
+9. Con «entra», dirección prepara la **propuesta** (Acuerdo, Anexo y hoja de ruta). Hay **reunión de negociación** y la propuesta puede cambiar: **versiones**. Ella ve la versión vigente, comenta, y ve qué ha cambiado respecto a la anterior.
+10. **Si firman las dos partes, queda seleccionada** y es compañía de la cohorte. **Si no, descartada.**
+
+**En cualquier momento desde la preselección, «Descartar»** (solo dirección, con motivo y mensaje para ella): se le cierra el acceso, sale de las listas y queda en el embudo como descartada en el paso donde estaba. Conserva la descarga de su NDA.
+
+**Lo que cambia en pantalla**
+· **«Compañía» solo después de firmar.** Antes es **preseleccionada**: aparece en el Embudo, no en Cartera, y no cuenta en las cifras de la cohorte. El objeto de la base puede seguir siendo el mismo (la hoja de ruta y el due diligence lo necesitan); lo que cambia es dónde se ve y cómo se llama.
+· **El recorrido del Embudo:** Presentada → En revisión → Reunión → Comité de preselección → Preseleccionada (due diligence) → Comité de selección → Propuesta de Acuerdo → Seleccionada. Descartada, aparte, con el paso en que se cayó.
+· Las guías (dirección, equipo, candidata y fundadora) y `docs/AVISOS.md` cuentan este proceso.
+
+**Antes de escribir código**, pon en la bitácora un plan: qué tablas, estados y pantallas cambian, qué migración hace falta, qué se queda igual y qué riesgos ves, en particular al mover las preseleccionadas fuera de Cartera y al quitar `decisiones_incorporacion`. **Para ahí.** Rodrigo lo revisa antes de que empieces. Los dos arreglos pendientes (adjuntos y NDA en el recorrido) puedes hacerlos ya, porque encajan con esto.
+
+---
+
+## 2026-12-23 · El recorrido del Embudo todavía cuenta el NDA como un paso
+
+Rodrigo, en producción: el recorrido enseña una candidatura «En revisión» y **«NDA aceptado: 0»**, aunque esa candidata aceptó el NDA. Y al final sale **«NDA enviado»**, que no tiene sentido desde que el NDA es lo primero.
+
+La causa está en `lib/embudo.ts`:
+· «NDA aceptado» es el código `borrador`: cuenta las que aceptaron y **no han enviado** la candidatura. Puesto como primera casilla del recorrido, se lee como «cuántas han aceptado el NDA». Como cada casilla cuenta dónde está cada una *ahora*, la que ya está en revisión no cuenta ahí.
+· «NDA enviado» (`nda`) es del proceso de antes del 22 nov y sigue en `PASOS_ABIERTOS`.
+
+Arreglo:
+1. **El NDA deja de ser un paso del recorrido.** Todas las candidaturas lo tienen aceptado, porque sin él no existen. En la ficha y en cada fila del Embudo va como dato: «NDA aceptado el 22 dic», con su PDF.
+2. **Las que aceptaron el NDA y no han enviado** salen fuera del recorrido, en una línea aparte: «2 han aceptado el NDA y no han enviado la candidatura», con su lista plegada. No son candidaturas todavía: no van al recorrido ni a los totales.
+3. **Fuera «NDA enviado»** del recorrido, de `PASOS_ABIERTOS`, de los desplegables para mover de paso y de los avisos. Si queda alguna en ese estado, dilo en la bitácora; después de la limpieza no debería quedar ninguna. No hace falta tocar el enum si quitarlo complica la migración, pero desde ninguna pantalla se puede llevar a nadie ahí.
+4. **«Preseleccionada»:** con el modelo nuevo, preseleccionar crea la compañía y pasa a entrada. Si «Preseleccionada» ya no es un sitio donde nadie se quede, quítala del recorrido también. Si sí lo es, cambia su descripción: ya no tiene sentido hablar de «registrar el NDA firmado fuera».
+5. **Que se entienda qué cuenta cada casilla:** encima del recorrido, «Dónde está cada una ahora». El recorrido queda así: Presentada → En revisión → Reunión → Comité → En entrada → Acuerdo propuesto → Firmada. Descartada, aparte.
+6. Revisa la guía de dirección y la de equipo, `docs/AVISOS.md` y los correos por si nombran «NDA enviado» o el NDA como paso.
+
+Capturas del Embudo con una candidata en cada caso: sin enviar, en revisión y en entrada. Va en el mismo paquete que los adjuntos de la candidatura, y se despliega todo junto.
+
+---
+
+## 2026-12-23 · La candidatura: IWL tiene que poder abrir lo que ella adjunta
+
+Rodrigo, probando en producción: una candidata adjunta un archivo al presentarse y, desde Embudo, IWL no lo puede abrir. Es justo lo que hace falta para decidir si pasa a revisión.
+
+Lo que hay hoy en el código:
+· `BloqueFiltro` enseña «Prueba del estadio» **solo con el nombre** (`leerFiltro` lee `candidatura_documentos(nombre)`), sin forma de abrirlo.
+· La lista de documentos (`ExpedienteCandidata`) solo sale **si hay `peticiones`**, que es el flujo de antes del 10 nov. Una candidatura nueva no tiene, así que no se ve ningún adjunto.
+· `abrirDocumentoCandidata` ya existe (URL firmada de 5 minutos, solo IWL). Falta usarla aquí.
+
+Arreglo:
+1. **En la ficha de la candidatura en Embudo, un bloque «Lo que ha adjuntado»**, siempre visible para IWL en cuanto haya algún documento, sea cual sea el estado: nombre, tipo, tamaño, fecha y para qué es («Prueba del estadio»). Cada uno con **«Abrir»**, que usa `abrirDocumentoCandidata` y lo abre en una pestaña nueva. Si el navegador puede enseñarlo (PDF, imagen), se ve sin descargar.
+2. **En el bloque del filtro**, el nombre de la prueba del estadio pasa a ser un enlace que la abre igual, porque es ahí donde se decide «pasa / no pasa».
+3. **Quién puede abrirlo:** dirección y equipo IWL. Una mentora no hasta la preselección. Desde la preselección ve lo que presentó la candidata, según lo decidido el 23 nov; revisa que eso incluye la prueba del estadio. Comprueba que la política de Storage del bucket `candidaturas` deja leer a esos papeles y a nadie más, con su prueba RLS.
+4. **Queda constancia** en «Qué ha pasado» de quién abrió qué y cuándo. Es documentación de terceros bajo NDA.
+5. Revisa si en el resto del recorrido (comité, entrada, due diligence) hay otro sitio donde se ve un nombre de archivo sin poder abrirlo, y arréglalo igual. Ponlo en la bitácora.
+
+Prueba e2e: una candidata se presenta con un PDF y alguien de dirección lo abre desde Embudo. Capturas del bloque y del filtro. Después, los pasos para desplegar; Rodrigo despliega.
+
+---
+
 ## 2026-12-22 · `--borrar-revision`: bien. Cierra el riesgo de `db:reset`
 
 Bien hecho, y bien que no escribieras a mano una línea que hoy sería falsa. Rodrigo ejecuta el `--confirmar`.

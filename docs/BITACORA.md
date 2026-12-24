@@ -7,6 +7,39 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-24 · Las fuentes, en el repositorio · commit (este)
+
+Es la entrada del 22 dic, punto 1, que se quedó sin hacer.
+
+**Qué cambió**
+- Zalando Sans Expanded, Montserrat y Roboto Mono van en `app/fuentes/`, con `next/font/local`. Cada una lleva al lado su licencia, `OFL-*.txt`. **Compilar ya no descarga nada de Google**: el fallo de Vercel del 23 dic no puede repetirse.
+- Las tres son **SIL OFL 1.1**, tomadas del repositorio de Google Fonts.
+- Mismas variantes y pesos que antes:
+  - Zalando, 600 y 700;
+  - Montserrat, 100 a 900;
+  - Roboto Mono, 100 a 700.
+  
+  Las tres son variables, como las servía Google.
+- **Nada visible ha cambiado, comprobado píxel a píxel.** Capturé `/entrar` y `/cartera` con las fuentes de Google y con las del repositorio, al mismo tamaño, y salen **0 píxeles distintos**.
+- `scripts/fuentes.sh` las regenera desde Google Fonts. Dos pasadas seguidas dan los mismos bytes.
+
+**Qué decidí yo**
+- **Zalando va entera, sin recortar**, solo comprimida a woff2. Su licencia reserva el nombre «Zalando», y la OFL cuenta recortar una fuente como modificarla, lo que obligaría a renombrarla. Pesa 59 KB.
+- **Montserrat y Roboto Mono van recortadas** a los mismos rangos de caracteres que servía Google: latín, latín extendido, vietnamita y cirílico (y griego en Roboto Mono). Recortarlas solo al latín cambiaría cómo se ven nombres con ł, č u ő.
+- El precio: antes el navegador bajaba solo el rango que necesitaba (35 KB de Montserrat latina). Ahora baja la fuente entera: **189 KB Montserrat y 98 KB Roboto Mono**, una vez, y luego se queda en caché.
+- **Las opciones del recorte no son de adorno.** Con las de por defecto de `pyftsubset`, el texto se pintaba distinto en el borde de cada letra: 3.152 píxeles en `/entrar`. Pasaba aunque los contornos, las métricas y el eje de peso fueran idénticos, y aun pasando por el recorte el propio fichero de Google. Conservando todo (nombres de glifo, tabla `name`, contorno de `.notdef`, todas las tablas), sale idéntico. El script lo lleva escrito para que nadie lo regenere con las de por defecto.
+- La fuente sustituta, la que se ve un instante mientras carga la buena, la calcula ahora `next/font/local` desde el fichero, y varía un 2 % respecto a la de Google (`size-adjust` 110 % en lugar de 113 %). No sale en las capturas, que esperan a la fuente buena.
+
+**Qué necesito que decidas**
+1. Nada.
+
+**Estado**
+- Unitarias 356, RLS 386, interfaz 492 en 8,2 min con `caffeinate -dimsu`, todo en verde. tsc limpio.
+- Sin migración. **Para desplegar, solo `vercel --prod`.**
+
+**Siguiente**
+- El proceso de los dos comités, ya empezado: la migración está escrita y sin probar. Va en otros commits.
+
 ## 2026-12-23 · Desplegados los adjuntos y el recorrido sin NDA · commit 93f7744
 
 **Qué cambió**
