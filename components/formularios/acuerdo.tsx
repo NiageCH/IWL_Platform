@@ -113,8 +113,8 @@ export function VolverABorrador({ id, slug, aceptado }: { id: string; slug: stri
           <input type="hidden" name="slug" value={slug} />
           <p className="text-xs text-metadato">
             {aceptado
-              ? "Para cambiar algo, vuelve a borrador: su aceptación se pierde y tendrá que aceptar la propuesta nueva."
-              : "Para cambiar algo, vuelve a borrador y propónselo otra vez."}
+              ? "Para cambiar algo, vuelve a borrador: su aceptación se pierde y tendrá que aceptar la propuesta nueva. Mientras, sigue viendo esta."
+              : "Para cambiar algo, vuelve a borrador y propónselo otra vez. Mientras, ella sigue viendo esta, y en la nueva verá qué ha cambiado."}
           </p>
           <div>
             <Boton variante="secundario">Volver a borrador para cambiarlo</Boton>
@@ -168,12 +168,14 @@ export function ResponderComentarioAnexo({ id, slug }: { id: string; slug: strin
   );
 }
 
-export function AceptarAnexo({ id, slug }: { id: string; slug: string }) {
+/** Acepta la propuesta que tiene delante, y no otra: por eso lleva su versión */
+export function AceptarAnexo({ id, version, slug }: { id: string; version: string; slug: string }) {
   return (
     <Formulario accion={aceptarAnexo} className="gap-2">
       {() => (
         <>
           <input type="hidden" name="id" value={id} />
+          <input type="hidden" name="version" value={version} />
           <input type="hidden" name="slug" value={slug} />
           <div>
             <Boton>Aceptar la propuesta</Boton>

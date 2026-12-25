@@ -57,7 +57,9 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 1. En **Avisos**, pulsa **Proponer el Acuerdo**. Te lleva a **Programa y Anexo**, al Anexo.
 2. Abre **Proponerle el Acuerdo** y pulsa **Proponerle el Acuerdo**. A ella le llega un correo.
 3. Si comenta, te llega el aviso: responde con **Responder**.
-4. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
+4. Si hay que cambiar algo, pulsa **Volver a borrador para cambiarlo**, cámbialo y propónselo otra vez. Mientras, ella sigue viendo la última. En la nueva se ve **qué ha cambiado**, y ella tiene que aceptarla aunque ya hubiera aceptado la anterior.
+5. La hoja de ruta va dentro: con la propuesta enviada no se cambia. Para hacerlo, también se vuelve a borrador.
+6. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
 
 ### Cerrar una compañía
 

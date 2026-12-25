@@ -321,11 +321,14 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
     ],
     boton: { texto: "Revisar", url: s(d.enlace) },
   }),
+  // Desde la segunda propuesta, dice que hay cambios y dónde se ven (REVISION, 23 dic)
   acuerdo_propuesto: (d) => ({
-    asunto: `Tu propuesta de Acuerdo · ${s(d.startup)}`,
+    asunto: `${Number(d.propuesta) > 1 ? "Hemos cambiado tu propuesta de Acuerdo" : "Tu propuesta de Acuerdo"} · ${s(d.startup)}`,
     parrafos: [
       saludo(d),
-      `Te hemos propuesto el Acuerdo de ${s(d.startup)}. Léelo con calma: puedes comentarlo antes de aceptarlo.`,
+      Number(d.propuesta) > 1
+        ? `Tienes una propuesta nueva del Acuerdo de ${s(d.startup)}, que sustituye a la anterior. En la plataforma verás qué ha cambiado. Puedes comentarla antes de aceptarla.`
+        : `Te hemos propuesto el Acuerdo de ${s(d.startup)}. Léelo con calma: puedes comentarlo antes de aceptarlo.`,
     ],
     boton: { texto: "Ver la propuesta", url: s(d.enlace) },
   }),

@@ -90,6 +90,7 @@ export async function VistaRuta({
     acompanantes,
     reparto,
     firmado: Boolean(seguimiento.firma),
+    enPropuesta: !seguimiento.firma && reparto.hayAnexo && !reparto.abierto,
     finPlazo:
       seguimiento.estadio && (seguimiento.firma ?? seguimiento.tramos[0]?.inicio)
         ? finDelPlazo((seguimiento.firma ?? seguimiento.tramos[0]?.inicio)!, seguimiento.estadio)
@@ -145,6 +146,16 @@ export async function VistaRuta({
         horas={{ imputadas: ruta.horasImputadas, previstas: ruta.horasPrevistas }}
         actualizarFirma={permisos.esIwl ? `/cartera/${compania.slug}/programa?paso=1#asistente-hoja` : null}
       />
+
+      {permisos.esIwl && contexto.enPropuesta ? (
+        <p className="text-sm text-secundario" role="status">
+          Esta hoja de ruta va en la propuesta de Acuerdo que ya tiene ella, así que no se cambia. Para hacerlo,{" "}
+          <Link href={`/cartera/${compania.slug}/programa#anexo`} className="enlace text-acento-texto">
+            devuelve la propuesta a borrador
+          </Link>
+          .
+        </p>
+      ) : null}
 
       <ol className="flex flex-col gap-4">
         {ruta.etapas.map((etapa) => (
@@ -275,7 +286,7 @@ function TarjetaEtapa({
           <span className="pastilla tabular-nums">
             {etapa.inicio && etapa.fin ? `${fecha(etapa.inicio)} → ${fecha(etapa.fin)}` : "Sin fechas"}
           </span>
-          {permisos.esIwl ? (
+          {permisos.esIwl && !contexto.enPropuesta ? (
             <AccionesTramo
               slug={slug}
               companyId={companyId}
@@ -394,6 +405,11 @@ export interface ContextoHitos {
   reparto: RepartoAnexo;
   /** Con el Acuerdo firmado, cambiar un hito fundamental pide dirección y motivo */
   firmado: boolean;
+  /**
+   * La propuesta de Acuerdo está enviada o aceptada y lleva esta hoja: la
+   * base no deja cambiar tramos ni hitos hasta que vuelva a borrador.
+   */
+  enPropuesta: boolean;
   /** El último día del plazo del programa, para avisar antes de guardar */
   finPlazo: string | null;
 }
@@ -523,6 +539,7 @@ function Hito({
   // Ajustar el hito —su fecha, quitarlo—: quien coordina, mientras no esté cumplido
   const ajusta =
     permisos.coordina &&
+    !contexto.enPropuesta &&
     stageId !== null &&
     hito.estado !== "cumplido" &&
     (!hito.fundamental || !contexto.firmado || permisos.esAdmin);
@@ -589,7 +606,7 @@ function Hito({
                     }
                   : undefined
               }
-              mover={permisos.esIwl ? { stageId, etapas } : undefined}
+              mover={permisos.esIwl && !contexto.enPropuesta ? { stageId, etapas } : undefined}
               quitar={ajusta && (!hito.fundamental || permisos.esAdmin)}
               // Reabrir un cumplido: el mentor principal o dirección, con motivo (REVISION, 24 nov)
               reabrir={hito.estado === "cumplido" && (permisos.esAdmin || (permisos.coordina && !permisos.esIwl))}

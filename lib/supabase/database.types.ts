@@ -5263,7 +5263,7 @@ isOneToOne: false
             }[]
                            },
 "aceptar_anexo":
-{ Args: { "p_anexo": string }; Returns: undefined
+{ Args: { "p_anexo": string,"p_version"?: string }; Returns: undefined
                            },
 "aceptar_nda":
 { Args: { "p_apellidos": string,"p_correo": string,"p_datos": Json,"p_ip": string,"p_nombre": string,"p_plantilla": string,"p_startup": string,"p_texto": string,"p_ua": string }; Returns: {

@@ -132,13 +132,20 @@ export async function proponerAnexo(formData: FormData): Promise<Resultado> {
   }
   if (!data?.length) return error("No se ha propuesto: el Anexo ya no está en borrador.");
 
+  // Qué propuesta es: desde la segunda, el correo dice que hay cambios
+  const { count: propuestas } = await supabase
+    .from("anexo_versiones")
+    .select("id", { count: "exact", head: true })
+    .eq("annex_id", datos.id)
+    .eq("momento", "propuesto");
+
   // A cada fundadora, su aviso por correo. Si no sale, queda para reintentar
   const { persona } = await soloIwl();
   for (const f of await fundadorasDe(anexo.company_id)) {
     await notificar(
       { correo: f.correo, nombre: f.nombre, profileId: f.profileId },
       "acuerdo_propuesto",
-      { nombre: f.nombre, startup: f.compania, enlace: `${direccionBase()}/proyecto` },
+      { nombre: f.nombre, startup: f.compania, propuesta: propuestas ?? 1, enlace: `${direccionBase()}/proyecto` },
       { companyId: anexo.company_id, autor: persona?.id },
     );
   }
@@ -230,11 +237,12 @@ export async function responderComentarioAnexo(formData: FormData): Promise<Resu
 }
 
 export async function aceptarAnexo(formData: FormData): Promise<Resultado> {
-  const { datos, fallo } = validar(z.object({ id: uuid, slug }), formData);
+  // La versión que tenía delante: si ya hay otra, la base no la acepta
+  const { datos, fallo } = validar(z.object({ id: uuid, version: uuid, slug }), formData);
   if (fallo) return fallo;
 
   const supabase = await clienteServidor();
-  const { error: falloBase } = await supabase.rpc("aceptar_anexo", { p_anexo: datos.id });
+  const { error: falloBase } = await supabase.rpc("aceptar_anexo", { p_anexo: datos.id, p_version: datos.version });
   if (falloBase) return traducirError(falloBase);
 
   refrescar(datos.slug);

@@ -243,10 +243,12 @@ export function AsistenteHoja({
                   slug={slug}
                   hoy={hoy}
                   anexoEnBorrador={anexoEnBorrador}
+                  firmado={Boolean(seguimiento.firma)}
                   siguiente={irA(2)}
                 />
               ) : n === 2 ? (
                 <PasoAjustar
+                  anexoEnBorrador={anexoEnBorrador}
                   lista={lista}
                   seguimiento={seguimiento}
                   companyId={companyId}
@@ -280,6 +282,7 @@ function PasoPartida({
   slug,
   hoy,
   anexoEnBorrador,
+  firmado,
   siguiente,
 }: {
   lista: ListaEntrada;
@@ -288,6 +291,8 @@ function PasoPartida({
   slug: string;
   hoy: string;
   anexoEnBorrador: boolean;
+  /** Con el Acuerdo firmado, una compañía sin hoja de ruta todavía la puede generar */
+  firmado: boolean;
   siguiente: string;
 }) {
   const r = resumenLista(lista.items);
@@ -316,12 +321,20 @@ function PasoPartida({
         </>
       ) : (
         <>
-          {r.sinContestar + r.porVerificar ? (
+          {!anexoEnBorrador && !firmado ? (
             <p className="text-cuerpo" role="status">
-              Conviene que la lista esté contestada y verificada antes: lo que quede sin verificar entra como pendiente.
+              La propuesta de Acuerdo se envió sin hoja de ruta. Para prepararla, devuelve la propuesta a borrador, aquí debajo.
             </p>
-          ) : null}
-          <GenerarHoja companyId={companyId} slug={slug} hoy={hoy} />
+          ) : (
+            <>
+              {r.sinContestar + r.porVerificar ? (
+                <p className="text-cuerpo" role="status">
+                  Conviene que la lista esté contestada y verificada antes: lo que quede sin verificar entra como pendiente.
+                </p>
+              ) : null}
+              <GenerarHoja companyId={companyId} slug={slug} hoy={hoy} />
+            </>
+          )}
         </>
       )}
     </>
@@ -341,7 +354,9 @@ function PasoAjustar({
   esDireccion,
   porVerificar,
   siguiente,
+  anexoEnBorrador,
 }: {
+  anexoEnBorrador: boolean;
   lista: ListaEntrada;
   seguimiento: Seguimiento;
   companyId: string;
@@ -357,7 +372,9 @@ function PasoAjustar({
   return (
     <>
       <p className="text-secundario">
-        Mueve las fechas, añade los hitos propios de esta compañía y quita lo que no aplique.
+        {anexoEnBorrador
+          ? "Mueve las fechas, añade los hitos propios de esta compañía y quita lo que no aplique."
+          : "Esta hoja de ruta va en la propuesta de Acuerdo que ya tiene ella. Para cambiarla, devuelve la propuesta a borrador, aquí debajo."}
         {fin ? ` Todo dentro del plazo del programa, que acaba el ${fecha(fin)}.` : ""}
       </p>
       <div className="flex flex-col gap-5">
@@ -377,7 +394,7 @@ function PasoAjustar({
                   <span className="pastilla tabular-nums">
                     {t.inicio ? fecha(t.inicio) : "—"} a {t.fin ? fecha(t.fin) : "—"}
                   </span>
-                  <AnadirHito slug={slug} companyId={companyId} stageId={t.id} tramo={t.tramo} esDireccion={esDireccion} />
+                  {anexoEnBorrador ? <AnadirHito slug={slug} companyId={companyId} stageId={t.id} tramo={t.tramo} esDireccion={esDireccion} /> : null}
                 </span>
               </header>
               {t.tramo === entrada && alEntrar.length ? (
@@ -406,12 +423,14 @@ function PasoAjustar({
                       </span>
                     </div>
                     <span className="shrink-0 pt-0.5 text-xs tabular-nums text-metadato">{h.fecha ? fecha(h.fecha) : "Sin fecha"}</span>
-                    <MenuHito
-                      slug={slug}
-                      hito={{ id: h.id, titulo: h.titulo, fecha: h.fecha, fundamental: h.fundamental }}
-                      fecha={{ finPlazo: fin, esDireccion, pideMotivo: false }}
-                      quitar={!h.fundamental || esDireccion}
-                    />
+                    {anexoEnBorrador ? (
+                      <MenuHito
+                        slug={slug}
+                        hito={{ id: h.id, titulo: h.titulo, fecha: h.fecha, fundamental: h.fundamental }}
+                        fecha={{ finPlazo: fin, esDireccion, pideMotivo: false }}
+                        quitar={!h.fundamental || esDireccion}
+                      />
+                    ) : null}
                   </li>
                 ))}
               </ul>

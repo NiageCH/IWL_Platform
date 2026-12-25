@@ -50,7 +50,7 @@ export function EntradaFundadora({
   propuesta,
 }: {
   compania: CompaniaEnEntrada;
-  /** El estado del Anexo que ella puede ver: propuesto, comentado o aceptado */
+  /** Propuesto, comentado o aceptado; «en_revision» si IWL prepara otra */
   propuesta?: string | null;
 }) {
   const estadio = compania.entry_state as Estadio | null;
@@ -85,6 +85,14 @@ export function EntradaFundadora({
               Léelo en Programa
             </Link>{" "}
             para comentarlo y aceptarlo.
+          </p>
+        ) : propuesta === "en_revision" ? (
+          <p className="text-sm text-cuerpo">
+            Inception Woman Lab está preparando una propuesta nueva del Acuerdo. La última la tienes{" "}
+            <Link href="/proyecto/programa" className="enlace text-acento-texto">
+              en Programa
+            </Link>
+            .
           </p>
         ) : propuesta === "aceptado" ? (
           <p className="text-sm text-cuerpo">Has aceptado la propuesta de Acuerdo. Falta firmarla con IWL.</p>

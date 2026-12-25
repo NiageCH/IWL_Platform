@@ -125,7 +125,7 @@ test("el Anexo se abre, se rellena, se propone, ella lo acepta y se firma", asyn
 
   // Lo propuesto y lo firmado quedan como copia, para leer
   await page.getByText("Historial de versiones · 2").click();
-  await expect(page.getByText("Propuesto · versión 1")).toBeVisible();
+  await expect(page.getByText("1.ª propuesta · versión 1")).toBeVisible();
   await expect(page.getByText("Firmado · versión 1")).toBeVisible();
   await expect(page.getByText(/Equity 7,5\s% · 120 h/).first()).toBeVisible();
 });

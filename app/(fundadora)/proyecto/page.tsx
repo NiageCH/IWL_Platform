@@ -45,6 +45,14 @@ export default async function ResumenProyecto() {
       .limit(1)
       .maybeSingle();
     propuesta = data?.status ?? null;
+    // Propuesto antes y ahora en borrador: IWL prepara otra (REVISION, 23 dic)
+    if (!propuesta) {
+      const { count } = await supabase
+        .from("anexo_versiones")
+        .select("id", { count: "exact", head: true })
+        .eq("company_id", resumen.compania.id);
+      if (count) propuesta = "en_revision";
+    }
   }
 
   return (

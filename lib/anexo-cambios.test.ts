@@ -21,7 +21,7 @@ describe("qué cambió entre dos propuestas de Acuerdo", () => {
 
   it("las cifras, en palabras y en el orden del Acuerdo", () => {
     const cambios = cambiosAnexo(PRIMERA, { ...PRIMERA, committed_hours: "140", equity_pct: "2.5", committed_cash: 5000 });
-    expect(cambios.map((c) => c.campo)).toEqual(["Horas comprometidas", "Aportación en dinero", "Equity"]);
+    expect(cambios.map((c) => c.campo)).toEqual(["Horas comprometidas", "Financiación directa", "Equity"]);
     expect(cambios[0]).toEqual({ campo: "Horas comprometidas", antes: "120 h", despues: "140 h" });
     expect(cambios[1].antes).toBe("—");
   });
@@ -44,6 +44,27 @@ describe("qué cambió entre dos propuestas de Acuerdo", () => {
 
   it("quién firma", () => {
     const cambios = cambiosAnexo(PRIMERA, { ...PRIMERA, firmantes: [...PRIMERA.firmantes, { nombre: "Ana", apellidos: "Ruiz", calidad: "personal" }] });
-    expect(cambios).toEqual([{ campo: "Firman", antes: "Lucía Pérez", despues: "Lucía Pérez, Ana Ruiz" }]);
+    expect(cambios).toEqual([{ campo: "Firman", antes: "Lucía Pérez (a título personal)", despues: "Lucía Pérez (a título personal), Ana Ruiz (a título personal)" }]);
+  });
+
+  it("cómo se da por cumplido un hito también cuenta, aunque la fecha sea la misma", () => {
+    const con = (criterio: string) => ({
+      ...PRIMERA,
+      hoja_de_ruta: [{ tramo: 1, hitos: [{ titulo: "20 entrevistas", fecha: "2027-03-01", criterio }] }],
+    });
+    expect(cambiosAnexo(con("Con notas"), con("Con notas y grabación"))).toEqual([
+      { campo: "Cómo se cumple «20 entrevistas»", antes: "Con notas", despues: "Con notas y grabación" },
+    ]);
+  });
+
+  it("dos hitos con el mismo título en tramos distintos no se pisan", () => {
+    const con = (fecha: string) => ({
+      ...PRIMERA,
+      hoja_de_ruta: [
+        { tramo: 1, hitos: [{ titulo: "Revisión", fecha }] },
+        { tramo: 2, hitos: [{ titulo: "Revisión", fecha: "2027-09-01" }] },
+      ],
+    });
+    expect(cambiosAnexo(con("2027-03-01"), con("2027-04-01")).map((c) => c.campo)).toEqual(["Hito «Revisión»"]);
   });
 });

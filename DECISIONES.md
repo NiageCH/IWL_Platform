@@ -2222,3 +2222,12 @@ Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguí
 - **Los paneles de alta y de contraseña solo se cierran con su botón** (`fijo` en `PanelLateral`). Enseñan una contraseña que no se vuelve a ver, y pulsar fuera o Escape se la llevaría.
 - **El rol se cambia solo con «Cambiar el rol».** «Editar» también lo cambiaba, sin la comprobación que impide que dirección se lo quite a sí misma.
 - **El último acceso es el más reciente entre la entrada y la última renovación de la sesión.** `last_sign_in_at` solo se mueve al entrar, y quien no cierra la sesión parecería llevar meses sin aparecer.
+
+## 2026-12-25 · Versiones de la propuesta de Acuerdo
+
+- **Propuesta y versión del Anexo son dos números.** La versión es el contrato: la 2 es una renovación. La propuesta es la vuelta de la negociación dentro de una versión: 1.ª, 2.ª… Se cuentan sobre las copias que la base hace al proponer (`lib/anexo-versiones.ts`).
+- **Se acepta una propuesta concreta.** `aceptar_anexo` pide la copia que ella tenía delante. Con la página vieja abierta aceptaba cifras que no había leído.
+- **Mientras IWL prepara otra, ella ve la última**, en solo lectura y con su PDF. El borrador sigue sin enseñársele. Antes, su pantalla decía que todavía no había propuesta.
+- **La hoja de ruta queda fija con la propuesta enviada**, hasta firmar o volver a borrador (`guard_hoja_en_propuesta`). Es el apartado I del Anexo: si cambiaba después, se firmaba algo distinto de lo aceptado. Es de integridad, así que vale también sin sesión. Fijan el qué y el cuándo; el estado de un hito sigue moviéndose.
+- **Con un Acuerdo ya firmado no se fija.** Proponer una renovación no puede parar el trabajo de una hoja de ruta viva: esa la gobierna `guard_hito_tras_firma`.
+- **«Constituir la sociedad» entra y sale igual**: lo pone la situación societaria, no una persona editando la hoja.

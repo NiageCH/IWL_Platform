@@ -78,8 +78,9 @@ Es lo primero que te pide la plataforma después del NDA.
 
 1. Cuando IWL te la proponga, te llega un correo. Está en **Programa y Anexo**.
 2. Léela con calma. Si quieres comentar algo, escríbelo y pulsa **Enviar el comentario**: IWL te responde ahí.
-3. Cuando estés de acuerdo, pulsa **Aceptar la propuesta**. Después, IWL firma el Acuerdo.
-4. La hoja de ruta va dentro, en su sección I. Puedes bajar el Anexo con **Descargar el Anexo en PDF**: firmado, queda tal como se firmó.
+3. Si IWL la cambia, te llega otro correo. Arriba verás **qué ha cambiado** respecto a la anterior. Mientras la preparan, sigues viendo la última, pero no la puedes aceptar.
+4. Cuando estés de acuerdo, pulsa **Aceptar la propuesta**. Después, IWL firma el Acuerdo.
+5. La hoja de ruta va dentro, en su sección I. Puedes bajar el Anexo con **Descargar el Anexo en PDF**: firmado, queda tal como se firmó.
 
 ### Cuando termina el programa
 

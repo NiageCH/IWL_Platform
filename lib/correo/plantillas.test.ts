@@ -165,4 +165,15 @@ describe("el remitente", () => {
     });
     expect(partirRemitente("a@b.es")).toEqual({ nombre: null, correo: "a@b.es" });
   });
+
+  it("desde la segunda propuesta de Acuerdo, el correo dice que ha cambiado", () => {
+    const datos = { nombre: "Ana", startup: "Brezo", enlace: "https://ejemplo.test/proyecto" };
+    const primera = escribirCorreo("acuerdo_propuesto", { ...datos, propuesta: 1 });
+    expect(primera.asunto).toBe("Tu propuesta de Acuerdo · Brezo");
+    const segunda = escribirCorreo("acuerdo_propuesto", { ...datos, propuesta: 2 });
+    expect(segunda.asunto).toBe("Hemos cambiado tu propuesta de Acuerdo · Brezo");
+    expect(segunda.html).toContain("verás qué ha cambiado");
+    // Los que se quedaron sin enviar antes de esto no llevan el número
+    expect(escribirCorreo("acuerdo_propuesto", datos).asunto).toBe(primera.asunto);
+  });
 });

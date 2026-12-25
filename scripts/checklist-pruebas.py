@@ -240,7 +240,13 @@ add(M, "/proyecto", "la fundadora", "Ver, comentar y aceptar la propuesta",
     "Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Volver a borrador para cambiarla",
     "Con la propuesta aceptada, «Volver a borrador para cambiarlo».",
-    "Se puede editar otra vez; su aceptación se pierde y tendrá que aceptar la nueva.")
+    "Se puede editar otra vez; su aceptación se pierde y tendrá que aceptar la nueva. Entrando como ella: «IWL está preparando una propuesta nueva», con la última en solo lectura y su PDF.")
+add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponer una versión nueva",
+    "Cambiar las horas y volver a proponer. Mirarlo como ella.",
+    "«Qué ha cambiado respecto a la 1.ª propuesta», con el antes y el ahora. El correo dice «Hemos cambiado tu propuesta de Acuerdo». Con la página vieja abierta, aceptar da error y pide recargar.")
+add(M, "/cartera/<slug>/ruta", "admin@iwl.test", "La hoja de ruta con la propuesta enviada",
+    "Con el Acuerdo propuesto y sin firmar, abrir la Hoja de ruta.",
+    "No hay «Añadir hito» ni se cambian fechas: dice que va en la propuesta y enlaza a devolverla a borrador.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Firmar el Acuerdo y el Anexo",
     "Con la propuesta aceptada, «Firmar el Acuerdo y el Anexo»: etapa, perfil, fase, recorrido y fecha.",
     "En Aceleración, sin lo obligatorio del due diligence validado, dice cuántos faltan y no firma. En Construcción firma sin nada validado. Firmado: la compañía entra en la cartera, con KPI y hoja de ruta, y la candidatura queda «Firmada».")

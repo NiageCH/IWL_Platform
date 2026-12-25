@@ -196,7 +196,8 @@ describe("de la candidatura al Acuerdo, por los dos comités", () => {
   });
 
   it("ella la acepta, el equipo firma, y pasa a la cartera como seleccionada", async () => {
-    expect((await ella.rpc("aceptar_anexo", { p_anexo: anexo })).error).toBeNull();
+    const { data: propuesta } = await ella.from("anexo_versiones").select("id").eq("annex_id", anexo).single();
+    expect((await ella.rpc("aceptar_anexo", { p_anexo: anexo, p_version: propuesta!.id })).error).toBeNull();
 
     const equipo = await entrarComo(USUARIOS.equipoIwl);
     const { error } = await equipo.rpc("firmar_acuerdo", {

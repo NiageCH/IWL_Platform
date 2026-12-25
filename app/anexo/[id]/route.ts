@@ -21,6 +21,11 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     // La fundadora de una compañía cerrada ya no la lee, pero conserva su
     // Anexo firmado (bloque 8): la base se lo da, tal como se firmó
     const { data: firmado } = await supabase.rpc("anexo_firmado_tras_cierre", { p_annex: id });
+    if (!firmado) {
+      // En borrador no ve el Anexo, pero sí lo último que se le propuso
+      const propuesta = await ultimaPropuesta(supabase, id);
+      if (propuesta) return pdfDeCopia(propuesta, "propuesto");
+    }
     if (!firmado) return new Response("Ese Anexo no está, o no lo puedes ver.", { status: 404 });
     return pdfDeCopia(firmado as unknown as { compania: string; version: number; contenido: Record<string, unknown> });
   }
@@ -90,15 +95,34 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return respuestaPdf(pdf, co?.name ?? "compania", anexo.version);
 }
 
-/** El PDF solo con la copia firmada: lo que ve quien ya no lee la compañía */
-async function pdfDeCopia(f: { compania: string; version: number; contenido: Record<string, unknown> }) {
+/** La copia de la última propuesta, con lo que RLS deja leer a quien la pide */
+async function ultimaPropuesta(supabase: Awaited<ReturnType<typeof clienteServidor>>, annexId: string) {
+  const { data } = await supabase
+    .from("anexo_versiones")
+    .select("contenido, companies ( name )")
+    .eq("annex_id", annexId)
+    .eq("momento", "propuesto")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!data) return null;
+  const contenido = data.contenido as Record<string, unknown>;
+  const co = data.companies as unknown as { name: string } | null;
+  return { compania: co?.name ?? "Compañía", version: Number(contenido.version ?? 1), contenido };
+}
+
+/** El PDF solo con una copia: la firmada, o la última propuesta mientras hay otra en borrador */
+async function pdfDeCopia(
+  f: { compania: string; version: number; contenido: Record<string, unknown> },
+  momento: "firmado" | "propuesto" = "firmado",
+) {
   const c = f.contenido;
   const num = (x: unknown) => (x === null || x === undefined || x === "" ? null : Number(x));
   const pdf = await generarPdfAnexo({
     compania: f.compania,
     version: f.version,
-    estado: "firmado",
-    origen: "firmado",
+    estado: momento,
+    origen: momento,
     firmadoEl: (c.signed_on as string | null) ?? null,
     duracionMeses: num(c.duration_months),
     inicio: (c.starts_on as string | null) ?? null,

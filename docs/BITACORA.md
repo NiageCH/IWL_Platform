@@ -7,6 +7,37 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Versiones de la propuesta de Acuerdo · commit (este)
+
+**Qué cambió**
+- **Cada vez que se propone queda numerada**: 1.ª propuesta, 2.ª… Desde la segunda, ella e IWL ven **«Qué ha cambiado»**, con el antes y el ahora de cada cosa.
+- **Mientras IWL prepara otra, ella sigue viendo la última**, marcada «En revisión», con su PDF y lo hablado. Antes dejaba de verla.
+- **Solo se acepta la vigente.** Con una página vieja abierta, la base lo rechaza y pide recargar.
+- **La hoja de ruta no se cambia con la propuesta enviada.** Hasta ahora se podía mover la fecha de un hito ya aceptado. Los controles se esconden y se dice cómo volver a borrador.
+- **Cada comentario dice sobre qué propuesta se hizo**, y el correo de la segunda en adelante avisa de que ha cambiado.
+- **Una migración**, `20261229100000_versiones_de_la_propuesta.sql`.
+- Guías de dirección y de fundadora, y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **En revisión ella no comenta ni acepta**: lo que tiene delante ya no vale.
+- **El número de propuesta no es la versión del Anexo.** La versión 2 es una renovación; la 2.ª propuesta, otra vuelta de la misma negociación.
+- **Con un Acuerdo ya firmado la hoja no se fija**, para que proponer una renovación no pare el trabajo.
+- **El estado de un hito sí se mueve** con la propuesta enviada. Se fijan qué es, cómo se cumple y cuándo.
+- **También cuentan como cambio** el plazo máximo, en calidad de qué firma cada persona y el criterio de cada hito.
+- **«Aportación en dinero» pasa a «Financiación directa»** en los cambios, como en la pantalla.
+
+**Qué necesito que decidas**
+1. ¿Se puede proponer el Acuerdo sin haber generado la hoja de ruta? Hoy la base lo deja, y tu encargo dice que la propuesta lleva las tres cosas. Yo lo impediría; de momento, la pantalla solo avisa.
+
+**Estado**
+- Unitarias 379, RLS 396, tsc y eslint limpios.
+- Interfaz entera: 500 en verde, 6 saltadas, ningún fallo. Después cambié el aviso de cuando se propuso sin hoja de ruta, y repetí las 42 pruebas de esas pantallas: en verde.
+- Capturas en `docs/constancia/IWL_Propuesta_*`, en escritorio y móvil.
+- **Sin desplegar.** Lleva migración, y va antes que el código: entre una y otro nadie puede aceptar una propuesta, y sale el mensaje de recargar.
+
+**Siguiente**
+- Varios adjuntos al presentarse, con tipo y límite, y la prueba obligatoria salvo en idea.
+
 ## 2026-12-25 · Personas y accesos, en dos pestañas · commit (este)
 
 **Qué cambió**

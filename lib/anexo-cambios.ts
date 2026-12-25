@@ -19,10 +19,14 @@ export interface Cambio {
 }
 
 /** Lo que se compara de una copia: el resto de lo que lleva no se enseña aquí */
-interface Copia {
+export interface CopiaAnexo {
+  version?: number;
+  signed_on?: string | null;
+  plazo_meses?: number | string | null;
   duration_months?: number | null;
   committed_hours?: number | string | null;
   committed_hours_value?: number | string | null;
+  committed_hours_value_motivo?: string | null;
   committed_cash?: number | string | null;
   equity_pct?: number | string | null;
   starts_on?: string | null;
@@ -30,7 +34,7 @@ interface Copia {
   other_commitments?: string | null;
   firmantes?: { nombre?: string; apellidos?: string; calidad?: string }[] | null;
   hitos_economicos?: { titulo: string; fecha: string | null; equity_pct: number | string | null; financiacion: number | string | null }[] | null;
-  hoja_de_ruta?: { tramo: number; hitos?: { titulo: string; fecha: string | null }[] | null }[] | null;
+  hoja_de_ruta?: { tramo: number; hitos?: { titulo: string; fecha: string | null; criterio?: string | null }[] | null }[] | null;
 }
 
 const NADA = "—";
@@ -42,40 +46,53 @@ function num(v: number | string | null | undefined): number | null {
 }
 
 /** Cada campo con cómo se dice: el valor en crudo para comparar y el texto para leer */
-const CAMPOS: { campo: string; valor: (c: Copia) => string }[] = [
+const CAMPOS: { campo: string; valor: (c: CopiaAnexo) => string }[] = [
   { campo: "Duración", valor: (c) => (num(c.duration_months) === null ? NADA : `${numero(num(c.duration_months))} meses`) },
   { campo: "Horas comprometidas", valor: (c) => (num(c.committed_hours) === null ? NADA : `${numero(num(c.committed_hours))} h`) },
   { campo: "Valor de las horas", valor: (c) => (num(c.committed_hours_value) === null ? NADA : euros(num(c.committed_hours_value))) },
-  { campo: "Aportación en dinero", valor: (c) => (num(c.committed_cash) === null ? NADA : euros(num(c.committed_cash))) },
+  { campo: "Por qué otro valor", valor: (c) => c.committed_hours_value_motivo?.trim() || NADA },
+  { campo: "Financiación directa", valor: (c) => (num(c.committed_cash) === null ? NADA : euros(num(c.committed_cash))) },
   { campo: "Equity", valor: (c) => (num(c.equity_pct) === null ? NADA : equity(num(c.equity_pct))) },
   { campo: "Empieza", valor: (c) => (c.starts_on ? fecha(c.starts_on) : NADA) },
   { campo: "Termina", valor: (c) => (c.ends_on ? fecha(c.ends_on) : NADA) },
+  { campo: "Plazo máximo", valor: (c) => (num(c.plazo_meses) === null ? NADA : `${numero(num(c.plazo_meses))} meses`) },
   { campo: "Otros compromisos", valor: (c) => c.other_commitments?.trim() || NADA },
   {
     campo: "Firman",
     valor: (c) =>
       (c.firmantes ?? [])
-        .map((f) => [f.nombre, f.apellidos].filter(Boolean).join(" "))
-        .filter(Boolean)
+        .flatMap((f) => {
+          const nombre = [f.nombre, f.apellidos].filter(Boolean).join(" ");
+          return nombre ? [`${nombre} (${f.calidad === "representante" ? "en nombre de la sociedad" : "a título personal"})`] : [];
+        })
         .join(", ") || NADA,
   },
 ];
 
 /** Un hito económico en una línea: fecha, y lo que devenga o libera */
-function hitoEconomico(h: NonNullable<Copia["hitos_economicos"]>[number]): string {
+function hitoEconomico(h: NonNullable<CopiaAnexo["hitos_economicos"]>[number]): string {
   const partes = [h.fecha ? fecha(h.fecha) : "sin fecha"];
   if (num(h.equity_pct) !== null) partes.push(`${equity(num(h.equity_pct))} de equity`);
   if (num(h.financiacion) !== null) partes.push(`${euros(num(h.financiacion))} de financiación`);
   return partes.join(" · ");
 }
 
-/** Los hitos de la hoja de ruta, por título: con su fecha */
-function hitosDeLaHoja(c: Copia): Map<string, string> {
-  const m = new Map<string, string>();
+/**
+ * Los hitos de la hoja de ruta, por título: el tramo y la fecha, y aparte
+ * cómo se dan por cumplidos. Dos hitos pueden llamarse igual en tramos
+ * distintos: al segundo se le añade el suyo, para no perder ninguno.
+ */
+function hitosDeLaHoja(c: CopiaAnexo): { cuando: Map<string, string>; criterio: Map<string, string> } {
+  const cuando = new Map<string, string>();
+  const criterio = new Map<string, string>();
   for (const t of c.hoja_de_ruta ?? []) {
-    for (const h of t.hitos ?? []) m.set(h.titulo, h.fecha ? fecha(h.fecha) : "sin fecha");
+    for (const h of t.hitos ?? []) {
+      const clave = cuando.has(h.titulo) ? `${h.titulo} (tramo ${t.tramo})` : h.titulo;
+      cuando.set(clave, `Tramo ${t.tramo} · ${h.fecha ? fecha(h.fecha) : "sin fecha"}`);
+      criterio.set(clave, h.criterio?.trim() || NADA);
+    }
   }
-  return m;
+  return { cuando, criterio };
 }
 
 /** Dos listas por título: lo que entra, lo que sale y lo que cambia */
@@ -92,7 +109,7 @@ function compararPorTitulo(etiqueta: string, antes: Map<string, string>, despues
   return cambios;
 }
 
-export function cambiosAnexo(anterior: Copia, actual: Copia): Cambio[] {
+export function cambiosAnexo(anterior: CopiaAnexo, actual: CopiaAnexo): Cambio[] {
   const cambios: Cambio[] = [];
   for (const { campo, valor } of CAMPOS) {
     const antes = valor(anterior);
@@ -100,8 +117,17 @@ export function cambiosAnexo(anterior: Copia, actual: Copia): Cambio[] {
     if (antes !== despues) cambios.push({ campo, antes, despues });
   }
 
-  const economicos = (c: Copia) => new Map((c.hitos_economicos ?? []).map((h) => [h.titulo, hitoEconomico(h)]));
+  const economicos = (c: CopiaAnexo) => new Map((c.hitos_economicos ?? []).map((h) => [h.titulo, hitoEconomico(h)]));
   cambios.push(...compararPorTitulo("Hito económico", economicos(anterior), economicos(actual)));
-  cambios.push(...compararPorTitulo("Hito", hitosDeLaHoja(anterior), hitosDeLaHoja(actual)));
+
+  const [antes, ahora] = [hitosDeLaHoja(anterior), hitosDeLaHoja(actual)];
+  cambios.push(...compararPorTitulo("Hito", antes.cuando, ahora.cuando));
+  // Cómo se da por cumplido un hito también se pacta. El de uno nuevo o quitado ya va en su línea
+  for (const [titulo, despues] of ahora.criterio) {
+    const previo = antes.criterio.get(titulo);
+    if (previo !== undefined && previo !== despues) {
+      cambios.push({ campo: `Cómo se cumple «${titulo}»`, antes: previo, despues });
+    }
+  }
   return cambios;
 }

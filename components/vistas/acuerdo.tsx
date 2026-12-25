@@ -15,6 +15,8 @@ import { Metadato } from "@/components/ui/primitivas";
 import type { Situacion } from "@/lib/societario";
 import { fecha } from "@/lib/utils";
 import { horquillaDe } from "@/lib/entrada";
+import type { Cambio } from "@/lib/anexo-cambios";
+import { propuestaComentada, propuestaVigente, type VersionLeida } from "@/lib/anexo-versiones";
 import { ESTADIOS, estadioYPrograma, estadiosPorEncima, type Estadio } from "@/lib/estadios";
 
 /** Cómo se llama cada estado del Anexo, para quien lo lee */
@@ -66,12 +68,15 @@ export async function PropuestaAcuerdo({
   compania,
   esIwl,
   esFundadora,
+  versiones,
   bloqueo,
 }: {
   anexo: AnexoLeido;
   compania: Compania;
   esIwl: boolean;
   esFundadora: boolean;
+  /** Las copias de cada propuesta, de la más antigua a la más reciente */
+  versiones: VersionLeida[];
   /** Por qué todavía no se puede proponer, si hay algo que lo impide */
   bloqueo?: string | null;
 }) {
@@ -81,12 +86,8 @@ export async function PropuestaAcuerdo({
   const aceptado = anexo.status === "aceptado";
 
   const borrador = esIwl && anexo.status === "borrador";
-  const [comentarios, candidatura, fundadoras, horquillas, hito] = await Promise.all([
-    supabase
-      .from("anexo_comentarios")
-      .select("id, texto, created_at, respuesta, respondido_at")
-      .eq("annex_id", anexo.id)
-      .order("created_at"),
+  const vigente = propuestaVigente(versiones, anexo.id);
+  const [candidatura, fundadoras, horquillas, hito] = await Promise.all([
     borrador
       ? supabase.from("candidaturas").select("id, contacto_nombre, contacto_apellidos").eq("company_id", compania.id).maybeSingle()
       : Promise.resolve({ data: null }),
@@ -105,7 +106,6 @@ export async function PropuestaAcuerdo({
   ]);
 
   const firmantes = (Array.isArray(anexo.firmantes) ? anexo.firmantes : []) as Firmante[];
-  const lista = comentarios.data ?? [];
 
   return (
     <div className="flex flex-col gap-4 border-t border-filete px-4 py-4">
@@ -113,9 +113,11 @@ export async function PropuestaAcuerdo({
         <p className="text-sm text-cuerpo">
           {aceptado
             ? `Propuesta de Acuerdo aceptada el ${fecha(anexo.aceptado_at)}. Falta firmarla.`
-            : `Propuesta de Acuerdo del ${fecha(anexo.propuesto_at)}.${esFundadora ? " Léela, coméntala si algo no te encaja y acéptala cuando esté bien." : " Falta que ella la acepte."}`}
+            : `Propuesta de Acuerdo del ${fecha(anexo.propuesto_at)}${(vigente?.numero ?? 1) > 1 ? `, la ${vigente!.numero}.ª` : ""}.${esFundadora ? " Léela, coméntala si algo no te encaja y acéptala cuando esté bien." : " Falta que ella la acepte."}`}
         </p>
       ) : null}
+
+      {vigente?.cambios && (propuesto || aceptado) ? <QueHaCambiado cambios={vigente.cambios} numero={vigente.numero!} /> : null}
 
       {anexo.equity_fuera_motivo && anexo.status !== "borrador" ? (
         <p className="text-sm text-secundario">
@@ -140,33 +142,12 @@ export async function PropuestaAcuerdo({
         </div>
       ) : null}
 
-      {lista.length ? (
-        <ul className="flex flex-col gap-3">
-          {lista.map((c) => (
-            <li key={c.id} className="flex flex-col gap-1.5 rounded-lg border border-filete px-4 py-3 text-sm">
-              <p className="text-xs text-metadato">Comentario del {fecha(c.created_at)}</p>
-              <p className="whitespace-pre-wrap text-titular [overflow-wrap:anywhere]">{c.texto}</p>
-              {c.respuesta ? (
-                <div className="border-l-2 border-filete pl-3">
-                  <p className="text-xs text-metadato">
-                    Respuesta de Inception Woman Lab{c.respondido_at ? ` el ${fecha(c.respondido_at)}` : ""}
-                  </p>
-                  <p className="whitespace-pre-wrap text-secundario [overflow-wrap:anywhere]">{c.respuesta}</p>
-                </div>
-              ) : esIwl ? (
-                <ResponderComentarioAnexo id={c.id} slug={compania.slug} />
-              ) : (
-                <p className="text-xs text-metadato">Sin responder todavía</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      ) : null}
+      <ComentariosAcuerdo annexId={anexo.id} slug={compania.slug} versiones={versiones} responde={esIwl} />
 
       {esFundadora && propuesto ? (
         <>
           <ComentarAnexo annexId={anexo.id} companyId={compania.id} slug={compania.slug} />
-          <AceptarAnexo id={anexo.id} slug={compania.slug} />
+          {vigente ? <AceptarAnexo id={anexo.id} version={vigente.id} slug={compania.slug} /> : null}
         </>
       ) : null}
 
@@ -216,6 +197,97 @@ export async function PropuestaAcuerdo({
           />
         </div>
       ) : null}
+    </div>
+  );
+}
+
+/** Lo que cambió de la propuesta anterior a esta. Lo que no sale, sigue igual */
+export function QueHaCambiado({ cambios, numero }: { cambios: Cambio[]; numero: number }) {
+  return (
+    <section aria-label="Qué ha cambiado" className="rounded-lg border border-filete bg-elevado px-4 py-3">
+      <h3 className="text-sm font-semibold text-titular">Qué ha cambiado respecto a la {numero - 1}.ª propuesta</h3>
+      {cambios.length === 0 ? (
+        <p className="mt-1 text-sm text-secundario">Nada: las cifras, los hitos y quién firma son los mismos.</p>
+      ) : (
+        <>
+          <ul className="mt-2 flex flex-col divide-y divide-filete">
+            {cambios.map((c) => (
+              <li key={c.campo} className="flex flex-col gap-0.5 py-2 text-sm [overflow-wrap:anywhere]">
+                <span className="font-medium text-titular">{c.campo}</span>
+                <span className="text-secundario">Antes: {c.antes}</span>
+                <span className="text-titular">Ahora: {c.despues}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1 text-xs text-metadato">Lo que no sale aquí sigue igual.</p>
+        </>
+      )}
+    </section>
+  );
+}
+
+/** Los comentarios con su respuesta, y sobre qué propuesta se hizo cada uno */
+async function ComentariosAcuerdo({
+  annexId,
+  slug,
+  versiones,
+  responde,
+}: {
+  annexId: string;
+  slug: string;
+  versiones: VersionLeida[];
+  responde: boolean;
+}) {
+  const supabase = await clienteServidor();
+  const { data } = await supabase
+    .from("anexo_comentarios")
+    .select("id, texto, created_at, respuesta, respondido_at")
+    .eq("annex_id", annexId)
+    .order("created_at");
+  const lista = (data ?? []).map((c) => ({ ...c, sobre: propuestaComentada(versiones, annexId, c.created_at) }));
+  if (!lista.length) return null;
+  const variasPropuestas = (propuestaVigente(versiones, annexId)?.numero ?? 1) > 1;
+  return (
+    <ul className="flex flex-col gap-3">
+      {lista.map((c) => (
+        <li key={c.id} className="flex flex-col gap-1.5 rounded-lg border border-filete px-4 py-3 text-sm">
+          <p className="text-xs text-metadato">
+            Comentario del {fecha(c.created_at)}
+            {variasPropuestas && c.sobre ? `, sobre la ${c.sobre}.ª propuesta` : ""}
+          </p>
+          <p className="whitespace-pre-wrap text-titular [overflow-wrap:anywhere]">{c.texto}</p>
+          {c.respuesta ? (
+            <div className="border-l-2 border-filete pl-3">
+              <p className="text-xs text-metadato">
+                Respuesta de Inception Woman Lab{c.respondido_at ? ` el ${fecha(c.respondido_at)}` : ""}
+              </p>
+              <p className="whitespace-pre-wrap text-secundario [overflow-wrap:anywhere]">{c.respuesta}</p>
+            </div>
+          ) : responde ? (
+            <ResponderComentarioAnexo id={c.id} slug={slug} />
+          ) : (
+            <p className="text-xs text-metadato">Sin responder todavía</p>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/**
+ * La última propuesta mientras IWL prepara otra (REVISION, 23 dic). El
+ * borrador no se le enseña a ella, pero tampoco se queda sin nada: ve lo
+ * último que se le propuso, en solo lectura, y lo que se ha hablado.
+ */
+export function PropuestaEnRevision({ propuesta, versiones, slug }: { propuesta: VersionLeida; versiones: VersionLeida[]; slug: string }) {
+  return (
+    <div className="flex flex-col gap-4 border-t border-filete px-4 py-4">
+      <p className="text-sm text-cuerpo">
+        Inception Woman Lab está preparando una propuesta nueva. Esta es la última, del {fecha(propuesta.created_at)}:
+        ya no se puede aceptar ni comentar. Cuando llegue la nueva te avisamos por correo, y aquí verás qué ha cambiado.
+      </p>
+      {propuesta.cambios ? <QueHaCambiado cambios={propuesta.cambios} numero={propuesta.numero!} /> : null}
+      <ComentariosAcuerdo annexId={propuesta.annex_id} slug={slug} versiones={versiones} responde={false} />
     </div>
   );
 }

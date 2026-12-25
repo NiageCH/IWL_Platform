@@ -58,6 +58,22 @@ const proponer = async (anexo: string, firmantes = [{ nombre: "Fundadora de Prue
     .eq("id", anexo)
     .select("id");
 
+/** La última propuesta de un Anexo: la que se acepta */
+async function vigente(anexo: string) {
+  const { data } = await clienteServicio()
+    .from("anexo_versiones")
+    .select("id")
+    .eq("annex_id", anexo)
+    .eq("momento", "propuesto")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .single();
+  return data!.id as string;
+}
+
+const aceptar = async (quien: SupabaseClient, anexo: string) =>
+  quien.rpc("aceptar_anexo", { p_anexo: anexo, p_version: await vigente(anexo) });
+
 const firmar = async (company: string) =>
   (await entrarComo(USUARIOS.equipoIwl)).rpc("firmar_acuerdo", {
     p_company: company,
@@ -223,12 +239,12 @@ describe("comentarlo y aceptarlo", () => {
     expect(iwl?.message).toMatch(/la acepta la fundadora/);
 
     const ajena = await entrarComo(USUARIOS.fundadoraMarea);
-    expect((await ajena.rpc("aceptar_anexo", { p_anexo: anexoAcel })).error).not.toBeNull();
+    expect((await ajena.rpc("aceptar_anexo", { p_anexo: anexoAcel, p_version: await vigente(anexoAcel) })).error).not.toBeNull();
 
     // Firmar antes de que la acepte, no
     expect((await firmar(acel)).error?.message).toMatch(/acepte la propuesta/);
 
-    const { error } = await ella.rpc("aceptar_anexo", { p_anexo: anexoAcel });
+    const { error } = await aceptar(ella, anexoAcel);
     expect(error).toBeNull();
     const { data } = await clienteServicio().from("annexes").select("status, aceptado_por").eq("id", anexoAcel).single();
     expect(data).toEqual({ status: "aceptado", aceptado_por: candidataId });
@@ -240,10 +256,64 @@ describe("comentarlo y aceptarlo", () => {
     const { data } = await clienteServicio().from("annexes").select("aceptado_at").eq("id", anexoAcel).single();
     expect(data!.aceptado_at).toBeNull();
 
+    // En borrador no ve el Anexo, pero sí la copia de lo último que se le propuso
+    const primera = await vigente(anexoAcel);
+    expect((await ella.from("annexes").select("id").eq("id", anexoAcel)).data).toEqual([]);
+    expect((await ella.from("anexo_versiones").select("id").eq("id", primera)).data).toEqual([{ id: primera }]);
+
     // Se cambia una cifra, y otra vez: propuesto y aceptado
     expect((await admin.from("annexes").update({ committed_hours: 140 }).eq("id", anexoAcel)).error).toBeNull();
     expect((await proponer(anexoAcel)).error).toBeNull();
-    expect((await ella.rpc("aceptar_anexo", { p_anexo: anexoAcel })).error).toBeNull();
+
+    // Con la página de antes abierta aceptaría unas cifras que ya no son
+    const vieja = await ella.rpc("aceptar_anexo", { p_anexo: anexoAcel, p_version: primera });
+    expect(vieja.error?.message).toMatch(/ha cambiado desde que abriste/);
+    expect((await ella.rpc("aceptar_anexo", { p_anexo: anexoAcel })).error?.message).toMatch(/ha cambiado desde que abriste/);
+
+    expect((await aceptar(ella, anexoAcel)).error).toBeNull();
+  });
+
+  it("con la propuesta en sus manos, la hoja de ruta que lleva no cambia; en borrador, sí", async () => {
+    const servicio = clienteServicio();
+    const admin = await entrarComo(USUARIOS.admin);
+    const organizar = (status: string) => admin.from("annexes").update({ status }).eq("id", anexoAcel);
+    expect((await organizar("borrador")).error).toBeNull();
+
+    const { data: etapa, error: sinEtapa } = await admin
+      .from("roadmap_stages")
+      .insert({ company_id: acel, name: "Tramo de prueba", objective: "Probar", order_index: 0 })
+      .select("id")
+      .single();
+    expect(sinEtapa).toBeNull();
+    const { data: hito, error: sinHito } = await admin
+      .from("milestones")
+      .insert({ company_id: acel, stage_id: etapa!.id, title: "Hito pactado", success_criteria: "Está hecho", due_date: "2027-03-01" })
+      .select("id")
+      .single();
+    expect(sinHito).toBeNull();
+    expect((await proponer(anexoAcel)).error).toBeNull();
+
+    // Ni dirección ni la clave de servicio: es integridad
+    for (const quien of [admin, servicio]) {
+      const mover = await quien.from("milestones").update({ due_date: "2027-09-01" }).eq("id", hito!.id);
+      expect(mover.error?.message).toMatch(/devuelve la propuesta a borrador/);
+      const quitar = await quien.from("milestones").delete().eq("id", hito!.id);
+      expect(quitar.error?.message).toMatch(/devuelve la propuesta a borrador/);
+      const otro = await quien
+        .from("milestones")
+        .insert({ company_id: acel, stage_id: etapa!.id, title: "Colado", success_criteria: "No" });
+      expect(otro.error?.message).toMatch(/devuelve la propuesta a borrador/);
+      const plazo = await quien.from("roadmap_stages").update({ ends_on: "2028-01-01" }).eq("id", etapa!.id);
+      expect(plazo.error?.message).toMatch(/devuelve la propuesta a borrador/);
+    }
+    // El trabajo sobre el hito sigue: lo pactado es qué y cuándo, no cómo va
+    expect((await servicio.from("milestones").update({ status: "en_curso" }).eq("id", hito!.id)).error).toBeNull();
+
+    expect((await organizar("borrador")).error).toBeNull();
+    expect((await admin.from("roadmap_stages").delete().eq("id", etapa!.id)).error).toBeNull();
+    await servicio.from("milestones").delete().eq("id", hito!.id);
+    expect((await proponer(anexoAcel)).error).toBeNull();
+    expect((await aceptar(ella, anexoAcel)).error).toBeNull();
   });
 });
 
@@ -297,10 +367,10 @@ describe("firmar el Acuerdo", () => {
       .order("created_at");
     type Copia = { id: string; momento: string; contenido: { committed_hours: number; signed_on: string | null }; autor_nombre: string | null };
     const copias = (suyas ?? []) as Copia[];
-    expect(copias.map((v) => v.momento)).toEqual(["propuesto", "propuesto", "firmado"]);
+    expect(copias.map((v) => v.momento)).toEqual(["propuesto", "propuesto", "propuesto", "propuesto", "firmado"]);
     // La primera propuesta guarda las cifras de entonces, no las de ahora
-    expect(copias.map((v) => Number(v.contenido.committed_hours))).toEqual([120, 140, 140]);
-    expect(copias[2].contenido.signed_on).toBe("2026-11-10");
+    expect(copias.map((v) => Number(v.contenido.committed_hours))).toEqual([120, 140, 140, 140, 140]);
+    expect(copias.at(-1)!.contenido.signed_on).toBe("2026-11-10");
     // Quien propuso queda con su nombre
     expect(copias[0].autor_nombre).toBeTruthy();
 
@@ -354,7 +424,7 @@ describe("firmar el Acuerdo", () => {
     expect(
       (await segunda.auth.signInWithPassword({ email: `rls.acuerdo.cons.${SELLO}@ejemplo.test`, password: CLAVE })).error,
     ).toBeNull();
-    expect((await segunda.rpc("aceptar_anexo", { p_anexo: anexoCons })).error).toBeNull();
+    expect((await aceptar(segunda, anexoCons)).error).toBeNull();
 
     const { data: validados } = await clienteServicio().from("dd_items").select("id").eq("company_id", cons).eq("status", "validado");
     expect(validados).toEqual([]);
