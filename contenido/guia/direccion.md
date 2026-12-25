@@ -78,7 +78,7 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 En [Administración](/admin):
 
 - **Compañías y cohortes**: dar de alta compañías y cohortes.
-- **Personas y accesos**: dar de alta a alguien y darle acceso.
+- **Personas y accesos**: dos pestañas. En **Internos**, dirección, equipo, Niage y mentores; ahí está **Dar de alta a una persona**. En **Fundadoras**, las cuentas agrupadas por proyecto; se abre en las que están en curso, y al final salen las que se han quedado sin proyecto. Lo que se hace con cada persona está en su menú **⋯**: sus datos, su rol, sus proyectos, su contraseña y su acceso.
 - **Hoja de ruta**: los hitos fundamentales de los cuatro tramos. Se añaden, se retiran, se ordenan con **Subir** y **Bajar** y se cambian sus textos. Nada de esto toca las hojas de ruta ya hechas ni las firmadas. Retirar un hito no lo borra: deja de salir en las nuevas, y se puede volver a usar. En **Editar** marcas si **condiciona invertible**: una compañía solo se gradúa con todos los suyos validados. Por defecto lo llevan los cuatro del tramo 4.
 - **Evaluación técnica**: los criterios del due diligence técnico.
 - **Programa y umbrales**: el NDA, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.

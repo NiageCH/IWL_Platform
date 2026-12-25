@@ -2213,3 +2213,12 @@ Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguí
 - **Los valores `nda` y `entrada` de los pasos se quedan**, y las columnas también. Quitar un valor de un enum obliga a recrear el tipo y todo lo que lo usa, y el historial de una candidatura antigua los nombra. Un guardián, `candidaturas_paso_retirado`, impide que nadie vuelva a entrar en ellos.
 - **Ese guardián no se exime sin sesión.** Es de integridad: ninguna pantalla sabe qué hacer ya con una candidatura en esos pasos, la ponga quien la ponga.
 - **La única puerta a la compañía es el acta de preselección.** Las pruebas que firmaban desde la ficha preparan ahora su compañía con un acta de verdad.
+
+## 2026-12-25 · Personas y accesos: Internos por papel, Fundadoras por proyecto
+
+- **La pestaña la decide el rol de la persona**, no sus proyectos: dirección, equipo, Niage y mentores en Internos; fundadoras, lectura externa y candidatas en Fundadoras. Quién cae en cada grupo está en `lib/personas.ts`, probado aparte.
+- **«Sin proyecto» incluye a quien solo tiene uno descartado.** El descarte archiva la compañía pero conserva a su equipo, para que al reabrirla vuelva con él. Sin esa regla, su fundadora solo saldría al pulsar «Descartadas».
+- **El panel cuelga de la lista y no de la fila.** Al cambiar el rol, la persona pasa de grupo o de pestaña y su fila se desmonta: el acuse se iría con ella.
+- **Los paneles de alta y de contraseña solo se cierran con su botón** (`fijo` en `PanelLateral`). Enseñan una contraseña que no se vuelve a ver, y pulsar fuera o Escape se la llevaría.
+- **El rol se cambia solo con «Cambiar el rol».** «Editar» también lo cambiaba, sin la comprobación que impide que dirección se lo quite a sí misma.
+- **El último acceso es el más reciente entre la entrada y la última renovación de la sesión.** `last_sign_in_at` solo se mueve al entrar, y quien no cierra la sesión parecería llevar meses sin aparecer.

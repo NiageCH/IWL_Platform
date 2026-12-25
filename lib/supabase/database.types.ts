@@ -4887,7 +4887,7 @@ isOneToOne: false
                   ]
                 },"admin_personas": {
                   Row: {
-                    "archived_at": string | null,"asignaciones": Json | null,"bio": string | null,"correo_editable": boolean | null,"created_at": string | null,"cv_path": string | null,"email": string | null,"expertise": (string)[] | null,"full_name": string | null,"id": string | null,"is_active": boolean | null,"job_title": string | null,"last_name": string | null,"linkedin_url": string | null,"organization_name": string | null,"photo_path": string | null,"role": Database["public"]['Enums']["app_role"] | null,"tiene_actividad": boolean | null
+                    "archived_at": string | null,"asignaciones": Json | null,"bio": string | null,"correo_editable": boolean | null,"created_at": string | null,"cv_path": string | null,"email": string | null,"expertise": (string)[] | null,"full_name": string | null,"id": string | null,"is_active": boolean | null,"job_title": string | null,"last_name": string | null,"linkedin_url": string | null,"organization_name": string | null,"photo_path": string | null,"role": Database["public"]['Enums']["app_role"] | null,"tiene_actividad": boolean | null,"ultimo_acceso": string | null
                   }
                   Relationships: [
                     

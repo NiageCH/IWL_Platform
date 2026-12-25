@@ -901,12 +901,14 @@ export async function borrarCompania(formData: FormData): Promise<Resultado> {
  * El correo no se toca: es su identidad en `auth.users` y cambiarlo la
  * dejaría sin poder entrar. Si alguien cambia de correo, se le da de alta con
  * el nuevo y se archiva el viejo.
+ *
+ * El rol tampoco: se cambia con `cambiarRol`, que es quien impide que la
+ * dirección se lo quite a sí misma. Desde aquí se podía, sin esa comprobación.
  */
 const esquemaEditarPersona = z.object({
   id: uuid,
   full_name: textoObligatorio(2, "¿Cómo se llama?"),
   last_name: textoOpcional,
-  role: z.enum(ROLES),
   job_title: textoOpcional,
   expertise: areas,
   bio: textoOpcional,

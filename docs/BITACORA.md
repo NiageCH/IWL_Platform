@@ -7,6 +7,40 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Personas y accesos, en dos pestañas · commit (este)
+
+**Qué cambió**
+- **Internos**: dirección, equipo, Niage y mentores, en una tarjeta por papel, con chips y su número. Aquí se da de alta a alguien.
+- **Fundadoras**: las cuentas agrupadas por proyecto, con su estado. Se abre en «En curso»; preseleccionadas, en el programa, descartadas y cerradas, a un clic. «Sin proyecto», al final.
+- **Cada fila** dice correo, papel, último acceso y si está activa, sin entrar todavía o sin acceso. En Internos, también sus proyectos.
+- **Todas las acciones van en el menú ⋯** y se abren en el panel lateral. No queda ningún formulario suelto en la lista.
+- **Buscador** por nombre o correo en la pestaña abierta. La pestaña queda en la dirección: `#internos`, `#fundadoras`.
+- **Una migración**, `20261228100000_ultimo_acceso.sql`: la vista de personas dice cuándo entró cada una. Solo lo ve IWL, y cada cual el suyo.
+- Guía de dirección y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **La fundadora de una descartada sale en «Sin proyecto»** aunque siga unida a su compañía archivada, y dice de cuál viene.
+- **Un proyecto sin ninguna cuenta no sale** en Fundadoras.
+- **Una compañía archivada del programa cuenta como cerrada**, con la palabra «Archivada».
+- **El buscador no mira el chip elegido**: busca en toda la pestaña.
+- **Un chip más, «Todos»**, en Internos, que es como se abre.
+- **El alta propone «Mentoría»** y no «Fundadora»: la cuenta de una fundadora se crea sola al preseleccionarla. Se puede elegir igual.
+- **«Editar» ya no cambia el rol.** Se cambia con «Cambiar el rol». Desde «Editar», dirección podía quitarse el suyo y quedarse fuera.
+- **Archivar pide confirmarlo** en el panel. Antes era un clic. «Reactivar» se llama «Devolver el acceso».
+- **Los paneles de alta y de contraseña solo se cierran con su botón**, para no perder la contraseña al pulsar fuera.
+
+**Qué necesito que decidas**
+- Nada nuevo.
+
+**Estado**
+- Unitarias 371, RLS 395, tsc y eslint limpios.
+- Interfaz: 496 en verde y 6 saltadas en una pasada entera. Fallaban dos, la misma prueba nueva en los dos navegadores, por cómo preparaba el descarte. Corregida y repetida dos veces por navegador, pasa.
+- Capturas de las dos pestañas, en escritorio y móvil, en `docs/constancia/IWL_Personas_*`. No se versionan: la semilla local lleva gente de verdad.
+- **Sin desplegar**, igual que la limpieza. Entre las dos, dos migraciones.
+
+**Siguiente**
+- Versiones de la propuesta de Acuerdo, y varios adjuntos al presentarse.
+
 ## 2026-12-25 · Fuera el proceso anterior del NDA · commit (este)
 
 **Qué cambió**

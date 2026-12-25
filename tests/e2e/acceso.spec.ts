@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USUARIOS, borrarCuenta, consultar, darGuiaPorVista, entrarComo } from "./entrada";
+import { USUARIOS, borrarCuenta, consultar, darGuiaPorVista, entrarComo, accionPersona } from "./entrada";
 
 /**
  * Entrada con contraseña.
@@ -91,6 +91,7 @@ test("la dirección pone la contraseña al dar de alta y se enseña una vez", as
   // Se enseña para poder copiarla, y se avisa de que no se repite
   await expect(page.getByText(/tres-palabras-y-42/)).toBeVisible();
   await expect(page.getByText(/no se vuelve a enseñar/)).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar" }).click();
 
   // Y sirve para entrar
   /*
@@ -150,6 +151,7 @@ test("la dirección restablece la contraseña de alguien que ya entró", async (
   await alta.locator('input[name="password"]').fill("la-de-siempre-77");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
   await expect(page.getByText(/la-de-siempre-77/)).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar" }).click();
 
   // Entra una vez: a partir de aquí ya no es un alta, es un restablecimiento
   /*
@@ -170,10 +172,8 @@ test("la dirección restablece la contraseña de alguien que ya entró", async (
 
   // Y la dirección se la restablece
   await entrarComo(page, USUARIOS.admin, "/admin/personas");
-  const fila = page.locator("li").filter({ hasText: correo }).last();
-
   // El verbo cambia: ya no se «pone», se «restablece»
-  await fila.getByRole("button", { name: "Restablecer contraseña" }).click();
+  const fila = await accionPersona(page, correo, "Restablecer contraseña");
   await fila.getByRole("button", { name: "Generar" }).click();
 
   const campo = fila.locator('input[name="password"]');
@@ -188,7 +188,10 @@ test("la dirección restablece la contraseña de alguien que ya entró", async (
    */
   await expect(page.getByText(/Contraseña puesta para/)).toBeVisible();
   await expect(campo).toHaveValue(nueva);
-  await expect(fila.getByRole("button", { name: "Hecho" })).toBeVisible();
+  // Ni Escape ni pulsar fuera se la llevan: se cierra a mano
+  await page.keyboard.press("Escape");
+  await expect(campo).toHaveValue(nueva);
+  await fila.getByRole("button", { name: "Hecho" }).click();
 
   // Y la contraseña nueva entra
   /*
@@ -227,12 +230,11 @@ test("la dirección no se restablece su propia contraseña desde el panel", asyn
 
   const mia = page.locator("li").filter({ hasText: USUARIOS.admin }).first();
 
-  await expect(
-    mia.getByRole("button", { name: /contraseña/ }),
-  ).toHaveCount(0);
+  await mia.getByRole("button", { name: /^Acciones de/ }).click();
+  await expect(mia.getByRole("menuitem", { name: /(Poner|Restablecer) contraseña/ })).toHaveCount(0);
 
   // Y en su lugar se dice dónde sí
-  const salida = mia.getByRole("link", { name: /Mi cuenta/ });
+  const salida = mia.getByRole("menuitem", { name: /Mi cuenta/ });
   await expect(salida).toBeVisible();
   await salida.click();
   await expect(page).toHaveURL(/\/perfil/);
@@ -255,6 +257,7 @@ test("la contraseña que pone la dirección se cambia al entrar", async ({ page 
   await alta.locator('input[name="password"]').fill("la-primera-clave-9");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
   await expect(page.getByText(/la-primera-clave-9/)).toBeVisible();
+  await page.getByRole("button", { name: "Cerrar" }).click();
 
   /*
    * Salir ya lleva a `/entrar`: se espera a que llegue en vez de pedirlo

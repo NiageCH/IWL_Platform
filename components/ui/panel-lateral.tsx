@@ -23,11 +23,17 @@ export function PanelLateral({
   abierto,
   titulo,
   onCerrar,
+  fijo = false,
   children,
 }: {
   abierto: boolean;
   titulo: string;
   onCerrar: () => void;
+  /**
+   * Solo se cierra con su botón: ni Escape ni pulsar fuera. Para lo que se
+   * enseña una sola vez, como una contraseña recién puesta.
+   */
+  fijo?: boolean;
   children: ReactNode;
 }) {
   const panel = useRef<HTMLDivElement>(null);
@@ -44,7 +50,7 @@ export function PanelLateral({
     document.body.style.overflow = "hidden";
 
     function escape(e: KeyboardEvent) {
-      if (e.key === "Escape") onCerrar();
+      if (e.key === "Escape" && !fijo) onCerrar();
     }
     document.addEventListener("keydown", escape);
 
@@ -53,7 +59,7 @@ export function PanelLateral({
       document.body.style.overflow = scroll;
       foco.current?.focus();
     };
-  }, [abierto, onCerrar]);
+  }, [abierto, fijo, onCerrar]);
 
   if (!abierto) return null;
 
@@ -65,7 +71,7 @@ export function PanelLateral({
       */}
       <div
         aria-hidden="true"
-        onClick={onCerrar}
+        onClick={fijo ? undefined : onCerrar}
         className="fixed inset-0 z-30 bg-hundido/60"
       />
 

@@ -551,17 +551,23 @@ add(M, "/admin/personas", "admin@iwl.test", "Crear una persona con su contraseñ
     "Dar de alta a una persona. Dejar la contraseña en blanco para que la genere ella.",
     "Se enseña la contraseña generada —tres palabras y un número, dictable por teléfono— con aviso de que no se repite.")
 add(M, "/admin/personas", "admin@iwl.test", "Restablecer la contraseña de alguien que se quedó fuera",
-    "En la fila de esa persona: «Restablecer contraseña» → Generar → Guardar contraseña.",
+    "En la fila de esa persona: menú ⋯ → «Restablecer contraseña» → Generar → Guardar contraseña.",
     "El panel SE QUEDA ABIERTO con la contraseña a la vista y botón de copiar, hasta pulsar Hecho. Y entra con ella.")
 add(M, "/admin/personas", "admin@iwl.test", "El verbo cambia según el caso",
-    "Comparar la fila de alguien que nunca entró con la de alguien que sí.",
+    "Comparar el menú ⋯ de alguien que nunca entró con el de alguien que sí.",
     "«Poner contraseña» en la primera, «Restablecer contraseña» en la segunda.")
 add(M, "/admin/personas", "admin@iwl.test", "La propia NO se cambia desde el panel",
-    "Buscar el botón de contraseña en tu propia fila.",
-    "No está. En su lugar, «Tu contraseña se cambia en Mi cuenta», que lleva a /perfil. Desde el panel te echaría la sesión.")
-add(M, "/admin/personas", "admin@iwl.test", "La lista se puede recorrer",
-    "Mirar la lista entera de personas.",
-    "Por cada una: nombre, posición, correo y dónde está asignada. Ni áreas ni biografía: eso está en su ficha.")
+    "Buscar la contraseña en tu propio menú ⋯.",
+    "No está. En su lugar, «Tu contraseña, en Mi cuenta», que lleva a /perfil. Desde el panel te echaría la sesión.")
+add(M, "/admin/personas", "admin@iwl.test", "Internos, por papel",
+    "Abrir Personas y accesos y pulsar los chips de papel.",
+    "Dirección, Equipo, Niage y Mentores, cada uno con su número. Por persona: nombre, correo, papel, proyectos, último acceso y estado.")
+add(M, "/admin/personas#fundadoras", "admin@iwl.test", "Fundadoras, por proyecto",
+    "Abrir la pestaña, cambiar de chip y recargar la página.",
+    "Un grupo por proyecto con su estado; se abre en «En curso». Al recargar sigue en Fundadoras. Quien se quedó sin proyecto sale al final.")
+add(M, "/admin/personas", "admin@iwl.test", "Buscar a alguien",
+    "Escribir parte de un nombre o de un correo en cada pestaña.",
+    "Busca en la pestaña abierta, sin que importen las tildes ni el chip elegido. Si no hay nadie, propone la otra pestaña.")
 add(M, "/admin/personas/<id>", "admin@iwl.test", "La ficha de una persona",
     "Pulsar sobre el nombre de alguien.",
     "Se abre su ficha: proyectos, horas imputadas, tareas abiertas, áreas, descripción y asignaciones con detalle.")
@@ -569,7 +575,7 @@ add(M, "/admin/personas/<id>", "admin@iwl.test", "Adjuntar un CV",
     "En «Quién es», adjuntar un PDF y luego abrirlo.",
     "Se guarda y se abre con enlace firmado. Lo ve IWL y la propia persona; nadie más.")
 add(M, "/admin/personas", "admin@iwl.test", "Asignar a una compañía y cambiar el papel",
-    "Asignar una persona a una compañía, cambiarle el papel y quitar la asignación.",
+    "Menú ⋯ → «Sus proyectos»: asignar una compañía, con otro papel, y quitar la asignación.",
     "Las tres funcionan. El papel va en la asignación, no en la persona.")
 add(M, "/admin/personas", "admin@iwl.test", "Corregir un correo mal escrito",
     "Corregir el correo de una cuenta.",

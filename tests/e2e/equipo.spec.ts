@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USUARIOS, borrar, borrarCuenta, entrarComo } from "./entrada";
+import { USUARIOS, borrar, borrarCuenta, entrarComo, accionPersona } from "./entrada";
 
 /**
  * Montar el equipo de un proyecto y saber quién es cada quien.
@@ -115,6 +115,7 @@ test("el cargo y las áreas se cargan al dar de alta y se ven después", async (
    * La lista llevaba dentro todo lo que se sabe de cada una y con
    * diecinueve personas era un muro por el que no se podía buscar a nadie.
    */
+  await page.getByRole("button", { name: "Cerrar" }).click();
   const fila = page.locator("li", { hasText: CORREO }).first();
   await expect(fila.getByText("Directora de algo")).toBeVisible();
   await expect(fila.getByText("Impacto social")).toHaveCount(0);
@@ -134,8 +135,7 @@ test("el correo se corrige mientras esa persona no haya entrado", async ({
   await entrarComo(page, USUARIOS.admin, "/admin/personas");
 
   // Recién dada de alta: nunca ha entrado
-  const nueva = page.locator("li", { hasText: CORREO }).first();
-  await nueva.getByText("Corregir el correo").click();
+  const nueva = await accionPersona(page, CORREO, "Corregir el correo");
 
   const formulario = nueva.locator("form", {
     has: page.locator('input[name="email"]'),
@@ -143,7 +143,8 @@ test("el correo se corrige mientras esa persona no haya entrado", async ({
   await formulario.locator('input[name="email"]').fill(CORREGIDO);
   await formulario.getByRole("button", { name: "Corregir" }).click();
 
-  await expect(page.getByText(CORREGIDO)).toBeVisible();
+  await expect(page.locator("li", { hasText: CORREGIDO })).toBeVisible();
+  await nueva.getByRole("button", { name: "Cerrar" }).click();
 
   /*
    * Y a quien sí ha entrado se le explica por qué no.
@@ -153,7 +154,7 @@ test("el correo se corrige mientras esa persona no haya entrado", async ({
    * hacerlo en esta misma prueba. Cualquier otra depende de lo que haya
    * pasado antes en la base.
    */
-  const conAcceso = page.locator("li", { hasText: "admin@iwl.test" }).first();
+  const conAcceso = await accionPersona(page, "admin@iwl.test", "Corregir el correo");
   await expect(
     conAcceso.getByText("El correo ya no se cambia: ha entrado con él"),
   ).toBeVisible();

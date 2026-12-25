@@ -633,3 +633,14 @@ export async function quitarSesiones(ids: string[]): Promise<void> {
     await sql.end();
   }
 }
+
+/**
+ * En Personas y accesos: abre el menú ⋯ de alguien, elige una acción y
+ * devuelve el panel que se abre.
+ */
+export async function accionPersona(page: Page, correo: string, accion: string): Promise<Locator> {
+  const fila = page.locator("li").filter({ hasText: correo }).first();
+  await fila.getByRole("button", { name: /^Acciones de/ }).click();
+  await fila.getByRole("menuitem", { name: accion }).click();
+  return page.getByRole("dialog");
+}

@@ -14,6 +14,7 @@ import {
 import { CvDePersona } from "@/components/formularios/admin";
 import { nombrePersona, papel } from "@/lib/etiquetas";
 import { firmarFotos } from "@/lib/datos/logos";
+import { nombreRol } from "@/lib/personas";
 import { Avatar, EnlaceLinkedin } from "@/components/ui/persona";
 import { fecha, numero } from "@/lib/utils";
 
@@ -142,12 +143,12 @@ export default async function FichaPersona({
       */}
       <div className="mb-8 grid gap-6 lg:grid-cols-2">
         <Bloque>
-          <TituloBloque accion={<Metadato>{papel(ficha.role ?? "")}</Metadato>}>
+          <TituloBloque accion={<Metadato>{nombreRol(ficha.role ?? "")}</Metadato>}>
             Áreas
           </TituloBloque>
           {(ficha.expertise ?? []).length === 0 ? (
             <SinDatos>
-              Sin áreas apuntadas. Se añaden desde Editar, en la lista de
+              Sin áreas apuntadas. Se añaden con «Editar los datos», en la lista de
               personas.
             </SinDatos>
           ) : (
@@ -169,7 +170,7 @@ export default async function FichaPersona({
             </p>
           ) : (
             <SinDatos>
-              Sin descripción. Se escribe desde Editar, en la lista de personas.
+              Sin descripción. Se escribe con «Editar los datos», en la lista de personas.
             </SinDatos>
           )}
           {/*

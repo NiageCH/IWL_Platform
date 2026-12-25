@@ -139,7 +139,7 @@ test("el botón principal es una cápsula en mayúsculas", async ({ page }) => {
 
   // «Asignar» es secundario; el de cápsula es el principal de cada formulario
   await page.getByText("Dar de alta a una persona").click();
-  const boton = page.getByRole("button", { name: "Dar de alta" }).first();
+  const boton = page.getByRole("dialog").getByRole("button", { name: "Dar de alta", exact: true });
   const estilo = await boton.evaluate((e) => {
     const s = getComputedStyle(e);
     return { radio: s.borderRadius, caja: s.textTransform, fondo: s.backgroundColor };

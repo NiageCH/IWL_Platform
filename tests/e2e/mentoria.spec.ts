@@ -5,8 +5,7 @@ import {
   borrar,
   consultar,
   entrarComo,
-  elegirSituacion,
-} from "./entrada";
+  elegirSituacion, accionPersona } from "./entrada";
 
 /*
  * Ninguna de las tres del seed archivada al empezar.
@@ -73,7 +72,8 @@ test("una mentora coordina un proyecto y apoya en otro", async ({ page }) => {
 test("el papel de mentoría a secas ya no se ofrece", async ({ page }) => {
   await entrarComo(page, USUARIOS.admin, "/admin/personas");
 
-  const papeles = page.locator('select[name="member_role"]').first();
+  const panel = await accionPersona(page, "mentor2@iwl.test", "Sus proyectos");
+  const papeles = panel.locator('select[name="member_role"]');
   await expect(papeles.locator("option", { hasText: "coordina el proyecto" })).toHaveCount(1);
   await expect(papeles.locator("option", { hasText: "Mentoría · apoyo" })).toHaveCount(1);
   await expect(papeles.locator('option[value="mentor"]')).toHaveCount(0);
@@ -82,7 +82,7 @@ test("el papel de mentoría a secas ya no se ofrece", async ({ page }) => {
 test("al asignar mentoría se piden las horas acordadas", async ({ page }) => {
   await entrarComo(page, USUARIOS.admin, "/admin/personas");
 
-  const fila = page.locator("li", { hasText: "mentor2@iwl.test" }).first();
+  const fila = await accionPersona(page, "mentor2@iwl.test", "Sus proyectos");
   const papeles = fila.locator('select[name="member_role"]');
 
   // Con un papel que no es de mentoría no hay horas que acordar
@@ -101,15 +101,15 @@ test("al asignar mentoría se piden las horas acordadas", async ({ page }) => {
 test("no se ofrece borrar a quien tiene trabajo a su nombre", async ({ page }) => {
   await entrarComo(page, USUARIOS.admin, "/admin/personas");
 
-  const conTrabajo = page.locator("li", { hasText: "revisor@niage.test" }).first();
-  await expect(
-    conTrabajo.getByText("No se puede borrar: tiene trabajo a su nombre"),
-  ).toBeVisible();
-  await expect(conTrabajo.getByRole("button", { name: "Borrar" })).toHaveCount(0);
+  const conTrabajo = await accionPersona(page, "revisor@niage.test", "Borrar");
+  await expect(conTrabajo.getByText("No se puede borrar: tiene trabajo a su nombre")).toBeVisible();
+  await expect(conTrabajo.getByRole("button", { name: "Borrar definitivamente" })).toHaveCount(0);
+  await conTrabajo.getByRole("button", { name: "Cerrar" }).click();
 
   // Y sí a quien no ha dejado rastro
-  const sinTrabajo = page.locator("li", { hasText: "cto@marea.test" }).first();
-  await expect(sinTrabajo.getByRole("button", { name: "Borrar" })).toBeVisible();
+  await page.getByRole("link", { name: /^Fundadoras/ }).click();
+  const sinTrabajo = await accionPersona(page, "cto@marea.test", "Borrar");
+  await expect(sinTrabajo.getByRole("button", { name: "Borrar definitivamente" })).toBeVisible();
 });
 
 test("una compañía con trabajo registrado se archiva, no se borra", async ({
