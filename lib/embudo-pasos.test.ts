@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PASOS_CORREGIBLES, avanceDe, estadoSinActa } from "@/lib/embudo";
+import { PASOS_CORREGIBLES, PLAZOS_SIN_ACTA, avanceDe, estadoSinActa, plazosSinActa } from "@/lib/embudo";
 import { problemaMensaje } from "@/lib/comite";
 
 describe("los pasos que avanzan solos (REVISION, 25 dic)", () => {
@@ -15,7 +15,13 @@ describe("los pasos que avanzan solos (REVISION, 25 dic)", () => {
   });
 
   it("sin acta: a la semana se pregunta, a las dos está vencido", () => {
-    expect([6, 7, 13, 14].map(estadoSinActa)).toEqual([null, "atencion", "atencion", "vencido"]);
+    expect([6, 7, 13, 14].map((d) => estadoSinActa(d, PLAZOS_SIN_ACTA))).toEqual([null, "atencion", "atencion", "vencido"]);
+  });
+
+  it("los plazos salen del ajuste, y sin él, los de partida", () => {
+    expect(plazosSinActa({ atencion_dias: 3, vencido_dias: 5 })).toEqual({ atencion: 3, vencido: 5 });
+    expect(plazosSinActa(undefined)).toEqual(PLAZOS_SIN_ACTA);
+    expect(plazosSinActa({ atencion_dias: "x" })).toEqual(PLAZOS_SIN_ACTA);
   });
 });
 

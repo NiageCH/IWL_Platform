@@ -150,6 +150,26 @@ export async function guardarTopeEntrada(formData: FormData): Promise<Resultado>
   );
 }
 
+/** Cuándo se pregunta si una reunida va a comité o se descarta */
+export async function guardarPlazosSinActa(formData: FormData): Promise<Resultado> {
+  const dias = z.coerce.number().int("Días enteros.").min(1, "Al menos un día.").max(180, "Como mucho 180 días.");
+  const { datos, fallo } = validar(
+    z
+      .object({ atencion_dias: dias, vencido_dias: dias })
+      .refine((d) => d.vencido_dias > d.atencion_dias, {
+        path: ["vencido_dias"],
+        message: "Vencido tiene que ser después de atención.",
+      }),
+    formData,
+  );
+  if (fallo) return fallo;
+  return guardarAjuste(
+    "reunion_sin_acta_dias",
+    datos,
+    `Guardado. Se pregunta a los ${datos.atencion_dias} días de la reunión, y estará vencido a los ${datos.vencido_dias}.`,
+  );
+}
+
 /**
  * El avance del mes (REVISION, 20 nov): desde qué día se le pide el de ese
  * mes, y qué día del mes siguiente vence. Hasta el 28, que todos los meses

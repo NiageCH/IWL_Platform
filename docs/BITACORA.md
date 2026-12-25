@@ -7,6 +7,33 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Los plazos de la reunión sin acta, editables; producción leída y desplegada · commit (este)
+
+**Qué cambió**
+- **Desplegado lo anterior** (`39a07bc`), por encargo de Rodrigo: push a `main`, migración `20261225100000` y Vercel. `/entrar` y `/presentarse` cargan, y `/embudo` sin sesión lleva a la entrada. No se ha entrado con ninguna cuenta.
+- **Administración → Programa y umbrales → «Reunida y sin acta de comité»**: los días para preguntar y para darlo por vencido. De partida, 7 y 14. Van en el ajuste `reunion_sin_acta_dias`, con la migración `20261226100000_plazos_sin_acta.sql`, y los usan la portada, la franja, el contador y el resumen.
+- Guía de dirección y `docs/AVISOS.md`, al día.
+
+**Producción, solo leyendo**
+- Hay una candidatura y es del proceso nuevo: NDA por casilla, acta de preselección cerrada y ficha. **No queda ninguna del proceso anterior**, ni compañías sin candidatura, ni NDA firmados de otra forma. Se puede quitar la vía vieja.
+- Esa candidatura está preseleccionada y **sin cuenta**: su acta se cerró antes de que la cuenta se creara sola. Hay que pulsar «Crear su cuenta y enviar el acceso» en su ficha.
+- **El modo pruebas sigue activo**: solo salen correos a los dominios permitidos.
+
+**Qué decidí yo**
+- «Vencido» tiene que ser mayor que «preguntar»: iguales, el aviso nacería vencido.
+- Entre 1 y 180 días, como el tope del diagnóstico.
+
+**Qué necesito que decidas**
+- Nada nuevo.
+
+**Estado**
+- Unitarias 372, RLS 405, interfaz 498 (una pasada entera), tsc y eslint limpios.
+- **Sin desplegar.** Para producción: `supabase db push`, con una migración, y luego `vercel --prod`.
+
+**Siguiente**
+- Quitar lo que solo servía al proceso anterior: firmar desde la ficha, «NDA enviado» en pantallas y «Registrar el NDA firmado fuera».
+- Personas y accesos en dos pestañas, versiones de la propuesta y adjuntos múltiples.
+
 ## 2026-12-25 · Los pasos avanzan solos, la cuenta de la preseleccionada también, y guías al día · commit (este)
 
 Son las dos entradas de REVISION del 25 dic sobre pasos y cuenta automáticos, más el mensaje de descarte del 24 dic. Personas y accesos en dos pestañas, las versiones de la propuesta y los adjuntos múltiples van después, en sus commits.

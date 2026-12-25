@@ -221,14 +221,30 @@ export function avanceDe(codigo: EstadoCandidatura) {
 
 /**
  * Días desde la última reunión, anotada y sin acta, a partir de los que se
- * pregunta si va a comité o se descarta. Una semana es lo que se tarda en
- * juntar al comité; a las dos, ella lleva demasiado sin respuesta.
+ * pregunta si va a comité o se descarta. Se fijan en Administración →
+ * Programa (`reunion_sin_acta_dias`); estos son los de partida, los que
+ * aprobó Rodrigo el 25 dic.
  */
-export const DIAS_SIN_ACTA = { atencion: 7, vencido: 14 } as const;
+export interface PlazosSinActa {
+  atencion: number;
+  vencido: number;
+}
 
-export function estadoSinActa(dias: number): "atencion" | "vencido" | null {
-  if (dias >= DIAS_SIN_ACTA.vencido) return "vencido";
-  return dias >= DIAS_SIN_ACTA.atencion ? "atencion" : null;
+export const PLAZOS_SIN_ACTA: PlazosSinActa = { atencion: 7, vencido: 14 };
+
+/** Los plazos del ajuste. Lo que falte o no sea un número, el de partida */
+export function plazosSinActa(valor: unknown): PlazosSinActa {
+  const v = (valor ?? {}) as { atencion_dias?: unknown; vencido_dias?: unknown };
+  const dias = (x: unknown, partida: number) => (typeof x === "number" && x > 0 ? x : partida);
+  return {
+    atencion: dias(v.atencion_dias, PLAZOS_SIN_ACTA.atencion),
+    vencido: dias(v.vencido_dias, PLAZOS_SIN_ACTA.vencido),
+  };
+}
+
+export function estadoSinActa(dias: number, plazos: PlazosSinActa): "atencion" | "vencido" | null {
+  if (dias >= plazos.vencido) return "vencido";
+  return dias >= plazos.atencion ? "atencion" : null;
 }
 
 /**

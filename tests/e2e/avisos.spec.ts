@@ -287,7 +287,9 @@ test("una candidatura nueva avisa a dirección y al equipo; al abrirla pasa a re
 test("con la reunión anotada hace una semana y sin acta, se pregunta si va a comité o se descarta", async ({ page }) => {
   const nombre = `Avisos Sin Acta ${SELLO}`;
   const c = await candidatura(nombre);
+  const [plazos] = await consultar<{ value: unknown }>("platform_settings", { key: "eq.reunion_sin_acta_dias" }, "value");
   try {
+    await actualizar("platform_settings", { key: "eq.reunion_sin_acta_dias" }, { value: { atencion_dias: 7, vencido_dias: 14 } });
     await actualizar("candidaturas", { id: `eq.${c.id}` }, { estado: "reunion" });
     const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
     const r = await insertar<{ id: string }>("candidatura_reuniones", {
@@ -302,6 +304,12 @@ test("con la reunión anotada hace una semana y sin acta, se pregunta si va a co
     await entrarComo(page, USUARIOS.admin, "/cartera");
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await expect(aviso).toHaveCount(0);
+
+    // Con el plazo más corto, sí: lo fija Administración → Programa
+    await actualizar("platform_settings", { key: "eq.reunion_sin_acta_dias" }, { value: { atencion_dias: 2, vencido_dias: 14 } });
+    await page.reload();
+    await expect(aviso).toContainText("Hace 3 días");
+    await actualizar("platform_settings", { key: "eq.reunion_sin_acta_dias" }, { value: { atencion_dias: 7, vencido_dias: 14 } });
 
     await actualizar("candidatura_reuniones", { id: `eq.${r.id}` }, { celebrada_on: hace(8) });
     await page.reload();
@@ -319,6 +327,7 @@ test("con la reunión anotada hace una semana y sin acta, se pregunta si va a co
     await page.goto("/cartera");
     await expect(aviso).toHaveCount(0);
   } finally {
+    await actualizar("platform_settings", { key: "eq.reunion_sin_acta_dias" }, { value: plazos.value });
     await borrar("candidaturas", { id: c.id });
   }
 });

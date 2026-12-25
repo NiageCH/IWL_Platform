@@ -4,7 +4,7 @@ import type { Decision, TipoActa } from "@/lib/comite";
 import type { Estadio } from "@/lib/estadios";
 import { nombrePersona } from "@/lib/etiquetas";
 import { diasEntre } from "@/lib/onboarding";
-import { estadoSinActa } from "@/lib/embudo";
+import { estadoSinActa, plazosSinActa } from "@/lib/embudo";
 import { hoyMadrid } from "@/lib/utils";
 
 /** Las personas de IWL, que son quienes pueden formar el comité */
@@ -124,16 +124,20 @@ export interface SinActa {
 
 /**
  * «¿La llevamos a comité o la descartamos?» (REVISION, 25 dic): ya se habló
- * con ella, está anotado, no hay otra reunión en marcha y lleva una semana
- * sin acta. Se calcula: se va al guardar el acta, al descartarla o al
+ * con ella, está anotado, no hay otra reunión en marcha y lleva sin acta los
+ * días que fija Administración → Programa. Se calcula: se va al guardar el acta, al descartarla o al
  * proponerle otra reunión.
  */
 export async function leerSinActaCon(supabase: Pick<Awaited<ReturnType<typeof clienteServidor>>, "from">): Promise<SinActa[]> {
-  const { data } = await supabase
-    .from("candidaturas")
-    .select("id, nombre, candidatura_reuniones(estado, celebrada_on, notas), comite_actas(id)")
-    .eq("estado", "reunion")
-    .eq("is_demo", false);
+  const [{ data }, { data: ajuste }] = await Promise.all([
+    supabase
+      .from("candidaturas")
+      .select("id, nombre, candidatura_reuniones(estado, celebrada_on, notas), comite_actas(id)")
+      .eq("estado", "reunion")
+      .eq("is_demo", false),
+    supabase.from("platform_settings").select("value").eq("key", "reunion_sin_acta_dias").maybeSingle(),
+  ]);
+  const plazos = plazosSinActa(ajuste?.value);
   const hoy = hoyMadrid();
   return (data ?? [])
     .flatMap((c): SinActa[] => {
@@ -147,7 +151,7 @@ export async function leerSinActaCon(supabase: Pick<Awaited<ReturnType<typeof cl
         .at(-1);
       if (!ultima) return [];
       const dias = diasEntre(ultima, hoy);
-      const estado = estadoSinActa(dias);
+      const estado = estadoSinActa(dias, plazos);
       return estado ? [{ candidaturaId: c.id, nombre: c.nombre, celebradaOn: ultima, dias, estado }] : [];
     })
     .sort((a, b) => b.dias - a.dias);

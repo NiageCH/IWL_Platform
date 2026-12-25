@@ -4,6 +4,15 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-25 · Pasos y cuenta automáticos: bien. Tus dos preguntas
+
+1. **Plazos del aviso «¿La llevamos a comité o la descartamos?»:** sí, 7 días para el aviso y 14 para vencido. Que se puedan cambiar en Administración → Programa, como el tope del diagnóstico.
+2. **Candidaturas del proceso anterior en producción:** compruébalo tú leyendo la nube, sin tocar nada. Después de la limpieza del 21 dic todas deberían ser del proceso nuevo, con el NDA aceptado. Si no queda ninguna, **quita la firma desde la ficha** y lo que solo servía a ese proceso (el estado «NDA enviado» en pantallas, «Registrar el NDA firmado fuera» y similares), en un commit aparte. Si queda alguna, dime cuál antes de quitarlo.
+
+Después, en commits aparte: Personas y accesos, versiones de la propuesta y adjuntos múltiples.
+
+---
+
 ## 2026-12-25 · Cada paso del embudo avanza solo, con la acción que lo cumple
 
 Rodrigo: pasar de una etapa a otra tiene que ocurrir **solo**, en cuanto se cumple lo que la define, no con un «Pasar a» manual. Regla general: **el paso cambia con la acción que lo cumple.** Las únicas decisiones humanas son las que de verdad lo son: descartar, y lo que decide un comité.

@@ -10,7 +10,7 @@ Cada compañía ve lo suyo; tú ves todo, y decides lo que nadie más puede deci
 
 Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arriba, **Avisos**, con lo que espera a dirección. Las preseleccionadas no están ahí hasta que firman: las ves en el [Embudo](/embudo), en **Preseleccionadas**, con lo que le falta a cada una.
 
-- **Cada día**: mira **Avisos**. Cada uno dice qué pasó, qué te toca y lleva al botón exacto. Si una reunión anotada lleva una semana sin acta, te pregunta si va a comité o se descarta. También te llega un resumen por correo, si lo tienes activado en **Mi cuenta**.
+- **Cada día**: mira **Avisos**. Cada uno dice qué pasó, qué te toca y lleva al botón exacto. Si una reunión anotada lleva días sin acta (una semana, si no lo cambias en Programa), te pregunta si va a comité o se descarta. También te llega un resumen por correo, si lo tienes activado en **Mi cuenta**.
 - **Cuando toque**: firmar actas de comité, convocar el comité de selección, proponer y firmar el Acuerdo, decidir las sesiones que llegan a dirección y cerrar las compañías que terminan.
 - **Cuando haga falta**: configurar el programa en **Administración**.
 
@@ -81,6 +81,6 @@ En [Administración](/admin):
 - **Personas y accesos**: dar de alta a alguien y darle acceso.
 - **Hoja de ruta**: los hitos fundamentales de los cuatro tramos. Se añaden, se retiran, se ordenan con **Subir** y **Bajar** y se cambian sus textos. Nada de esto toca las hojas de ruta ya hechas ni las firmadas. Retirar un hito no lo borra: deja de salir en las nuevas, y se puede volver a usar. En **Editar** marcas si **condiciona invertible**: una compañía solo se gradúa con todos los suyos validados. Por defecto lo llevan los cuatro del tramo 4.
 - **Evaluación técnica**: los criterios del due diligence técnico.
-- **Programa y umbrales**: el NDA, la tarifa, la horquilla de equity, el tope de entrada y los días del avance del mes.
+- **Programa y umbrales**: el NDA, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.
 - **Correos**: los que no salieron, con **Reintentar**.
 - **Histórico**: las compañías cerradas, en solo lectura, con **Reabrir la compañía** por si se cerró una por error.

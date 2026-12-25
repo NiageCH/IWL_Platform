@@ -9,6 +9,7 @@ import {
   guardarHorquilla,
   guardarTarifaAnexo,
   guardarDiasAvance,
+  guardarPlazosSinActa,
   guardarTopeEntrada,
 } from "@/lib/acciones/entrada";
 import { CampoMensajeDescarte } from "@/components/formularios/mensaje-descarte";
@@ -105,6 +106,29 @@ export function TopeEntrada({ dias }: { dias: number }) {
           </Campo>
           <div>
             <Boton variante="secundario">Guardar el tope</Boton>
+          </div>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
+/** Cuántos días puede estar una reunida sin acta de comité */
+export function PlazosSinActaCampos({ atencion, vencido }: { atencion: number; vencido: number }) {
+  return (
+    <Formulario accion={guardarPlazosSinActa} className="gap-3 px-4 py-4">
+      {(r) => (
+        <>
+          <div className="flex flex-wrap gap-4">
+            <Campo etiqueta="Días para preguntar" error={r.ok ? undefined : r.campos?.atencion_dias}>
+              <Texto name="atencion_dias" inputMode="numeric" defaultValue={String(atencion)} className="w-24" />
+            </Campo>
+            <Campo etiqueta="Días para darlo por vencido" error={r.ok ? undefined : r.campos?.vencido_dias}>
+              <Texto name="vencido_dias" inputMode="numeric" defaultValue={String(vencido)} className="w-24" />
+            </Campo>
+          </div>
+          <div>
+            <Boton variante="secundario">Guardar los plazos</Boton>
           </div>
         </>
       )}

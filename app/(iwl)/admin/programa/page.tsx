@@ -3,7 +3,8 @@ import { FormularioUmbralesAlta } from "@/components/formularios/umbrales-alta";
 import { LugarNda, MarcadoresNda, PlantillaNda } from "@/components/formularios/nda-iwl";
 import { ModoPruebasCorreo } from "@/components/formularios/correo";
 import { leerModoPruebasPantalla } from "@/lib/datos/modo-pruebas";
-import { DiasAvance, HorquillaEquity, TarifaAnexo, TopeEntrada } from "@/components/formularios/entrada";
+import { DiasAvance, HorquillaEquity, PlazosSinActaCampos, TarifaAnexo, TopeEntrada } from "@/components/formularios/entrada";
+import { plazosSinActa } from "@/lib/embudo";
 import { tarifaAnexo } from "@/lib/anexo";
 import { problemaParaEnviar } from "@/lib/nda-texto";
 import { faltanMarcas } from "@/lib/nda-formato";
@@ -209,6 +210,18 @@ export default async function AdminPrograma() {
         <div className="border-t border-filete">
           <LugarNda lugar={typeof ajuste("nda_lugar") === "string" ? (ajuste("nda_lugar") as string) : "Málaga"} />
         </div>
+      </Bloque>
+
+      <Bloque>
+        <TituloBloque accion={<Metadato>Aviso de dirección</Metadato>}>
+          Reunida y sin acta de comité
+        </TituloBloque>
+        <p className="border-b border-filete px-4 py-3 text-sm text-secundario">
+          Con la reunión hecha y anotada, y sin acta, en tus avisos sale «¿La
+          llevamos a comité o la descartamos?». Los días cuentan desde la
+          última reunión.
+        </p>
+        <PlazosSinActaCampos {...plazosSinActa(ajuste("reunion_sin_acta_dias"))} />
       </Bloque>
 
       <Bloque>

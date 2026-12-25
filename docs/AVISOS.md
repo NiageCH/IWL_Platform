@@ -77,7 +77,7 @@ revisión en comité y el alta detenida no van.
 | Aviso | Lo recibe | Qué te toca · botón | Lleva a | Desaparece cuando |
 |---|---|---|---|---|
 | **Revisión en comité** | Dirección | Volver a mirarla · **Redactar el acta** | `/embudo/<id>#comite` | Hay acta nueva o se descarta |
-| **¿La llevamos a comité o la descartamos?**, **25 dic**: en «Reunión», con la última reunión celebrada y anotada, sin otra en marcha y sin acta. En atención a los 7 días de la reunión, vencido a los 14 | Dirección | Redactar el acta o descartarla · **Decidir** | `/embudo/<id>?aviso=decidir#comite` | Hay acta, otra reunión, o se descarta |
+| **¿La llevamos a comité o la descartamos?**, **25 dic**: en «Reunión», con la última reunión celebrada y anotada, sin otra en marcha y sin acta. En atención a los 7 días de la reunión, vencido a los 14; se cambian en Programa | Dirección | Redactar el acta o descartarla · **Decidir** | `/embudo/<id>?aviso=decidir#comite` | Hay acta, otra reunión, o se descarta |
 | **Lista para el comité de selección**, **24 dic** (antes, «Decidir la incorporación»): con lo obligatorio del due diligence validado, o el diagnóstico revisado en idea. También al pasar el tope de días, y lo dice | Dirección | Convocarlo · **Convocar el comité de selección** | `/cartera/<slug>?aviso=seleccion#seleccion` | Hay acta de selección o se descarta |
 | **Proponerle el Acuerdo**, **20 nov**: el comité de selección dice «entra» y no hay Anexo propuesto | Dirección (el botón, a cualquiera de IWL) | Proponerlo · **Proponer el Acuerdo** | `/cartera/<slug>/programa?aviso=proponer#anexo` | Se propone o se archiva |
 | **Hito vencido sin entregar**, **20 nov** | Mentor principal de la compañía | Hablar con ella · **Ver el hito** | `/cartera/<slug>/ruta#hito-<id>` | Ella lo entrega, se cumple o cambia la fecha |
@@ -138,5 +138,5 @@ cuántos de cada tipo.
 - **Cerrada el acta de preselección, no hay aviso de dar acceso**: la cuenta
   se crea sola y el correo sale solo. Si algo falla, queda en «Qué ha pasado»
   o en «Correos sin enviar».
-- **¿La llevamos a comité o la descartamos?**: los plazos, 7 y 14 días, los
-  puso Claude; están en `DIAS_SIN_ACTA`, en `lib/embudo.ts`.
+- **¿La llevamos a comité o la descartamos?**: los plazos, 7 y 14 días, se
+  cambian en **Administración → Programa y umbrales**.
