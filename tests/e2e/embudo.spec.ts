@@ -4,6 +4,7 @@ import {
   actualizar,
   borrar,
   consultar,
+  correosRecibidos,
   entrarComo,
   elegirSituacion,
   insertar,
@@ -74,38 +75,27 @@ test("una candidatura recorre el embudo y acaba siendo compañía", async ({
   await expect(page.getByRole("heading", { name: STARTUP })).toBeVisible();
 
   /*
-   * Y se avanza paso a paso. Se usa el botón del siguiente paso, que es el
-   * camino de un clic, hasta el comité.
+   * Nadie la mueve a mano (REVISION, 25 dic): con abrirla ya está en
+   * revisión, y «Qué ha pasado» dice por qué. El recorrido entero, hasta la
+   * cuenta creada, está en `comite.spec.ts`.
    */
-  for (const paso of ["en revisión", "reunión", "comité"]) {
-    await page
-      .getByRole("button", { name: new RegExp(`Pasar a ${paso}`, "i") })
-      .click();
-    await expect(page.getByText("Movida.")).toBeVisible();
-  }
+  await expect(page.getByText(/^Pasó a En revisión: .* abrió la ficha$/)).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Pasar a|^Mover/ })).toHaveCount(0);
 
-  /*
-   * Después del comité no hay «Pasar a»: lo decide el acta (REVISION,
-   * 23 dic). La lista solo ofrece lo de antes del comité: lo demás lo
-   * mueven las actas. Y sin comités no se firma.
-   */
-  await expect(page.getByRole("button", { name: /^Pasar a/ })).toHaveCount(0);
-  const lista = page.locator('select[name="estado"]');
-  await expect(lista.locator("option")).toHaveText(["Presentada", "En revisión", "Reunión", "Comité de preselección"]);
+  // Corregir el paso: con motivo, y solo entre los de antes de la preselección
+  await page.getByText("Corregir el paso", { exact: true }).click();
+  const corregir = page.locator("form", { has: page.locator('select[name="estado"]') });
+  await expect(corregir.locator("option")).toHaveText(["Elige…", "Presentada", "Reunión", "Comité de preselección"]);
+  await corregir.locator("select").selectOption("reunion");
+  await corregir.locator("textarea").fill("La reunión fue por teléfono, antes de presentarse.");
+  await corregir.getByRole("button", { name: "Corregir" }).click();
+  await expect(page.getByText(/^Pasó a Reunión: .* corrigió el paso\. La reunión fue por teléfono/)).toBeVisible();
   await expect(page.getByText("Firmar el acuerdo y crear la compañía")).toHaveCount(0);
 
   /*
    * Firmar desde aquí queda para el proceso anterior: una con el NDA
    * enviado y sin compañía. Se la pone ahí por fuera.
    */
-  /*
-   * Antes, que el último paso haya llegado a la base: «Movida.» sigue en
-   * pantalla del paso anterior, y el cambio por fuera se adelantaba al de
-   * la pantalla, que luego lo pisaba.
-   */
-  await expect
-    .poll(async () => (await consultar<{ estado: string }>("candidaturas", { contacto_email: `eq.${CORREO}` }, "estado"))[0]?.estado)
-    .toBe("comite");
   await actualizar("candidaturas", { contacto_email: `eq.${CORREO}` }, { estado: "nda" });
   await page.reload();
 
@@ -200,7 +190,7 @@ test("descartar pide el motivo y guarda desde dónde se cayó", async ({
 
   await page.getByText("Descartar esta candidatura").click();
   const descarte = page.locator("form", {
-    has: page.locator('textarea[name="motivo"]'),
+    has: page.getByRole("button", { name: "Descartar y enviar el mensaje" }),
   });
 
   /*
@@ -211,7 +201,7 @@ test("descartar pide el motivo y guarda desde dónde se cayó", async ({
    * El servidor también lo exige —el esquema pide tres caracteres—, y eso
    * no se puede comprobar desde aquí sin saltarse el formulario.
    */
-  await descarte.getByRole("button", { name: "Descartar" }).click();
+  await descarte.getByRole("button", { name: "Descartar y enviar el mensaje" }).click();
 
   const bloqueado = await descarte
     .locator('textarea[name="motivo"]')
@@ -222,7 +212,20 @@ test("descartar pide el motivo y guarda desde dónde se cayó", async ({
   await descarte
     .locator('textarea[name="motivo"]')
     .fill("Sin validación con clientes todavía. Se le invita a volver.");
-  await descarte.getByRole("button", { name: "Descartar" }).click();
+
+  /*
+   * El mensaje sale solo al confirmar, así que se ve antes tal como llega.
+   * Con el hueco del motivo sin rellenar no se puede mandar.
+   */
+  const mensaje = descarte.locator('textarea[name="mensaje"]');
+  if (/\[/.test(await mensaje.inputValue())) {
+    await descarte.getByRole("button", { name: "Descartar y enviar el mensaje" }).click();
+    await expect(descarte.getByText(/Queda un hueco entre corchetes/).first()).toBeVisible();
+  }
+  const texto = `Gracias por presentaros. Prueba ${SELLO}: todavía es pronto.`;
+  await mensaje.fill(texto);
+  await expect(descarte.getByRole("region", { name: "Vista previa del correo" })).toContainText(texto);
+  await descarte.getByRole("button", { name: "Descartar y enviar el mensaje" }).click();
 
   /*
    * Otra vez el resultado y no el mensaje: descartar hace que el panel de
@@ -237,18 +240,20 @@ test("descartar pide el motivo y guarda desde dónde se cayó", async ({
   // el disparador, que es justo lo que se quiere
   await expect(page.getByText(/Sin validación con clientes/).first()).toBeVisible();
 
+  // Y a ella le ha llegado, sin que nadie pulse nada más
+  const [duna] = await consultar<{ contacto_email: string }>("candidaturas", { id: `eq.${DUNA}` }, "contacto_email");
+  expect((await correosRecibidos(duna.contacto_email)).some((m) => m.texto.includes(texto))).toBe(true);
+  await expect(page.getByRole("button", { name: "Enviarle el mensaje" })).toHaveCount(0);
+
   // Y reabrirla la devuelve donde estaba, no al principio
   await page.getByRole("button", { name: /Reabrir/ }).click();
 
   /*
    * Y lo mismo: reabrir quita el bloque de descarte, que es donde vive el
    * botón y su mensaje. Lo que confirma que ha ido bien es que vuelve a
-   * haber recorrido, y que el siguiente paso que ofrece es comité —no
-   * presentada—, que es la gracia de reabrir donde se quedó.
+   * Reunión —no a Presentada—, que es la gracia de reabrir donde se quedó.
    */
-  await expect(
-    page.getByRole("button", { name: /Pasar a comité/i }),
-  ).toBeVisible();
+  await expect(page.getByText("Pasó a Reunión: se reabrió donde se quedó").first()).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Descartada", exact: true }),
   ).toHaveCount(0);

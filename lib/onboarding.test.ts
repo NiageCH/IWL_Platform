@@ -6,7 +6,7 @@ import {
   pasosDeOnboarding,
   textoRecordatorio,
   type DatosOnboarding,
-  textoEnvioNda,
+  type Preseleccion,
 } from "./onboarding";
 
 const HOY = "2026-11-09";
@@ -165,17 +165,6 @@ describe("lo de alrededor", () => {
   });
 });
 
-describe("el correo que acompaña al NDA", () => {
-  it("le habla por su nombre y le da dirección, correo y contraseña", () => {
-    const { asunto, cuerpo } = textoEnvioNda("Agustina Gómez", "ella@ejemplo.test", "clave-temporal", "https://iwl.test");
-    expect(asunto).toMatch(/NDA/);
-    expect(cuerpo).toMatch(/^Hola, Agustina:/);
-    expect(cuerpo).toContain("https://iwl.test/entrar");
-    expect(cuerpo).toContain("· Correo: ella@ejemplo.test");
-    expect(cuerpo).toContain("· Contraseña: clave-temporal");
-  });
-});
-
 describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
   const base = { cuentaCreada: null, primerAcceso: null, contrasenaCambiada: null };
 
@@ -196,5 +185,47 @@ describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
       )?.nombre;
     expect(nombre("diagnostico")).toBe("Diagnóstico");
     expect(nombre("due_diligence")).toBe("Due diligence entregado");
+  });
+
+  describe("dice qué falta y quién lo hace (REVISION, 25 dic)", () => {
+    const paso = (clave: string, preseleccion: Partial<Preseleccion>, resto = {}) =>
+      pasosDeOnboarding(
+        {
+          ...base,
+          candidatura: candidatura({
+            ndaAlPrincipio: true,
+            ndaElla: "2026-11-01T10:00:00Z",
+            ndaIwl: "2026-11-01T10:00:00Z",
+            preseleccion: { acta: "sin_acta", faltan: [], cerradaAt: null, toca: true, pasada: false, candidaturaId: "c1", ...preseleccion },
+            ...resto,
+          }),
+          ...(resto as object),
+        },
+        undefined,
+        HOY,
+      ).find((p) => p.clave === clave)!;
+
+    it("sin acta, que falta, con el botón para redactarla; antes de la reunión, nada", () => {
+      expect(paso("comite", {})).toMatchObject({
+        nota: "Falta el acta del comité de preselección",
+        accion: { texto: "Redactar el acta", href: "/embudo/c1#comite" },
+      });
+      expect(paso("comite", { toca: false }).nota).toBeUndefined();
+    });
+
+    it("sin todas las firmas, los nombres de quien falta", () => {
+      expect(paso("comite", { acta: "por_firmar", faltan: ["Laura Gil", "Ana Ruiz"] }).nota).toBe("Faltan las firmas de Laura Gil y Ana Ruiz");
+      expect(paso("comite", { acta: "por_firmar", faltan: ["Laura Gil"] }).nota).toBe("Falta la firma de Laura Gil");
+    });
+
+    it("cerrada y sin cuenta, el botón para crearla; con cuenta, cuándo se le envió y adónde", () => {
+      const cerrada = { acta: "cerrada" as const, cerradaAt: "2026-11-03T10:00:00Z" };
+      expect(paso("cuenta", cerrada).accion).toEqual({ texto: "Crear su cuenta", href: "/embudo/c1#acceso" });
+      const conCuenta = (estado: string) =>
+        paso("cuenta", cerrada, { cuentaCreada: "2026-11-03T10:00:00Z", acceso: { estado, cuando: "2026-11-03T10:00:00Z", correo: "ella@ejemplo.test" } }).nota;
+      expect(conCuenta("enviado")).toMatch(/^Acceso enviado el 03 nov 2026 a ella@ejemplo\.test$/);
+      expect(conCuenta("retenido")).toMatch(/modo pruebas/);
+      expect(conCuenta("sin_enviar")).toMatch(/no ha salido/);
+    });
   });
 });

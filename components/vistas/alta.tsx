@@ -7,6 +7,7 @@ import type { TocaCalculado } from "@/lib/datos/le-toca";
 import { Estado, NodoEstado } from "@/components/ui/estado";
 import { Bloque, Metadato, SinDatos, TituloBloque } from "@/components/ui/primitivas";
 import { Recordar } from "@/components/formularios/recordar";
+import type { SinActa } from "@/lib/datos/comite";
 import type { AltaDe, AltaEnCurso, Aviso } from "@/lib/datos/onboarding";
 import type { HitoPorRevisar } from "@/lib/datos/ruta";
 import { estadoVisual } from "@/lib/estados";
@@ -51,9 +52,15 @@ export function LineaAlta({
             <span className="min-w-0 flex-1 text-sm text-titular">
               {p.nombre}
               {p.detalle ? <span className="cifra text-metadato"> · {p.detalle}</span> : null}
+              {p.nota ? <span className="block text-xs text-secundario [overflow-wrap:anywhere]">{p.nota}</span> : null}
             </span>
             <span className="cifra text-xs text-metadato">{cuando(p)}</span>
             <Estado valor={p.estado} />
+            {p.accion ? (
+              <Link href={p.accion.href} className="accion text-xs text-acento-texto">
+                {p.accion.texto}
+              </Link>
+            ) : null}
             {detenido && SUYOS.includes(p.clave) && alta.persona?.id ? (
               <div className="basis-full">
                 <Recordar
@@ -121,6 +128,7 @@ export function AvisosDireccion({
   revisiones = [],
   convocatorias = [],
   propuestas = [],
+  sinActa = [],
 }: {
   avisos: Aviso[];
   altas: AltaEnCurso[];
@@ -128,13 +136,15 @@ export function AvisosDireccion({
   revisiones?: { candidaturaId: string; nombre: string; revisionOn: string }[];
   /** Preseleccionadas con lo que cuenta completo y sin acta de selección */
   convocatorias?: PorHacer[];
+  /** Con la reunión anotada hace una semana o más y sin acta de comité */
+  sinActa?: SinActa[];
   /** Preseleccionadas con «entra» en el acta de selección y sin Anexo propuesto */
   propuestas?: PorHacer[];
 }) {
   return (
     <div className="mb-8 grid gap-6 lg:grid-cols-2">
       <Bloque>
-        <TituloBloque accion={<Metadato>{avisos.length + revisiones.length + convocatorias.length + propuestas.length} sin ver</Metadato>}>
+        <TituloBloque accion={<Metadato>{avisos.length + revisiones.length + sinActa.length + convocatorias.length + propuestas.length} sin ver</Metadato>}>
           Avisos
         </TituloBloque>
         {revisiones.length ? (
@@ -148,6 +158,25 @@ export function AvisosDireccion({
                   <span className="text-xs text-secundario">Te toca: volver a mirarla</span>
                   <Link href={`/embudo/${r.candidaturaId}?aviso=comite#comite`} className="accion text-xs text-acento-texto">
                     Redactar el acta
+                  </Link>
+                </div>
+                <Traza {...traza("embudo", PASO_EMBUDO.comite)} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {sinActa.length ? (
+          <ul className="divide-y divide-filete border-b border-filete">
+            {sinActa.map((p) => (
+              <li key={p.candidaturaId} className="flex flex-col gap-1 px-4 py-3" data-aviso="sin_acta">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <span className="min-w-0 flex-1 text-sm text-titular">
+                    La reunión con {p.nombre} fue el {fecha(p.celebradaOn)} y no hay acta
+                  </span>
+                  <Estado valor={p.estado} rotulo={`Hace ${p.dias} días`} />
+                  <span className="text-xs text-secundario">¿La llevamos a comité o la descartamos?</span>
+                  <Link href={`/embudo/${p.candidaturaId}?aviso=decidir#comite`} className="accion text-xs text-acento-texto">
+                    Decidir
                   </Link>
                 </div>
                 <Traza {...traza("embudo", PASO_EMBUDO.comite)} />
@@ -188,7 +217,7 @@ export function AvisosDireccion({
             ))}
           </ul>
         ) : null}
-        {avisos.length === 0 && revisiones.length === 0 && convocatorias.length === 0 && propuestas.length === 0 ? (
+        {avisos.length === 0 && revisiones.length === 0 && sinActa.length === 0 && convocatorias.length === 0 && propuestas.length === 0 ? (
           <SinDatos>
             Nada pendiente. Cuando llegue una candidatura, alguien firme o
             comente el NDA, diga su situación, entregue un documento o acepte

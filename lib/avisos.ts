@@ -1,5 +1,6 @@
 import { PASO_EMBUDO, traza, type Recorrido } from "@/lib/recorridos";
 import { fecha } from "@/lib/utils";
+import { COMITES, type TipoActa } from "@/lib/comite";
 
 /**
  * Los avisos, uno por tipo, en un solo sitio (REVISION, 18 nov).
@@ -62,6 +63,8 @@ export interface DatosAviso {
   reunion: { inicio: string | null; franjas: number } | null;
   /** El acta de comité que falta por firmar */
   actaId?: string | null;
+  /** De qué comité es */
+  actaTipo?: TipoActa | null;
   /** El punto del due diligence entregado */
   punto?: { id: string; titulo: string } | null;
   /** Cuántos correos siguen sin enviar */
@@ -282,16 +285,18 @@ export function presentarAviso(a: DatosAviso): AvisoPresentado {
         ancla: "filtro",
         hasVenidoA: `confirmar si recomiendas ${sitio}`,
       };
-    case "acta_por_firmar":
+    case "acta_por_firmar": {
+      const comite = COMITES[a.actaTipo ?? "preseleccion"].toLowerCase();
       return {
         ...base,
-        paso: `El acta de comité de ${sitio} espera tu firma desde el ${dia(a.created_at)}`,
+        paso: `Firma el acta del ${comite} de «${sitio}»: te espera desde el ${dia(a.created_at)}`,
         toca: "Firmarla",
         verbo: "Firmar el acta",
         href: embudo("comite"),
         ancla: "comite",
-        hasVenidoA: `firmar el acta de comité de ${sitio}`,
+        hasVenidoA: `firmar el acta del ${comite} de «${sitio}»`,
       };
+    }
     case "anexo_aceptado":
       return {
         ...base,

@@ -3,7 +3,6 @@ import { nombreCompleto } from "@/lib/etiquetas";
 import {
   AceptarAnexo,
   ComentarAnexo,
-  DarAccesoFundadora,
   FirmarAnexoAceptado,
   FirmarAcuerdoCompania,
   CambiarEstadio,
@@ -11,6 +10,7 @@ import {
   ResponderComentarioAnexo,
   VolverABorrador,
 } from "@/components/formularios/acuerdo";
+import { EnviarAcceso } from "@/components/formularios/candidatura";
 import { Metadato } from "@/components/ui/primitivas";
 import type { Situacion } from "@/lib/societario";
 import { fecha } from "@/lib/utils";
@@ -55,7 +55,7 @@ interface Compania {
  * el estado y quién mira.
  *
  * · IWL, en borrador: proponérselo, con quién firma. Si ella no tiene
- *   cuenta, el motivo y «Dar acceso» en su lugar.
+ *   cuenta, el motivo y el botón para creársela en su lugar.
  * · Propuesto o comentado: ella comenta y acepta; IWL responde y, si hay
  *   que cambiar algo, lo devuelve a borrador.
  * · Aceptado: en entrada, IWL firma el Acuerdo, que la pasa a incubación;
@@ -88,7 +88,7 @@ export async function PropuestaAcuerdo({
       .eq("annex_id", anexo.id)
       .order("created_at"),
     borrador
-      ? supabase.from("candidaturas").select("contacto_nombre, contacto_apellidos").eq("company_id", compania.id).maybeSingle()
+      ? supabase.from("candidaturas").select("id, contacto_nombre, contacto_apellidos").eq("company_id", compania.id).maybeSingle()
       : Promise.resolve({ data: null }),
     // Sin una fundadora con cuenta no se propone: lo dice la base, y aquí se ofrece el remedio
     borrador
@@ -170,17 +170,17 @@ export async function PropuestaAcuerdo({
         </>
       ) : null}
 
-      {/*
-        Montado siempre que hay borrador, no solo «sin cuenta»: darle la
-        cuenta vuelve falsa esa condición, y el formulario se llevaría la
-        contraseña antes de que nadie la copiara.
-      */}
-      {borrador ? (
-        <DarAccesoFundadora
-          companyId={compania.id}
-          slug={compania.slug}
-          tieneCuenta={Boolean((fundadoras.data ?? []).length)}
-        />
+      {borrador && !(fundadoras.data ?? []).length ? (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-cuerpo">
+            Para proponerle el Acuerdo, ella tiene que tener cuenta: es donde lo lee, lo comenta y
+            lo acepta.{" "}
+            {candidatura.data
+              ? "Todavía no la tiene."
+              : "Esta compañía no viene del Embudo: dale de alta a la fundadora en Administración → Personas, con el papel «Equipo fundador»."}
+          </p>
+          {candidatura.data ? <EnviarAcceso id={candidatura.data.id} tieneCuenta={false} /> : null}
+        </div>
       ) : null}
 
       {borrador && bloqueo ? (

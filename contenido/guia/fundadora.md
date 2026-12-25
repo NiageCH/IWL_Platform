@@ -2,7 +2,7 @@
 
 ## Qué es la plataforma
 
-Es donde Inception Woman Lab sigue tu proyecto desde que entra en el programa hasta que termina: graduada, si es invertible, o finalizada.
+Es donde Inception Woman Lab sigue tu proyecto desde que el comité te preselecciona hasta que termina: graduada, si es invertible, o finalizada.
 Tú ves tu compañía. IWL ve tu compañía con lo mismo que tú, más sus notas de trabajo.
 Todo se mide contra el tramo en el que estás y tu etapa de inversión, no contra un ideal.
 
@@ -10,7 +10,7 @@ Todo se mide contra el tramo en el que estás y tu etapa de inversión, no contr
 
 Llevas tu proyecto y cuentas cómo va. Lo que te toca está siempre arriba en tu inicio, en **Te toca**, con su botón.
 
-- **Al entrar**: contesta tu lista, el **Diagnóstico** si estás en idea o **Lo que ya tenéis** si no, en [Mi compañía](/proyecto). Con ella se hace tu hoja de ruta.
+- **Al preseleccionarte**: te llega un correo con el enlace para elegir contraseña. Contesta tu lista, el **Diagnóstico** si estás en idea o **Lo que ya tenéis** si no, en [Mi compañía](/proyecto). Con ella se hace tu hoja de ruta.
 - **Cada semana**: mira **Te toca**. Ahí te llegan las horas que tu mentor ha registrado y los hitos que vencen en los próximos siete días.
 - **Cuando registren una sesión**: confirma las horas o di qué no cuadra. Te llega también por correo. Si en 7 días no respondes, se dan por confirmadas.
 - **Cuando acabes un hito**: entrégalo con su evidencia, en **Hoja de ruta**.
@@ -22,6 +22,7 @@ Todo está en [Mi compañía](/proyecto), en sus pestañas: **Resumen**, **Hoja 
 
 ## De qué dependes y quién depende de ti
 
+- **Preseleccionada todavía no es dentro**: con tu lista o tus documentos revisados decide el comité de selección. Si entras, IWL te propone el Acuerdo; si no, te llega un correo.
 - **Dependes de tu mentor** para tener hoja de ruta: la prepara con tu lista y va en la propuesta de Acuerdo. Tiene cuatro tramos, de idea a invertible, y empiezas en el de tu estadio. Lo que te falte de los tramos anteriores va en el tuyo.
 - **Tienes un plazo máximo**, desde la firma del Acuerdo: 18 meses si entras en idea, 12 con MVP sin piloto, 8 con piloto y 5 facturando. Lo ves arriba de tu **Hoja de ruta**, con el tramo en el que estás.
 - **Tu mentor depende de ti para verificar tu lista**: cada «Ya lo tenemos» necesita su archivo. Lo que verifica entra en tu hoja de ruta como cumplido; lo demás, como pendiente.

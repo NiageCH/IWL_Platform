@@ -4,7 +4,8 @@ REVISION, 18 nov: «cada aviso lleva al botón exacto, caduca cuando ya no toca
 y enlaza con el paso siguiente». **Revisado y aprobado por Rodrigo el 19 nov**,
 con seis avisos que faltaban, ya añadidos, y la sección «Lo que le toca a
 ella». **El 20 nov**, «Lo que le toca a ella» aprobada con dos filas más, y
-«Proponerle el Acuerdo» como aviso calculado. **El 23 nov**, puesto al día
+«Proponerle el Acuerdo» como aviso calculado. **El 25 dic**, con los pasos
+que avanzan solos y los dos comités. **El 23 nov**, puesto al día
 con el modelo nuevo (bloques 1 a 8): NDA al inicio, filtro, estadios,
 tramos, actas y cierre.
 
@@ -39,18 +40,18 @@ acción. Si pone «— », solo lo cierra la acción.
 
 | Aviso | Lo recibe | Qué pasó | Qué te toca · botón | Lleva a | Se cierra cuando | Después |
 |---|---|---|---|---|---|---|
-| **Situación dicha** (`situacion_dicha`) | Dirección | «Alba dijo su situación: sin constituir, el 10 nov» | Confirmarla · **Confirmar** / **Cambiarla** | `/cartera/<slug>#situacion` | Alguien la confirma; la compañía se archiva | Según su estadio: el diagnóstico en idea o el due diligence en el resto, y decidir la incorporación |
+| **Situación dicha** (`situacion_dicha`) | Dirección | «Alba dijo su situación: sin constituir, el 10 nov» | Confirmarla · **Confirmar** / **Cambiarla** | `/cartera/<slug>#situacion` | Alguien la confirma; la compañía se archiva | Según su estadio: el diagnóstico en idea o el due diligence en el resto, y el comité de selección |
 | **Comentario al Acuerdo** (`anexo_comentario`) | Dirección | «Alba comentó la propuesta de Acuerdo el 12 nov» | Responderle · **Responder** | `/cartera/<slug>/programa#anexo` | Alguien de IWL responde; la compañía se archiva | Ella acepta la propuesta |
 | **Otras fechas** (`reunion_contrapropuesta`) | Dirección | «Marta propone otras fechas: 3 franjas, el 12 nov» | Aceptar una o proponer otras · **Elegir fecha** | `/embudo/<id>#reunion` | IWL acepta o propone; pasan todas sus fechas (sale «sin fecha»); la candidatura se descarta | Se celebra la reunión y se anota |
 | **Reunión sin fecha** (`reunion_caducada`) | Dirección | «Pasaron todas las fechas con Marta sin elegir ninguna» | Proponer otras · **Proponer fechas** | `/embudo/<id>#reunion` | IWL propone otras o cancela; la candidatura se descarta | Ella elige fecha |
-| **Anota la reunión** (`reunion_anotar`), **nuevo** | Quien la propuso y quien fue de IWL | «La reunión del 13 nov con Tarulo ya pasó» | Anotarla · **Anotar** | `/embudo/<id>#reunion` | Alguien la anota; la candidatura se descarta | Moverla a comité, si toca |
+| **Anota la reunión** (`reunion_anotar`), **nuevo** | Quien la propuso y quien fue de IWL | «La reunión del 13 nov con Tarulo ya pasó» | Anotarla · **Anotar** | `/embudo/<id>#reunion` | Alguien la anota; la candidatura se descarta | Redactar el acta, que la pasa a comité, o descartarla |
 | **Hito entregado** (`hito_entregado`) | Mentor principal y revisor encargado; sin ninguno, dirección | «Alba entregó el hito "20 entrevistas" el 18 nov» | Revisarlo · **Validar** / **Pedir cambios** | `/cartera/<slug>/ruta#hito-<id>` | Alguien lo valida o pide cambios; la compañía se archiva | Siguiente hito del tramo; si era el último, se cierra el tramo |
 | **Cambio de estadio** (`cambio_estadio`; antes `cambio_via`) | Mentor principal | «Siren pasó de idea a MVP sin piloto el 12 nov» | Revisar lo que pasa a por entregar · **Revisar** y, en la franja, **Revisado** | `/cartera/<slug>/diligencia#puntos` | Lo marca «Revisado» quien lo revisa (no hay otro hecho que lo cierre); la compañía se archiva | Ella entrega lo que falta |
 | **Hito sin revisar** (`hito_sin_revisar`) | Dirección, a los 7 días de entregado | «"20 entrevistas" lleva más de 7 días entregado sin revisar» | Revisarlo · **Validar** / **Pedir cambios** | `/cartera/<slug>/ruta#hito-<id>` | Igual que el anterior | Igual que el anterior |
-| **Candidatura nueva** (`candidatura_nueva`), **19 nov**; desde el **22 nov**, solo si pasa el filtro o va a revisión manual | Dirección y equipo | «Marta presentó Tarulo el 14 nov» | Revisarla · **Abrir**; en la franja, **Pasar a en revisión** | `/embudo/<id>#pasos` | Pasa a «En revisión» o a cualquier otro paso; la candidatura se descarta; en revisión manual, se decide que no pasa | Tener la reunión |
+| **Candidatura nueva** (`candidatura_nueva`), **19 nov**; desde el **22 nov**, solo si pasa el filtro o va a revisión manual | Dirección y equipo | «Marta presentó Tarulo el 14 nov» | Revisarla · **Abrir**. Desde el **25 dic**, abrirla es la acción: pasa sola a «En revisión» y la franja sale en «Hecho» | `/embudo/<id>#pasos` | Pasa a «En revisión» o a cualquier otro paso; la candidatura se descarta; en revisión manual, se decide que no pasa | Tener la reunión |
 | **Confirmar la recomendación** (`recomendacion_pendiente`), **22 nov** | La persona de IWL que eligió ella como quien la recomienda (una idea) | «Tarulo se presenta como idea y te pone como quien la recomienda, el 14 nov» | Confirmarla o decir que no · **Responder**; en la franja, **Confirmar la recomendación** / **No la recomiendo** | `/embudo/<id>#filtro` | Responde | Si la confirma, pasa el filtro y llega a IWL como candidatura nueva; si no, no pasa y a ella le llega el motivo |
-| **Acta pendiente de tu firma** (`acta_por_firmar`), **19 nov** | Cada miembro del comité que falta, uno por persona | «El acta de comité de Tarulo espera tu firma desde el 14 nov» | Firmarla · **Firmar el acta**; en la franja, la firma en un clic | `/embudo/<id>#comite` | Firma (se cierra el suyo, no el de los demás); sale del comité; el borrador se borra; la candidatura se descarta | Lo que decida el acta |
-| **Propuesta de Acuerdo aceptada** (`anexo_aceptado`), **19 nov** | Dirección | «Alba aceptó la propuesta de Acuerdo el 15 nov» | Firmar el Acuerdo · **Firmar** | `/cartera/<slug>/programa#anexo` | Se firma; vuelve a borrador; la compañía se archiva | Se firma y entra en incubación |
+| **Acta pendiente de tu firma** (`acta_por_firmar`), **19 nov** | Cada miembro del comité que falta, uno por persona | «Firma el acta del comité de preselección de «Tarulo»: te espera desde el 14 nov», o «del comité de selección» | Firmarla · **Firmar el acta**; en la franja, la firma en un clic | `/embudo/<id>#comite` | Firma (se cierra el suyo, no el de los demás); sale del comité; el borrador se borra; la candidatura se descarta | Lo que decida el acta |
+| **Propuesta de Acuerdo aceptada** (`anexo_aceptado`), **19 nov** | Dirección | «Alba aceptó la propuesta de Acuerdo el 15 nov» | Firmar el Acuerdo · **Firmar** | `/cartera/<slug>/programa#anexo` | Se firma; vuelve a borrador; la compañía se archiva | Se firma y pasa a Seleccionada |
 | **Documento entregado** (`documento_entregado`), **19 nov** | Quien lo pidió (un punto que alguien de IWL añadió a mano); si nadie, dirección y equipo | «Alba entregó "Escritura de constitución" el 16 nov» | Revisarlo · **Revisar**; en la franja, **Validar** / **Pedir cambios** | `/cartera/<slug>/diligencia#punto-<id>` | Se valida, se piden cambios, se marca bloqueante o no aplica; la compañía se archiva | Ella entrega el siguiente punto |
 | **Correos sin enviar** (`correos_sin_enviar`), **19 nov** | Dirección; uno solo aunque sean varios | «3 correos sin enviar desde el 12 nov» | Reintentarlos · **Reintentar** | `/admin/correos#correos` | No queda ninguno sin enviar | — |
 | **Horas por confirmar** (`sesion_por_confirmar`), **20 nov** | Cada fundadora con cuenta, y por correo al registrarla y cada vez que le vuelve (corregida, mantenida o con el acta confirmada corregida) | «Marta Mentora ha registrado 2 h de sesión del 12 nov» | Confirmarlas o decir qué no cuadra · **Revisar** | `/proyecto/sesiones#sesion-<id>` | Confirma, dice que no cuadra, se anula, o pasan 7 días (se confirma sola); la compañía se archiva | Cuentan para el Anexo |
@@ -68,7 +69,7 @@ acción se hace.
 
 **En el resumen diario, 21 nov**: van el día que aparecen y el día que pasan
 a vencidos, no cada mañana. Lo que ya se contó a cada cual queda en
-`digest_computed_notices`. Van «Decidir la incorporación» y «Proponerle el
+`digest_computed_notices`. Van «¿La llevamos a comité o la descartamos?», «Lista para el comité de selección» y «Proponerle el
 Acuerdo» a dirección, el hito vencido al mentor principal, y el avance del mes
 y los hitos que vencen a ella, que por eso también recibe el resumen. La
 revisión en comité y el alta detenida no van.
@@ -76,8 +77,9 @@ revisión en comité y el alta detenida no van.
 | Aviso | Lo recibe | Qué te toca · botón | Lleva a | Desaparece cuando |
 |---|---|---|---|---|
 | **Revisión en comité** | Dirección | Volver a mirarla · **Redactar el acta** | `/embudo/<id>#comite` | Hay acta nueva o se descarta |
-| **Decidir la incorporación**, **19 nov**: con MVP o facturando, con lo obligatorio del due diligence validado; en idea, con la situación confirmada, sin esperar al tope. Si ha pasado el tope, lo dice («lleva 15 días en entrada sin Acuerdo») y no sale un segundo aviso | Dirección | Decidir · **Decidir la incorporación** | `/cartera/<slug>#incorporacion` | Hay decisión o se archiva |
-| **Proponerle el Acuerdo**, **20 nov**: la incorporación es «sí» y no hay Anexo propuesto | Dirección (el botón, a cualquiera de IWL) | Proponerlo · **Proponer el Acuerdo** | `/cartera/<slug>/programa?aviso=proponer#anexo` | Se propone o se archiva |
+| **¿La llevamos a comité o la descartamos?**, **25 dic**: en «Reunión», con la última reunión celebrada y anotada, sin otra en marcha y sin acta. En atención a los 7 días de la reunión, vencido a los 14 | Dirección | Redactar el acta o descartarla · **Decidir** | `/embudo/<id>?aviso=decidir#comite` | Hay acta, otra reunión, o se descarta |
+| **Lista para el comité de selección**, **24 dic** (antes, «Decidir la incorporación»): con lo obligatorio del due diligence validado, o el diagnóstico revisado en idea. También al pasar el tope de días, y lo dice | Dirección | Convocarlo · **Convocar el comité de selección** | `/cartera/<slug>?aviso=seleccion#seleccion` | Hay acta de selección o se descarta |
+| **Proponerle el Acuerdo**, **20 nov**: el comité de selección dice «entra» y no hay Anexo propuesto | Dirección (el botón, a cualquiera de IWL) | Proponerlo · **Proponer el Acuerdo** | `/cartera/<slug>/programa?aviso=proponer#anexo` | Se propone o se archiva |
 | **Hito vencido sin entregar**, **20 nov** | Mentor principal de la compañía | Hablar con ella · **Ver el hito** | `/cartera/<slug>/ruta#hito-<id>` | Ella lo entrega, se cumple o cambia la fecha |
 | **Alta detenida** | Dirección | Recordárselo · **Recordar** (ahí mismo) | — | Ella da el paso |
 
@@ -126,3 +128,15 @@ cuántos de cada tipo.
   ningún sitio.
 - **«Lista para graduar» y «Plazo vencido» llevan al cierre**
   (`#cierre`, en la ficha), que es donde se decide.
+
+## Lo que quedó decidido el 24 y el 25 dic
+
+- **Los pasos avanzan solos**: abrir una candidatura nueva cierra su aviso.
+- **«Decidir la incorporación» ya no existe**: lo sustituye «Lista para el
+  comité de selección».
+- **La firma pendiente dice de qué comité es**, preselección o selección.
+- **Cerrada el acta de preselección, no hay aviso de dar acceso**: la cuenta
+  se crea sola y el correo sale solo. Si algo falla, queda en «Qué ha pasado»
+  o en «Correos sin enviar».
+- **¿La llevamos a comité o la descartamos?**: los plazos, 7 y 14 días, los
+  puso Claude; están en `DIAS_SIN_ACTA`, en `lib/embudo.ts`.

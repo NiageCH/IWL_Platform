@@ -153,8 +153,11 @@ export function conCompania(codigo: EstadoCandidatura): boolean {
   return (PASOS_CON_COMPANIA as readonly EstadoCandidatura[]).includes(codigo);
 }
 
-/** Adónde se lleva una a mano: los pasos de antes del comité de preselección */
-export const PASOS_MOVIBLES = PASOS_ABIERTOS.filter((p) => !conCompania(p.codigo));
+/**
+ * Entre los que dirección corrige un paso equivocado: los de antes de la
+ * preselección. Los demás los dan las actas y las firmas (`corregir_paso`).
+ */
+export const PASOS_CORREGIBLES = PASOS_ABIERTOS.filter((p) => !conCompania(p.codigo));
 
 /**
  * Los pasos en que una puede estar aunque no formen el recorrido. El Embudo
@@ -178,25 +181,54 @@ export function nombrePaso(codigo: EstadoCandidatura) {
 }
 
 /**
- * El siguiente paso natural.
- *
- * El embudo no es una máquina de estados cerrada: a veces una candidata
- * vuelve atrás porque falta información, o se salta la reunión porque ya se
- * conocía. Esto solo dice cuál es el camino de siempre, para que la pantalla
- * pueda ofrecerlo en un clic; mover a cualquier otro sitio sigue siendo
- * posible.
+ * Qué hace que pase al siguiente (REVISION, 25 dic): el paso cambia con la
+ * acción que lo cumple, no con un botón de «Pasar a». La ficha lo dice, con
+ * el botón que lleva a esa acción.
  */
-export function siguientePaso(
-  codigo: EstadoCandidatura,
-): EstadoCandidatura | null {
-  /*
-   * Desde el comité de preselección deciden las actas y el Acuerdo, no un
-   * clic: el acta firmada crea la compañía, la de selección la lleva a la
-   * propuesta, y la firma del Acuerdo la deja dentro.
-   */
-  const i = PASOS_MOVIBLES.findIndex((p) => p.codigo === codigo);
-  if (i === -1 || i === PASOS_MOVIBLES.length - 1) return null;
-  return PASOS_MOVIBLES[i + 1].codigo;
+const AVANCE: Partial<Record<EstadoCandidatura, { texto: string; ancla?: string; verbo?: string }>> = {
+  presentada: { texto: "Pasa a En revisión sola, al abrir su ficha o un adjunto." },
+  en_revision: {
+    texto: "Pasa a Reunión sola, al proponerle la primera.",
+    ancla: "reunion",
+    verbo: "Proponer una reunión",
+  },
+  reunion: {
+    texto: "Pasa a Comité de preselección sola, al guardar su acta.",
+    ancla: "comite",
+    verbo: "Redactar el acta",
+  },
+  comite: {
+    texto: "El acta decide cuando la firman todos: si queda preseleccionada, se crea su cuenta y le llega el correo; si queda descartada, le llega el mensaje.",
+    ancla: "comite",
+    verbo: "Ver el comité",
+  },
+  preseleccionada: {
+    texto: "Pasa a Comité de selección sola, al guardar su acta.",
+    ancla: "comite",
+    verbo: "Ver el comité",
+  },
+  comite_seleccion: {
+    texto: "El acta decide cuando la firman todos: si entra, pasa a Propuesta de Acuerdo; si no, le llega el mensaje.",
+    ancla: "comite",
+    verbo: "Ver el comité",
+  },
+  acuerdo: { texto: "Pasa a Seleccionada sola, cuando firman el Acuerdo las dos partes." },
+};
+
+export function avanceDe(codigo: EstadoCandidatura) {
+  return AVANCE[codigo] ?? null;
+}
+
+/**
+ * Días desde la última reunión, anotada y sin acta, a partir de los que se
+ * pregunta si va a comité o se descarta. Una semana es lo que se tarda en
+ * juntar al comité; a las dos, ella lleva demasiado sin respuesta.
+ */
+export const DIAS_SIN_ACTA = { atencion: 7, vencido: 14 } as const;
+
+export function estadoSinActa(dias: number): "atencion" | "vencido" | null {
+  if (dias >= DIAS_SIN_ACTA.vencido) return "vencido";
+  return dias >= DIAS_SIN_ACTA.atencion ? "atencion" : null;
 }
 
 /**

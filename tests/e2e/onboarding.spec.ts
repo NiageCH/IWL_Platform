@@ -9,6 +9,7 @@ import {
   darGuiaPorVista,
   entrarComo,
   insertar,
+  ponerClave,
 } from "./entrada";
 
 /**
@@ -55,17 +56,23 @@ test("dirección ve el alta de una candidata paso a paso", async ({ page }) => {
     const fila = (paso: string) => page.locator("ol li").filter({ hasText: paso });
     await expect(fila("Cuenta creada").getByText("Por hacer")).toBeVisible();
 
-    await page.getByRole("button", { name: "Darle cuenta", exact: true }).click();
-    const mensaje = await page.getByText(/Acceso dado a/).innerText();
-    const clave = mensaje.match(/contraseña es ([^\s]+)/)?.[1];
-    expect(clave).toBeTruthy();
+    await expect(fila("Cuenta creada").getByRole("link", { name: "Crear su cuenta" })).toBeVisible();
+    await page.getByRole("button", { name: "Crear su cuenta y enviar el acceso" }).click();
+    const acuse = page.getByText(`Acceso enviado a ${CORREO}`, { exact: false }).first();
+    await expect(acuse).toBeVisible();
+    // La contraseña no sale en pantalla, y el alta dice cuándo se le envió y adónde
+    await expect(page.getByText(/contraseña es/)).toHaveCount(0);
+    await expect(fila("Cuenta creada")).toContainText(new RegExp(`Acceso enviado el .* a ${CORREO.replaceAll(".", "\\.")}`));
+    await expect(page.getByRole("button", { name: "Volver a enviar el acceso" })).toBeVisible();
+    const clave = "la-temporal-de-la-prueba-1";
+    await ponerClave(CORREO, clave);
 
     // Ella entra y cambia la contraseña
     await page.getByRole("button", { name: "Salir" }).first().click();
     await page.waitForURL(/\/entrar/);
     await darGuiaPorVista(CORREO);
     await page.locator('input[type="email"]').fill(CORREO);
-    await page.locator('input[type="password"]').fill(clave!);
+    await page.locator('input[type="password"]').fill(clave);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await expect(page).toHaveURL(/\/cambiar-contrasena/, { timeout: 15_000 });
     await page.getByLabel("Nueva contraseña", { exact: true }).fill("la-de-la-prueba-2026");
@@ -89,6 +96,8 @@ test("dirección ve el alta de una candidata paso a paso", async ({ page }) => {
     await expect(fila("Cuenta creada").getByText("Hecho")).toBeVisible();
     await expect(fila("Primer acceso").getByText("Hecho")).toBeVisible();
     await expect(fila("Contraseña cambiada").getByText("Hecho")).toBeVisible();
+    // Ya entra sola: no hay acceso que repetir
+    await expect(page.getByRole("button", { name: "Volver a enviar el acceso" })).toHaveCount(0);
     // El NDA va primero, aceptado con la casilla: sin contrafirma que esperar
     await expect(fila("NDA aceptado").getByText("Hecho")).toBeVisible();
     await expect(fila("NDA firmado por IWL")).toHaveCount(0);

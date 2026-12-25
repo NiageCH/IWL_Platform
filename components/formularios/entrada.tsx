@@ -11,6 +11,7 @@ import {
   guardarDiasAvance,
   guardarTopeEntrada,
 } from "@/lib/acciones/entrada";
+import { CampoMensajeDescarte } from "@/components/formularios/mensaje-descarte";
 import { mensajeDescartePreseleccionada } from "@/lib/entrada";
 import { cifraEquity } from "@/lib/utils";
 import { ESTADIOS, ORDEN_ESTADIOS, type Estadio } from "@/lib/estadios";
@@ -71,22 +72,20 @@ export function DescartarPreseleccionada({
             <input type="hidden" name="candidatura_id" value={candidaturaId} />
             <p className="text-xs text-secundario">
               Se le cierra el acceso y sale de las listas. Queda en el Embudo como descartada, en
-              el paso en que estaba, y conserva la descarga de su NDA. El mensaje no sale solo:
-              después, «Enviarle el mensaje».
+              el paso en que estaba, y conserva la descarga de su NDA. El mensaje sale al
+              confirmar.
             </p>
             <Campo etiqueta="Motivo" ayuda="Para IWL: queda en su ficha" obligatorio error={r.ok ? undefined : r.campos?.motivo}>
               <AreaTexto name="motivo" rows={3} required />
             </Campo>
-            <Campo
-              etiqueta="Mensaje para ella"
-              ayuda="En la voz de IWL. Cambia lo que haga falta antes de guardar"
-              obligatorio
+            <CampoMensajeDescarte
+              inicial={mensajeDescartePreseleccionada(contacto, startup)}
+              startup={startup}
+              ayuda="En la voz de IWL. Le llega por correo al descartarla"
               error={r.ok ? undefined : r.campos?.mensaje}
-            >
-              <AreaTexto name="mensaje" rows={9} defaultValue={mensajeDescartePreseleccionada(contacto, startup)} />
-            </Campo>
+            />
             <div>
-              <Boton>Descartarla</Boton>
+              <Boton>Descartarla y enviar el mensaje</Boton>
             </div>
           </>
         )}

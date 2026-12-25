@@ -20,7 +20,7 @@ Cada vez que haya algo nuevo te llega un correo con el enlace.
 
 - **Dependes de un filtro** al enviar la candidatura: el sector tiene que ser de la tesis de IWL, más de la mitad del capital tiene que estar en manos de mujeres, y tu estadio tiene que venir con su prueba. Si no pasa, te llega un correo con el motivo.
 - **Si estás en idea, dependes de quien te recomienda**: eliges a una persona de IWL y tu candidatura espera a que la confirme.
-- **Dependes de IWL** para cada paso siguiente: revisarla, proponerte la reunión y llevarla a comité.
+- **Dependes de IWL** para cada paso siguiente: revisarla, proponerte la reunión y llevarla a comité. Si el comité no te preselecciona, te llega un correo.
 - **IWL depende de ti** para seguir: sin fecha elegida no hay reunión.
 
 ## Cómo se hace
@@ -43,3 +43,10 @@ Cada vez que haya algo nuevo te llega un correo con el enlace.
 1. En tu candidatura verás las fechas que propone IWL.
 2. Pulsa **Elegir esta** en la que te vaya bien. Te llega la invitación por correo.
 3. Si ninguna te va, abre **Ninguna me va**, propón dos o tres y pulsa **Proponer estas fechas**.
+
+### Entrar con tu cuenta, si te preseleccionan
+
+1. Te llega un correo con un enlace para elegir tu contraseña. Tu usuario es tu correo. Si no te llega, escribe a IWL y te lo vuelve a enviar.
+2. Elige tu contraseña y entra. El enlace privado de tu candidatura deja de valer en cuanto tienes cuenta.
+3. Dentro tienes tu compañía y lo que te toca: tu lista y, si no estás en idea, los documentos del due diligence.
+4. Con eso decide el comité de selección. Si entras, IWL te propone el Acuerdo ahí mismo.

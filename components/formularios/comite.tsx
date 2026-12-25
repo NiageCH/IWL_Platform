@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { regenerarPdfActa, borrarActa, firmarActa, guardarComiteDefecto, redactarActa, redactarActaSeleccion } from "@/lib/acciones/comite";
 import { DECISIONES_PRESELECCION, DECISIONES_SELECCION, mensajeDescarte, textoFaltan, type DecisionPreseleccion, type DecisionSeleccion } from "@/lib/comite";
+import { CampoMensajeDescarte } from "@/components/formularios/mensaje-descarte";
 import { mensajeDescartePreseleccionada } from "@/lib/entrada";
 import { Estado } from "@/components/ui/estado";
 import { ESTADIOS, PROGRAMAS, programaDe, type Estadio } from "@/lib/estadios";
@@ -173,14 +174,13 @@ export function RedactarActa({
                     />
                     Puede volver a presentarse
                   </label>
-                  <Campo etiqueta="El mensaje para ella" ayuda="Claro, con el motivo si es objetivo. Se le manda al cerrar el acta">
-                    <AreaTexto
-                      key={String(puedeVolver)}
-                      name="mensaje"
-                      rows={8}
-                      defaultValue={mensajeDescarte(contacto, startup, puedeVolver)}
-                    />
-                  </Campo>
+                  <CampoMensajeDescarte
+                    key={String(puedeVolver)}
+                    inicial={mensajeDescarte(contacto, startup, puedeVolver)}
+                    startup={startup}
+                    ayuda="Claro, con el motivo si es objetivo. Le llega por correo cuando el acta la firman todos"
+                    error={e("mensaje")}
+                  />
                 </>
               ) : null}
 
@@ -289,9 +289,12 @@ export function RedactarActaSeleccion({
                   <Campo etiqueta="Motivo" obligatorio error={e("motivo")}>
                     <AreaTexto name="motivo" rows={2} required />
                   </Campo>
-                  <Campo etiqueta="El mensaje para ella" ayuda="Se le manda con «Enviarle el mensaje», con el acta cerrada">
-                    <AreaTexto name="mensaje" rows={8} defaultValue={mensajeDescartePreseleccionada(contacto, startup)} />
-                  </Campo>
+                  <CampoMensajeDescarte
+                    inicial={mensajeDescartePreseleccionada(contacto, startup)}
+                    startup={startup}
+                    ayuda="Le llega por correo cuando el acta la firman todos"
+                    error={e("mensaje")}
+                  />
                 </>
               ) : null}
 

@@ -1,5 +1,6 @@
 import type { Revision } from "@/lib/estadios";
 import type { EstadoVisual } from "@/lib/estados";
+import { fecha as decirFecha } from "@/lib/utils";
 
 /**
  * El alta de una persona, paso a paso.
@@ -43,7 +44,24 @@ export interface DatosOnboarding {
     entregas: { cumplidas: number; total: number; ultima: string | null } | null;
     comite: string | null;
     acuerdo: string | null;
+    /** Cómo va el acta de preselección, que es la que le crea la cuenta */
+    preseleccion?: Preseleccion;
+    /** El último correo con su acceso */
+    acceso?: { estado: string; cuando: string; correo: string } | null;
   };
+}
+
+export interface Preseleccion {
+  acta: "sin_acta" | "por_firmar" | "cerrada";
+  /** Quién falta por firmarla, por su nombre */
+  faltan: string[];
+  cerradaAt: string | null;
+  /** Está en un paso en el que ya toca redactarla */
+  toca: boolean;
+  /** Ya pasó del comité, aunque no tenga acta: del proceso anterior */
+  pasada: boolean;
+  /** La candidatura, para llevar a su comité */
+  candidaturaId: string;
 }
 
 export type ClavePaso =
@@ -66,6 +84,10 @@ export interface Paso {
   dias: number | null;
   /** «3 de 5», para el due diligence */
   detalle?: string;
+  /** Qué falta y quién lo hace, o cómo quedó */
+  nota?: string;
+  /** El botón que lleva a hacerlo */
+  accion?: { texto: string; href: string };
 }
 
 const NOMBRES: Record<ClavePaso, string> = {
@@ -87,7 +109,46 @@ const NOMBRES: Record<ClavePaso, string> = {
 function nombreDe(clave: ClavePaso, c: DatosOnboarding["candidatura"]): string {
   if (clave === "due_diligence" && c?.revision === "diagnostico") return "Diagnóstico";
   if (clave === "nda_ella" && c?.ndaAlPrincipio) return "NDA aceptado";
+  if (clave === "comite" && c?.ndaAlPrincipio) return "Comité de preselección";
   return NOMBRES[clave];
+}
+
+/** «N», «N y M», «N, M y O» */
+function enumerar(nombres: string[]): string {
+  return new Intl.ListFormat("es", { type: "conjunction" }).format(nombres);
+}
+
+/**
+ * Qué falta y quién lo hace, en el comité y en la cuenta (REVISION, 25
+ * dic). Rodrigo veía «Cuenta creada · Por hacer» sin saber que antes tenía
+ * que cerrarse el acta, ni quién la tenía sin firmar.
+ */
+function comoVa(clave: ClavePaso, hecho: boolean, c: DatosOnboarding["candidatura"]): Pick<Paso, "nota" | "accion"> {
+  const p = c?.preseleccion;
+  if (!c || !p) return {};
+  const comite = `/embudo/${p.candidaturaId}#comite`;
+  if (clave === "comite" && !hecho) {
+    if (p.acta === "por_firmar") {
+      return {
+        nota: `${p.faltan.length === 1 ? "Falta la firma" : "Faltan las firmas"} de ${enumerar(p.faltan)}`,
+        accion: { texto: "Ver el acta", href: comite },
+      };
+    }
+    return p.toca
+      ? { nota: "Falta el acta del comité de preselección", accion: { texto: "Redactar el acta", href: comite } }
+      : {};
+  }
+  if (clave !== "cuenta") return {};
+  if (!hecho) {
+    return p.acta === "cerrada" || p.pasada
+      ? { nota: "Falta crear su cuenta", accion: { texto: "Crear su cuenta", href: `/embudo/${p.candidaturaId}#acceso` } }
+      : { nota: "Se crea sola cuando el acta la firman todos, y le llega el correo" };
+  }
+  if (!c.acceso) return {};
+  const { estado, cuando, correo } = c.acceso;
+  if (estado === "enviado") return { nota: `Acceso enviado el ${decirFecha(cuando)} a ${correo}` };
+  if (estado === "retenido") return { nota: `El correo a ${correo} está retenido: modo pruebas` };
+  return { nota: `El correo a ${correo} no ha salido: se reintenta en «Correos»` };
 }
 
 function hoyISO(): string {
@@ -127,7 +188,7 @@ export function pasosDeOnboarding(
     // El orden de hoy: el NDA, el comité, la cuenta y lo de después
     crudos.push(
       { clave: "nda_ella", fecha: c.ndaElla },
-      { clave: "comite", fecha: c.comite },
+      { clave: "comite", fecha: c.preseleccion?.cerradaAt ?? (c.preseleccion ? null : c.comite) },
       ...cuenta,
       {
         clave: "due_diligence",
@@ -168,7 +229,15 @@ export function pasosDeOnboarding(
   let anterior: string | null = null;
 
   return crudos.map((p, i) => {
-    const base = { clave: p.clave, nombre: nombreDe(p.clave, c), fecha: p.fecha, dias: null, detalle: p.detalle };
+    const aplica = Boolean(p.fecha) || !(i < ultimoHecho || c?.descartada);
+    const base = {
+      clave: p.clave,
+      nombre: nombreDe(p.clave, c),
+      fecha: p.fecha,
+      dias: null,
+      detalle: p.detalle,
+      ...(aplica && c?.ndaAlPrincipio ? comoVa(p.clave, Boolean(p.fecha), c) : {}),
+    };
 
     if (p.fecha) {
       anterior = p.fecha;
@@ -228,28 +297,4 @@ export function textoRecordatorio(
   };
   const cuerpo = `Hola, ${pila}: ${qué[paso] ?? `seguimos con tu alta en la plataforma de Inception Woman Lab. Entra en ${direccion} para ver qué falta.`}\n\nCualquier duda, responde a este mensaje.\n\nEquipo de Inception Woman Lab`;
   return { asunto: "Tu alta en la plataforma de Inception Woman Lab", cuerpo };
-}
-
-/**
- * El correo que acompaña al NDA: dónde entrar, con qué correo y con qué
- * contraseña, y qué va a ver. La contraseña va escrita porque todavía no
- * hay envío de correo desde la plataforma: lo manda la persona de IWL desde
- * su programa, y la candidata la cambia al entrar.
- */
-export function textoEnvioNda(
-  nombre: string,
-  correo: string,
-  clave: string,
-  direccion: string,
-): { asunto: string; cuerpo: string } {
-  const pila = nombre.split(" ")[0] || nombre;
-  const cuerpo =
-    `Hola, ${pila}:\n\n` +
-    `El comité de Inception Woman Lab ha preseleccionado vuestra candidatura. Antes de seguir firmamos un acuerdo de confidencialidad (NDA), y lo tienes en la plataforma.\n\n` +
-    `Entra en ${direccion}/entrar con:\n` +
-    `· Correo: ${correo}\n` +
-    `· Contraseña: ${clave}\n\n` +
-    `Al entrar te pedirá elegir tu propia contraseña. Después verás el NDA: puedes comentarlo si algo no te encaja, o firmarlo ahí mismo. Cuando firmemos también nosotras, empezamos.\n\n` +
-    `Cualquier duda, responde a este mensaje.\n\nEquipo de Inception Woman Lab`;
-  return { asunto: "Vuestro NDA con Inception Woman Lab", cuerpo };
 }

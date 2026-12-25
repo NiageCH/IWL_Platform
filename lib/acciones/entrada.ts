@@ -5,6 +5,8 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { error, numeroEscritoAMano, ok, traducirError, validar, type Resultado } from "@/lib/acciones/resultado";
+import { enviarDescarte } from "@/lib/avisar-candidata";
+import { problemaMensaje } from "@/lib/comite";
 import { camposSocietarios, exigir, paraGuardar } from "@/lib/societario";
 
 /**
@@ -80,14 +82,18 @@ export async function confirmarSituacion(formData: FormData): Promise<Resultado>
  * pierde el acceso y sale de las listas—, la deja en el Embudo como
  * descartada en el paso en que estaba, y le conserva la descarga del NDA.
  *
- * El mensaje se guarda y sale con «Enviar el mensaje», como el de un acta:
- * así se lee antes de mandarlo. Esta acción devuelve sin mensaje: el
+ * El mensaje sale solo al confirmar (REVISION, 24 dic): se ha visto en la
+ * vista previa del formulario. Si el correo no sale, queda en «Correos»
+ * para reintentarlo y el descarte no falla. Esta acción devuelve sin mensaje: el
  * formulario vive en una ficha que su éxito cambia entera.
  */
 const esquemaDescarte = z.object({
   candidatura_id: uuid,
   motivo: z.string().trim().min(10, "Escribe el motivo: queda en su ficha y es lo que se lee después."),
-  mensaje: z.string().trim().min(10, "Hace falta el mensaje para ella."),
+  mensaje: z.string().trim(),
+}).superRefine((d, ctx) => {
+  const hueco = problemaMensaje(d.mensaje);
+  if (hueco) ctx.addIssue({ code: "custom", path: ["mensaje"], message: hueco });
 });
 
 export async function descartarPreseleccionada(formData: FormData): Promise<Resultado> {
@@ -105,6 +111,7 @@ export async function descartarPreseleccionada(formData: FormData): Promise<Resu
     p_mensaje: datos.mensaje,
   });
   if (falloBase) return traducirError(falloBase);
+  await enviarDescarte(datos.candidatura_id, datos.mensaje, persona.id);
 
   refrescar();
   revalidatePath(`/embudo/${datos.candidatura_id}`);

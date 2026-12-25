@@ -4,6 +4,94 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-25 · Cada paso del embudo avanza solo, con la acción que lo cumple
+
+Rodrigo: pasar de una etapa a otra tiene que ocurrir **solo**, en cuanto se cumple lo que la define, no con un «Pasar a» manual. Regla general: **el paso cambia con la acción que lo cumple.** Las únicas decisiones humanas son las que de verdad lo son: descartar, y lo que decide un comité.
+
+| De | A | Cuándo, solo |
+|---|---|---|
+| NDA aceptado, sin enviar | Presentada | Al enviar la candidatura y pasar el filtro (ya es así) |
+| Presentada | En revisión | La primera vez que alguien de IWL abre la ficha o un adjunto |
+| En revisión | Reunión | Al proponer la primera reunión |
+| Reunión | Comité de preselección | Al guardar el acta del comité de preselección |
+| Comité de preselección | Preseleccionada | Al cerrarse el acta con «preseleccionada»: se crea la cuenta y sale el correo (entrada anterior) |
+| Comité de preselección | Descartada | Al cerrarse el acta con «descartada»: sale el mensaje |
+| Preseleccionada | Comité de selección | Al guardar el acta del comité de selección |
+| Comité de selección | Propuesta de Acuerdo | Al cerrarse el acta con «entra» (ya es así) |
+| Comité de selección | Descartada | Al cerrarse el acta con «no entra» |
+| Propuesta de Acuerdo | Seleccionada | Al firmar las dos partes (ya es así) |
+
+Y además:
+1. **Avisos cuando algo está listo para el paso siguiente**, que llevan al botón:
+   · a dirección, cuando una preseleccionada tiene **todo el due diligence obligatorio validado**: «Lista para el comité de selección»;
+   · cuando una reunión ya se celebró y tiene notas, y lleva tiempo sin acta de comité: «¿La llevamos a comité o la descartamos?». Elige un plazo razonable y dilo.
+2. **Descartar** sigue siendo manual en cualquier paso, con motivo y mensaje.
+3. **Fuera «Pasar a» y «Moverla a» como forma normal de avanzar.** Queda un **«Corregir el paso»** solo para dirección, con motivo obligatorio, que queda en «Qué ha pasado». Sirve para arreglar un error, no para avanzar. No puede llevar a Preseleccionada, Propuesta de Acuerdo ni Seleccionada, porque esos pasos los dan las actas y las firmas.
+4. «Qué ha pasado» dice por qué cambió cada paso: «Pasó a En revisión: Laura Gleizer abrió la ficha».
+5. Las guías y `docs/AVISOS.md`, al día.
+
+Va en la parte 2, con la cuenta automática. Prueba de punta a punta del recorrido sin un solo «Pasar a».
+
+---
+
+## 2026-12-25 · La cuenta de la preseleccionada se crea sola al cerrarse el acta
+
+Rodrigo, probando con «hola hola» (en comité): ve «Cuenta creada · Por hacer» y no sabe qué tiene que pasar para que la fundadora pueda cargar el due diligence. Hoy hacen falta tres cosas que nadie le cuenta: guardar el acta, que **firmen todos los miembros**, y después pulsar **«Dar acceso»** en la ficha.
+
+El proceso dice que la preseleccionada ya tiene cuenta. Así que:
+
+1. **Al cerrarse el acta de preselección** (con la última firma), la plataforma **crea la cuenta de la fundadora y le manda el correo** con el enlace para elegir su contraseña, sin más clics. Respeta el modo pruebas: con una dirección de fuera de la lista, la cuenta se crea y el correo queda retenido, como siempre.
+2. **«Dar acceso» se queda solo para repetir el envío** si el correo no llegó, con el texto «Volver a enviar el acceso». La contraseña temporal no se enseña en pantalla. Si hace falta una, sale por `cuentas:nube -- --reponer`, como ahora.
+3. **El alta paso a paso dice qué falta y quién lo hace**, en cada estado:
+   · en comité, sin acta: «Falta el acta del comité de preselección» y el botón para redactarla;
+   · acta guardada, sin todas las firmas: «Faltan las firmas de N y M», con sus nombres;
+   · acta cerrada: «Cuenta creada · Acceso enviado el 25 dic a {correo}»;
+   · y después, «Primer acceso» y «Contraseña cambiada», como ahora.
+4. A cada miembro del comité con firma pendiente le llega un aviso que lleva al botón exacto: «Firma el acta del comité de preselección de «hola hola»».
+5. Guías de dirección y equipo: cuenta este camino en tres líneas.
+
+Va en la parte 2.
+
+---
+
+## 2026-12-25 · Administración → Personas y accesos: dos pestañas, Internos y Fundadoras
+
+Rodrigo: con varios proyectos, una sola lista de personas no se gestiona. Hoy la página tiene dos bloques, «con acceso» y «sin acceso», con todo el mundo mezclado.
+
+**Dos pestañas:**
+
+**1 · Internos**: la gente de IWL y de su red. Dirección, equipo, revisores de Niage y mentores.
+· Filtro por papel arriba, con chips y su número: Dirección (2) · Equipo (2) · Niage (1) · Mentores (N).
+· Cada fila: nombre, correo, papel, de qué compañías es mentor o revisor (si lo es), último acceso y estado (activa, sin entrar todavía, sin acceso). Acciones en el menú ⋯, las mismas de hoy.
+· «Dar de alta a una persona» se queda aquí: es donde se crean internos.
+
+**2 · Fundadoras**: las cuentas de los proyectos, **agrupadas por proyecto**.
+· Un grupo por proyecto, con su nombre y su estado: preseleccionada, seleccionada (en el programa), descartada o cerrada. Dentro, sus personas: fundadoras y lectores externos, cada una con correo, último acceso y estado.
+· Filtro por estado del proyecto, con chips y su número. Por defecto, «En curso» (preseleccionadas y seleccionadas). Las descartadas y cerradas, a un clic.
+· Una persona sin proyecto (por ejemplo, una fundadora cuya preseleccionada se descartó) sale en un grupo «Sin proyecto», al final, para poder decidir qué hacer con ella.
+· Las candidatas que todavía no tienen cuenta no salen aquí: están en el Embudo.
+
+**Las dos pestañas:**
+· Buscador por nombre o correo arriba, que busca en la pestaña abierta.
+· El número de personas en la etiqueta de cada pestaña.
+· La pestaña abierta queda en la dirección (`#internos`, `#fundadoras`), para poder enlazarla, y se abre en Internos por defecto.
+· Mismo estilo que Compañías y la hoja de ruta: tarjetas por grupo, filas con menú ⋯, sin formularios sueltos.
+
+Va en la parte 2, con lo demás. Capturas de las dos pestañas, con la semilla, en escritorio y móvil.
+
+---
+
+## 2026-12-24 · Dos comités, primera parte: bien. Tus dos preguntas
+
+Bien la primera parte, la simulación de la migración y las fuentes con sus licencias. Rodrigo despliega ahora (d57f9fb y b26e989).
+
+1. **Firmar desde la ficha de la candidatura, solo para las del proceso anterior: sí.** Las nuevas pasan por los dos comités. Después de la limpieza no queda ninguna del proceso anterior en producción. Si lo confirmas, quita esa vía en un commit posterior: menos caminos viejos.
+2. **El mensaje de descarte de una preseleccionada sale solo al confirmar «Descartar».** Dirección lo escribe en el mismo formulario, ve una vista previa del correo y confirma. Así no hay mensajes olvidados. El «no entra» del comité de selección hace lo mismo: el mensaje se escribe en el acta y sale al firmarla. Si eso cambia cómo funcionan hoy los mensajes de las actas de preselección, iguálalos: el mismo comportamiento en los dos comités.
+
+Sigue con las versiones de la propuesta, los adjuntos múltiples y las guías. Los despliegues los ejecuta Rodrigo.
+
+---
+
 ## 2026-12-24 · Plan de los dos comités: aprobado. Respuestas a tus seis preguntas
 
 El plan está bien, y bien visto el agujero de `puede_ver_expediente`. Adelante, en el orden que propones. Respuestas:

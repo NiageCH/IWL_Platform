@@ -269,7 +269,7 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
     ],
     boton: { texto: "Entrar y elegir mi contraseña", url: s(d.enlace) },
   }),
-  // «Darle cuenta» sin «Enviar el NDA»: el NDA se firmó fuera
+  // Al crearse su cuenta, y cada vez que se le vuelve a enviar el acceso
   acceso_dado: (d) => ({
     asunto: `Tu cuenta en la plataforma de IWL · ${s(d.startup)}`,
     parrafos: [
@@ -343,7 +343,10 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
   // El mensaje ya lo ha escrito IWL: va tal cual, sin botón
   descarte: (d) => ({
     asunto: `${s(d.startup)} · Inception Woman Lab`,
-    parrafos: s(d.mensaje).split(/\n\s*\n/),
+    // El mensaje ya viene firmado, y el correo firma al final: una vez basta
+    parrafos: s(d.mensaje)
+      .replace(/\s*\n\s*Equipo de Inception Woman Lab\s*$/, "")
+      .split(/\n\s*\n/),
   }),
   recordatorio: (d) => ({
     asunto: s(d.asunto) || "Un recordatorio de Inception Woman Lab",

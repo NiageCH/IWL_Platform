@@ -89,22 +89,24 @@ test("darle cuenta para el due diligence le manda el enlace para elegir contrase
   });
   try {
     await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
-    await page.getByRole("button", { name: "Darle cuenta", exact: true }).click();
-    await expect(page.getByText(/Le ha llegado un correo con un enlace para entrar y elegir su contraseña/)).toBeVisible();
-    const temporal = (await page.getByRole("textbox", { name: /Su acceso/ }).inputValue()).match(/· Contraseña: (\S+)/)?.[1];
+    await page.getByRole("button", { name: "Crear su cuenta y enviar el acceso" }).click();
+    await expect(page.getByText(`Acceso enviado a ${correo}, con un enlace para elegir su contraseña.`)).toBeVisible();
 
     const [aviso] = await correosRecibidos(correo);
     expect(aviso.asunto).toBe(`Tu cuenta en la plataforma de IWL · Acceso Prueba ${sello}`);
     expect(aviso.texto).toContain("Hola, Alba:");
     expect(aviso.texto).toContain(`Tu usuario es ${correo}`);
     expect(aviso.texto).toMatch(/Entrar y elegir mi contraseña: http\S+\/auth\/v1\/verify/);
-    if (temporal) expect(aviso.texto).not.toContain(temporal);
 
     // Y en «Correos», enviado
     const bloque = page.locator("section").filter({ has: page.getByRole("heading", { name: "Correos", exact: true }) });
-    await page.getByRole("button", { name: "Hecho" }).click();
-    await page.reload();
-    await expect(bloque.locator("li").filter({ hasText: "Su cuenta en la plataforma" }).getByText("Enviado", { exact: true })).toBeVisible();
+    const envios = bloque.locator("li").filter({ hasText: "Su cuenta en la plataforma" }).getByText("Enviado", { exact: true });
+    await expect(envios).toHaveCount(1);
+
+    // Si no le llegó, se repite: otro correo, la misma cuenta
+    await page.getByRole("button", { name: "Volver a enviar el acceso" }).click();
+    await expect(envios).toHaveCount(2);
+    expect(await consultar("profiles", { email: `eq.${correo}` }, "id")).toHaveLength(1);
   } finally {
     const [cand] = await consultar<{ profile_id: string | null }>("candidaturas", { id: `eq.${c.id}` }, "profile_id");
     await borrar("candidaturas", { id: c.id });

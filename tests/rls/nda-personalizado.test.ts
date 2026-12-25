@@ -85,7 +85,8 @@ describe("la plantilla", () => {
     const admin = await entrarComo(USUARIOS.admin);
     const { error: acceso } = await admin.rpc("dar_acceso_candidatura", { p_candidatura: candidaturaId, p_profile: candidataId });
     expect(acceso?.message).toMatch(/\[CIUDAD\]/);
-    const { error: paso } = await admin.from("candidaturas").update({ estado: "nda" }).eq("id", candidaturaId);
+    // Con la clave de servicio: a mano, con sesión, el paso ya no se mueve
+    const { error: paso } = await clienteServicio().from("candidaturas").update({ estado: "nda" }).eq("id", candidaturaId);
     expect(paso?.message).toMatch(/\[CIUDAD\]/);
 
     const { data: estado } = await admin.rpc("estado_nda", { p_candidatura: candidaturaId });

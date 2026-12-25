@@ -151,18 +151,21 @@ add(M, "/embudo", "admin@iwl.test", "La foto del embudo cuadra",
 add(M, "/embudo", "admin@iwl.test", "La conversión no miente con pocos datos",
     "Mirar la conversión con menos de cinco candidaturas cerradas.",
     "Pone «—» y explica que hacen falta cinco. No inventa un porcentaje.")
-add(M, "/embudo/<id>", "admin@iwl.test", "Mover de paso",
-    "Pasar una candidatura de presentada a en revisión, y luego a reunión.",
-    "Cambia el paso y queda anotado en el historial con fecha.")
+add(M, "/embudo/<id>", "admin@iwl.test", "Los pasos avanzan solos",
+    "Abrir una candidatura presentada, proponerle una reunión y guardar el acta del comité.",
+    "Pasa sola a En revisión, a Reunión y a Comité de preselección. «Qué ha pasado» dice por qué en cada uno. No hay «Pasar a».")
+add(M, "/embudo/<id>", "admin@iwl.test", "Corregir el paso",
+    "Abrir «Corregir el paso», elegir otro y escribir el motivo. Entrar luego como el equipo.",
+    "Cambia y el motivo queda en el historial. No ofrece Preseleccionada, Propuesta de Acuerdo ni Seleccionada. Al equipo no le sale.")
 add(M, "/embudo/<id>", "admin@iwl.test", "Anotar lo que pasó en la reunión",
     "Anotar un evento con lo hablado en la reunión y en el comité.",
     "Queda en el historial, lo más reciente arriba.")
 add(M, "/embudo/<id>", "admin@iwl.test", "Preseleccionar",
-    "Mover a preseleccionada después del comité.",
-    "Cambia de paso y la cuenta del recorrido se mueve con ella.")
+    "Firmar el acta de preselección con el último miembro que falte.",
+    "Pasa a Preseleccionada, se crea su cuenta y le llega el correo para elegir contraseña, sin más clics. El alta dice cuándo y a qué correo.")
 add(M, "/embudo/<id>", "admin@iwl.test", "Descartar con su motivo",
-    "Descartar una candidatura escribiendo el motivo.",
-    "Sale de las abiertas, entra en descartadas, y queda apuntado EN QUÉ PASO se cayó.")
+    "Descartar una candidatura escribiendo el motivo y el mensaje.",
+    "La vista previa enseña el correo. Al confirmar, le llega. Sale de las abiertas, entra en descartadas, y queda apuntado EN QUÉ PASO se cayó.")
 add(M, "/embudo", "admin@iwl.test", "Dónde se cae la gente",
     "Mirar el bloque de descartadas y las pastillas por paso.",
     "Dice cuántas se cayeron en cada paso. Es la pregunta por la que se cambia un proceso.")
@@ -249,7 +252,7 @@ add(M, "/cartera/<slug>/aportacion", "admin@iwl.test", "Sin Acuerdo no se imputa
     "No sale el registro de horas: dice que cuentan desde la firma. Después de firmar, una hora con fecha anterior a la firma tampoco se guarda.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponerle el Acuerdo (compañía en entrada)",
     "Con el acta de selección en «Entra»: «Abrir el Anexo», rellenar duración, horas y equity, y «Proponerle el Acuerdo».",
-    "Sin acta de selección en «Entra» la base no deja proponer, ni sin una fundadora con cuenta (sale «Dar acceso»). El campo de quién firma trae a la persona de contacto. Propuesto, ya no se edita y NO hay «Firmar el Anexo» suelto.")
+    "Sin acta de selección en «Entra» la base no deja proponer, ni sin una fundadora con cuenta (sale «Crear su cuenta y enviar el acceso»). El campo de quién firma trae a la persona de contacto. Propuesto, ya no se edita y NO hay «Firmar el Anexo» suelto.")
 add(M, "/proyecto", "la fundadora", "Ver, comentar y aceptar la propuesta",
     "Entrar: el resumen dice «te ha propuesto el Acuerdo». En Programa, comentar y después «Aceptar la propuesta».",
     "Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")
@@ -381,7 +384,7 @@ add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Un borrador no se firma",
     "No hay botón: se propone, ella lo acepta y se firma. Sin duración y horas tampoco deja proponerlo.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Sin cuenta de fundadora, no se propone",
     "En una compañía sin fundadora con cuenta, con el Anexo en borrador.",
-    "Dice por qué y ofrece «Dar acceso». Si viene del embudo, crea su cuenta, enseña la contraseña UNA vez y se cierra con «Hecho»; si no, dice que se dé de alta en Personas.")
+    "Dice por qué. Si viene del embudo, «Crear su cuenta y enviar el acceso» le manda el correo, sin enseñar contraseña; si no, dice que se dé de alta en Personas.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Firmar el Anexo aceptado (renovación en incubación)",
     "Proponerlo, que ella lo acepte en Mi compañía y volver: «Firmar el Anexo» con la fecha.",
     "Pasa a «Firmado el …» y el formulario de edición desaparece. A partir de ahí se abre otra versión, no se edita.")

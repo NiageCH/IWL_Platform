@@ -33,7 +33,7 @@ export const leerEntrada = cache(async (companyId: string) => {
     .eq("company_id", companyId)
     .maybeSingle();
 
-  const [{ data: actas }, { data: pendientes }] = await Promise.all([
+  const [{ data: actas }, { data: pendientes }, { count: mensajes }] = await Promise.all([
     c
       ? supabase
           .from("comite_actas")
@@ -44,6 +44,14 @@ export const leerEntrada = cache(async (companyId: string) => {
           .limit(1)
       : Promise.resolve({ data: [] as never[] }),
     supabase.rpc("pendientes_seleccion", { p_company: companyId }),
+    c?.descartada_at
+      ? supabase
+          .from("correos")
+          .select("id", { count: "exact", head: true })
+          .eq("candidatura_id", c.id)
+          .eq("evento", "descarte")
+          .gte("created_at", c.descartada_at)
+      : Promise.resolve({ count: 0 }),
   ]);
 
   const a = actas?.[0];
@@ -71,7 +79,7 @@ export const leerEntrada = cache(async (companyId: string) => {
           correo: c.contacto_email ?? "",
           descarte:
             c.estado === "descartada"
-              ? { motivo: c.descartada_motivo ?? "", mensaje: c.descartada_mensaje, cuando: c.descartada_at }
+              ? { motivo: c.descartada_motivo ?? "", mensaje: c.descartada_mensaje, cuando: c.descartada_at, mensajeApuntado: (mensajes ?? 0) > 0 }
               : null,
         }
       : null,
@@ -303,10 +311,10 @@ export function porConvocar(filas: FilaEntrada[]): PorHacer[] {
       tope: f.tope,
       paso:
         revisionDe(f.estadio) === "due_diligence"
-          ? `${f.nombre} tiene lo obligatorio validado (${f.hechos} de ${f.total})`
+          ? `${f.nombre} está lista para el comité de selección: todo el due diligence obligatorio validado (${f.hechos} de ${f.total})`
           : f.tope
             ? `${f.nombre} lleva ${f.dias} días preseleccionada sin Acuerdo`
-            : `${f.nombre} tiene el diagnóstico revisado (${f.hechos} de ${f.total})`,
+            : `${f.nombre} está lista para el comité de selección: el diagnóstico, revisado (${f.hechos} de ${f.total})`,
     }));
 }
 

@@ -66,6 +66,18 @@ export function mensajeDescarte(contacto: string, startup: string, puedeVolver: 
 }
 
 /**
+ * El mensaje sale solo al confirmar o al cerrarse el acta (REVISION, 24
+ * dic), así que nadie lo relee después: un hueco sin rellenar llegaría tal
+ * cual. `null` si se puede mandar.
+ */
+export function problemaMensaje(mensaje: string | null | undefined): string | null {
+  const m = (mensaje ?? "").trim();
+  if (m.length < 10) return "Hace falta el mensaje para ella: le llega por correo.";
+  if (/\[[^\]]*\]/.test(m)) return "Queda un hueco entre corchetes: escribe el motivo o quita esa línea.";
+  return null;
+}
+
+/**
  * Lo firmado de un acta: los campos que su guardián congela desde la primera
  * firma (`guard_acta_firmada`) y quién forma el comité, por su id —un nombre
  * puede cambiar, una persona no—. El mensaje de un descarte no entra: es

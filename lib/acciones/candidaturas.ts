@@ -1,14 +1,13 @@
 "use server";
 
 import { ORDEN_ESTADIOS_TUPLA } from "@/lib/estadios";
-import { PASOS_MOVIBLES, conCompania, type EstadoCandidatura } from "@/lib/embudo";
+import { conCompania } from "@/lib/embudo";
+import { enviarAcceso, enviarDescarte } from "@/lib/avisar-candidata";
+import { problemaMensaje } from "@/lib/comite";
 import { revalidatePath } from "next/cache";
 import { fecha, hoyMadrid } from "@/lib/utils";
 import { z } from "zod";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
-import { clienteServicio, marcarContrasenaTemporal } from "@/lib/supabase/servicio";
-import { generarClave } from "@/lib/claves";
-import { notificar } from "@/lib/correo";
 import { leerPlantillaDe } from "@/lib/datos/nda";
 import { problemaParaEnviar } from "@/lib/nda-texto";
 import {
@@ -151,55 +150,50 @@ export async function editarCandidatura(
 // Mover por el embudo
 // -----------------------------------------------------------------------------
 
-/*
- * A mano solo se mueve por el recorrido (REVISION, 23 dic). Sin enviar,
- * preseleccionada y «NDA enviado» no se eligen: a la primera la saca el
- * envío, a la segunda el acta del comité, y la tercera es del proceso de
- * antes. En producción una con compañía en entrada acabó movida a mano a
- * preseleccionada.
+/**
+ * Alguien de IWL ha abierto la ficha: si estaba «Presentada», pasa a «En
+ * revisión» (REVISION, 25 dic). La llama la página al montarse en el
+ * navegador, no al pintarse en el servidor: Next puede pintar una página
+ * que nadie ha abierto, al precargar un enlace.
  */
-const MOVIBLES = [...PASOS_MOVIBLES.map((p) => p.codigo), "firmada", "descartada"] as unknown as [EstadoCandidatura, ...EstadoCandidatura[]];
-
-const esquemaMover = z.object({
-  id: uuid,
-  estado: z.enum(MOVIBLES, { message: "A ese paso no se lleva a mano." }),
-});
-
-export async function moverCandidatura(formData: FormData): Promise<Resultado> {
+export async function abrirCandidatura(id: string): Promise<void> {
+  if (!uuid.safeParse(id).success) return;
   const { fallo } = await soloIwl();
-  if (fallo) return fallo;
+  if (fallo) return;
+  const supabase = await clienteServidor();
+  const { data: movida } = await supabase.rpc("abrir_candidatura", { p_candidatura: id });
+  if (movida) {
+    refrescar(id);
+    revalidatePath("/cartera", "layout");
+  }
+}
 
-  const validado = validar(esquemaMover, formData);
+/**
+ * Corregir el paso: para arreglar un error, no para avanzar. Solo
+ * dirección, con motivo, y solo entre los pasos de antes de la
+ * preselección; los demás los dan las actas y las firmas. Lo dice la base.
+ */
+export async function corregirPaso(formData: FormData): Promise<Resultado> {
+  const validado = validar(
+    z.object({
+      id: uuid,
+      estado: z.enum(["presentada", "en_revision", "reunion", "comite"], { message: "¿En qué paso está de verdad?" }),
+      motivo: textoObligatorio(3, "Escribe qué se corrige y por qué. Queda en «Qué ha pasado»."),
+    }),
+    formData,
+  );
   if (validado.fallo) return validado.fallo;
-  const { id, estado } = validado.datos;
-
-  /*
-   * A `firmada` no se llega moviendo.
-   *
-   * Firmar crea una compañía, y para eso hacen falta datos que no están en
-   * la candidatura: el slug, la etapa de inversión, el perfil técnico. Tiene
-   * su propio formulario.
-   */
-  if (estado === "firmada") {
-    return error(
-      "Para firmar hay que crear la compañía, y eso pide algún dato más. Usa «Firmar el acuerdo».",
-    );
-  }
-
-  if (estado === "descartada") {
-    return error("Para descartar hace falta el motivo. Usa «Descartar».");
-  }
+  const persona = await personaActual();
+  if (!persona) return error("Tu sesión ha caducado. Vuelve a entrar.");
+  if (persona.role !== "admin_iwl") return error("Corregir el paso es de dirección.");
 
   const supabase = await clienteServidor();
-  const { error: falloMover } = await supabase
-    .from("candidaturas")
-    .update({ estado })
-    .eq("id", id);
-
-  if (falloMover) return traducirError(falloMover);
-
+  const { id, estado, motivo } = validado.datos;
+  const { error: falloBase } = await supabase.rpc("corregir_paso", { p_candidatura: id, p_estado: estado, p_motivo: motivo });
+  if (falloBase) return traducirError(falloBase);
   refrescar(id);
-  return ok("Movida.");
+  // El acuse es el recorrido cambiado
+  return ok();
 }
 
 const esquemaDescarte = z.object({
@@ -208,6 +202,10 @@ const esquemaDescarte = z.object({
     3,
     "Escribe por qué. Dentro de seis meses nadie se acordará.",
   ),
+  mensaje: z.string().trim(),
+}).superRefine((d, ctx) => {
+  const hueco = problemaMensaje(d.mensaje);
+  if (hueco) ctx.addIssue({ code: "custom", path: ["mensaje"], message: hueco });
 });
 
 export async function descartarCandidatura(
@@ -218,7 +216,7 @@ export async function descartarCandidatura(
 
   const validado = validar(esquemaDescarte, formData);
   if (validado.fallo) return validado.fallo;
-  const { id, motivo } = validado.datos;
+  const { id, motivo, mensaje } = validado.datos;
 
   const supabase = await clienteServidor();
 
@@ -244,12 +242,15 @@ export async function descartarCandidatura(
       // Desde dónde se cayó: es la mitad del valor de descartar
       descartada_desde: antes.estado,
       descartada_motivo: motivo,
+      descartada_mensaje: mensaje,
       descartada_at: new Date().toISOString(),
       descartada_por: persona!.id,
     })
     .eq("id", id);
 
   if (falloDescarte) return traducirError(falloDescarte);
+  // Sale al confirmar; si no sale, queda en «Correos» y el descarte no falla
+  await enviarDescarte(id, mensaje, persona!.id);
 
   refrescar(id);
   return ok("Descartada, con su motivo.");
@@ -624,44 +625,31 @@ export async function configurarConvocatoria(
 // -----------------------------------------------------------------------------
 
 /**
- * Darle cuenta a una candidata que todavía no es compañía. Desde el 22 nov
- * ya no hay «Enviar el NDA» desde Preseleccionada: el NDA se acepta al
- * empezar, y la preselección crea la compañía.
+ * Volver a enviarle el acceso (REVISION, 25 dic). La cuenta se crea sola al
+ * cerrarse el acta de preselección; esto repite el correo si no llegó, y la
+ * crea si entonces no se pudo o si es del proceso anterior.
  *
- * Es el momento en que empieza a entregar material del due diligence, y el
- * momento en que un enlace deja de bastar: una dirección se reenvía y no se
- * puede retirar. Al dar la cuenta, el enlace se anula; las dos cosas van
- * juntas en la misma función de la base para que nadie pueda hacer una sin
- * la otra.
+ * Al darle la cuenta, el enlace privado se anula: una dirección se reenvía
+ * y no se puede retirar. Las dos cosas van juntas en la base.
  */
-export async function darAccesoCandidata(
-  formData: FormData,
-): Promise<Resultado> {
+export async function volverAEnviarAcceso(formData: FormData): Promise<Resultado> {
   const { fallo, persona } = await soloIwl();
   if (fallo) return fallo;
 
   const id = String(formData.get("id") ?? "");
-  if (!id) return error("Falta saber cuál.");
+  if (!uuid.safeParse(id).success) return error("Falta saber cuál.");
 
   const supabase = await clienteServidor();
-
-  const { data: candidatura } = await supabase
-    .from("candidaturas")
-    .select("nombre, contacto_email, contacto_nombre, contacto_apellidos, profile_id, estado")
-    .eq("id", id)
-    .maybeSingle();
-
+  const { data: candidatura } = await supabase.from("candidaturas").select("estado").eq("id", id).maybeSingle();
   if (!candidatura) return error("Esa candidatura ya no está.");
-  if (candidatura.profile_id) return error("Esa candidata ya tiene acceso.");
-
+  if (["borrador", "presentada", "en_revision", "reunion", "comite", "descartada"].includes(candidatura.estado)) {
+    return error("La cuenta se crea sola cuando se cierra el acta que la preselecciona.");
+  }
   /*
    * Sin texto de NDA no se le da cuenta: lo primero que vería es «tu NDA
-   * está en preparación», con el enlace ya anulado. Pasó en producción. Se
-   * mira antes de crear la cuenta, que es lo que no tiene vuelta; la base
-   * lo impide igualmente (`dar_acceso_candidatura`).
+   * está en preparación», con el enlace ya anulado. Pasó en producción.
    */
   if (candidatura.estado === "nda") {
-    // Sin plantilla, o con huecos que nadie va a rellenar: no tendría nada que firmar
     const plantilla = await leerPlantillaDe(id);
     const problema = plantilla
       ? problemaParaEnviar(plantilla.texto)
@@ -669,83 +657,16 @@ export async function darAccesoCandidata(
     if (problema) return error(problema);
   }
 
-  const servicio = clienteServicio();
-  const clave = generarClave();
-
-  const { data: creada, error: falloAlta } = await servicio.auth.admin.createUser(
-    {
-      email: candidatura.contacto_email!,
-      email_confirm: true,
-      password: clave,
-      user_metadata: { full_name: candidatura.contacto_nombre, last_name: candidatura.contacto_apellidos },
-    },
-  );
-
-  let profileId = creada?.user?.id;
-
-  // La pone IWL, así que la candidata la cambia al entrar por primera vez
-  if (profileId) {
-    const { error: falloMarca } = await marcarContrasenaTemporal(servicio, profileId);
-    if (falloMarca) return error(`No se ha podido preparar la cuenta: ${falloMarca.message}`);
-  }
-
-  if (falloAlta) {
-    if (!/already|registered|exists/i.test(falloAlta.message)) {
-      return error(`No se ha podido crear la cuenta: ${falloAlta.message}`);
-    }
-    // Ya tenía cuenta de antes: se reutiliza
-    const { data: existente } = await servicio
-      .from("profiles")
-      .select("id")
-      .eq("email", candidatura.contacto_email!)
-      .maybeSingle();
-    if (!existente) return error("Esa cuenta existe pero no se recupera.");
-    profileId = existente.id;
-  }
-
-  const { error: falloAcceso } = await supabase.rpc("dar_acceso_candidatura", {
-    p_candidatura: id,
-    p_profile: profileId!,
-  });
-
-  if (falloAcceso) {
-    // La cuenta recién creada no se queda huérfana: sin acceso no sirve para nada
-    if (!falloAlta && profileId) await servicio.auth.admin.deleteUser(profileId);
-    return traducirError(falloAcceso);
-  }
-
-  /*
-   * El correo, con un enlace para entrar y elegir su contraseña: la
-   * temporal no va por correo (REVISION, 11 nov). Si ya tenía cuenta, no va
-   * ninguno: entra con la suya. Si no sale, la acción no falla —ya tiene
-   * cuenta—: se dice, queda «sin enviar» en la ficha, y la contraseña se le
-   * da por otro canal.
-   */
-  const correo =
-    !falloAlta
-      ? await notificar(
-          { correo: candidatura.contacto_email!, nombre: candidatura.contacto_nombre, profileId },
-          "acceso_dado",
-          { nombre: candidatura.contacto_nombre, startup: candidatura.nombre },
-          { candidaturaId: id, autor: persona?.id },
-        )
-      : null;
-  const aviso = !correo
-    ? ""
-    : correo.estado === "enviado"
-      ? " Le ha llegado un correo con un enlace para entrar y elegir su contraseña."
-      : " El correo no ha salido; queda «sin enviar» en esta ficha para reintentarlo.";
-
+  const r = await enviarAcceso(id, persona!.id);
   refrescar(id);
-  return {
-    ok: true,
-    mensaje: `Acceso dado a ${candidatura.contacto_email}.${aviso} Por si hace falta por otro canal: su contraseña es ${clave} — cópiala ahora, no se vuelve a enseñar. El enlace privado queda anulado.`,
-    datos: {
-      correo: candidatura.contacto_email!,
-      nombre: candidatura.contacto_nombre ?? "",
-      clave,
-    },
-  };
+  revalidatePath("/cartera", "layout");
+  if (!r.ok) return error(`No se le ha enviado: ${r.motivo}.`);
+  if (r.envio === "enviado") return ok(`Acceso enviado a ${r.correo}, con un enlace para elegir su contraseña.`);
+  return ok(
+    r.envio === "retenido"
+      ? `Tiene cuenta, pero el correo a ${r.correo} queda retenido: está el modo pruebas.`
+      : `Tiene cuenta, pero el correo a ${r.correo} no ha salido. Reinténtalo en «Correos».`,
+  );
 }
 
 /**

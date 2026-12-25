@@ -2188,3 +2188,20 @@ Una Server Action no admite más de 1 MB, y Vercel corta en 4,5. Hasta ahora tod
 - **El reparto por bandas de preparación** se llamaba «Camino a invertible». Ahora es «Preparación de la cohorte», y dice que es una señal.
 - **Las instantáneas** guardan `investable` con la regla nueva (graduada). Lo que guardaron antes se queda como estaba: es histórico.
 - **`MarcoConMenu`**: el marco con la barra lateral, uno solo, que usan los grupos `(iwl)` y `(fundadora)`. Con `MarcoDeRol`, la guía y Mi cuenta se abren dentro del marco de quien mira. La candidata sigue con la barra de arriba. `/cambiar-contrasena` va sin marco a propósito: mientras no cambie la contraseña, el proxy no deja ir a otro sitio.
+
+## 2026-12-25 · Los pasos del embudo los mueve la base, con la acción que los cumple · SUSTITUYE a «Pasar a»
+
+Cada paso avanza por un disparador o una función, nunca por una pantalla: así vale lo mismo desde la ficha, un aviso o un script. Con sesión, cambiar `estado` a mano se rechaza, salvo descartar y reabrir donde se quedó.
+
+- **El porqué viaja en una variable de la transacción** (`app.porque_paso`), que lee el disparador del histórico y se vacía al usarse. Quien provoca el paso va aparte (`app.actor_paso`), porque el acta la firma el servidor con la clave de servicio y sin eso el cambio saldría sin autor.
+- **Abrir la ficha cuenta en el navegador**, al montarse, y no al pintarla en el servidor: Next precarga enlaces y la pasaría a «En revisión» sin que nadie la mirara. Solo la primera vez, para que corregirla a «Presentada» no se deshaga al volver a abrirla.
+- **La que no ha pasado el filtro no se mueve**: abrirla es como se decide el filtro.
+- **Corregir el paso** solo llega hasta «Comité de preselección». De ahí en adelante hay ficha, cuenta y firmas: saltarlo dejaría un paso sin lo que ese paso significa.
+
+## 2026-12-25 · La cuenta de la preseleccionada y el mensaje de un descarte salen solos
+
+Al cerrarse el acta, no con un botón después. Si la cuenta o el correo fallan, la firma no se deshace: queda en «Qué ha pasado» o en «Correos», con cómo repetirlo.
+
+La contraseña temporal no se enseña en ninguna pantalla del embudo ni del Acuerdo. El enlace del correo basta, y si hace falta una, `npm run cuentas:nube -- --reponer`. Un mensaje de descarte con un hueco entre corchetes no se puede enviar: ya no lo relee nadie.
+
+`dar_acceso_candidatura` rechaza un correo que ya sea de alguien de IWL: al crearse sola, la cuenta le habría cambiado el papel sin que nadie lo viera.

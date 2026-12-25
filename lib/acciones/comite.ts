@@ -7,7 +7,8 @@ import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { clienteServicio } from "@/lib/supabase/servicio";
 import { error, ok, traducirError, validar, type Resultado } from "@/lib/acciones/resultado";
 import { createHash } from "node:crypto";
-import { contenidoActa, type Decision, type TipoActa } from "@/lib/comite";
+import { trasCerrarActa } from "@/lib/avisar-candidata";
+import { contenidoActa, problemaMensaje, type Decision, type TipoActa } from "@/lib/comite";
 import { ORDEN_ESTADIOS, type Estadio } from "@/lib/estadios";
 import { generarPdfActa } from "@/lib/acta-pdf";
 
@@ -67,6 +68,8 @@ const esquemaActa = z
     if (d.decision === "descartada" && !d.motivo) {
       ctx.addIssue({ code: "custom", path: ["motivo"], message: "El motivo de un descarte queda en el acta." });
     }
+    const hueco = d.decision === "descartada" ? problemaMensaje(d.mensaje) : null;
+    if (hueco) ctx.addIssue({ code: "custom", path: ["mensaje"], message: hueco });
   });
 
 export async function redactarActa(formData: FormData): Promise<Resultado> {
@@ -154,6 +157,8 @@ const esquemaSeleccion = z
     if (d.decision === "no_entra" && !d.motivo) {
       ctx.addIssue({ code: "custom", path: ["motivo"], message: "El motivo de un «no entra» queda en el acta." });
     }
+    const hueco = d.decision === "no_entra" ? problemaMensaje(d.mensaje) : null;
+    if (hueco) ctx.addIssue({ code: "custom", path: ["mensaje"], message: hueco });
   });
 
 export async function redactarActaSeleccion(formData: FormData): Promise<Resultado> {
@@ -254,8 +259,9 @@ export async function firmarActa(formData: FormData): Promise<Resultado> {
   });
   if (falloFirma) return traducirError(falloFirma);
 
-  // La última firma cierra el acta: su PDF, al expediente
+  // La última firma cierra el acta: a ella le llega su cuenta o el mensaje, y el PDF va al expediente
   if (cerrada) {
+    await trasCerrarActa(datos.acta_id, persona!.id);
     const problema = await guardarPdfActa(datos.acta_id, persona!.id);
     refrescar(datos.candidatura_id);
     if (problema) return ok(`Acta cerrada. El PDF no se ha podido generar: ${problema}.`);

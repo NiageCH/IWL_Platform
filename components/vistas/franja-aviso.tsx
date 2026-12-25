@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { presentarAviso, type DatosAviso, type TipoAviso } from "@/lib/avisos";
 import { leerAviso } from "@/lib/datos/onboarding";
-import { leerRevisionesComite } from "@/lib/datos/comite";
+import { leerRevisionesComite, leerSinActa } from "@/lib/datos/comite";
 import { PASO_EMBUDO, traza } from "@/lib/recorridos";
 import { leerEnEntrada, porConvocar, porProponer } from "@/lib/datos/entrada";
 import { personaActual, esIwl } from "@/lib/supabase/servidor";
@@ -12,7 +12,6 @@ import type { QuienMueve } from "@/lib/entrada";
 import { ConfirmarSituacion } from "@/components/formularios/entrada";
 import { ContrafirmarNda } from "@/components/formularios/nda-iwl";
 import { CerrarAviso } from "@/components/formularios/cerrar-aviso";
-import { SiguientePaso } from "@/components/formularios/candidatura";
 import { FirmarActa } from "@/components/formularios/comite";
 import { RevisarPunto } from "@/components/formularios/diligencia";
 import { ReintentarTodos } from "@/components/formularios/correo";
@@ -32,7 +31,7 @@ import { Traza } from "@/components/vistas/avisos";
  * Hecha la acción, el aviso se cierra y la franja dice qué viene después y
  * quién lo hace, con su botón si le toca a quien mira.
  *
- * `aviso` es el id de un aviso guardado, o `comite`, `seleccion` y `proponer` para
+ * `aviso` es el id de un aviso guardado, o `comite`, `decidir`, `seleccion` y `proponer` para
  * los que se calculan y no tienen fila (`tope`, el nombre de antes, sigue
  * valiendo para los enlaces que ya estén en un correo).
  */
@@ -77,6 +76,7 @@ export async function FranjaAviso({ aviso, contexto = {} }: { aviso?: string | s
   if (!persona) return null;
 
   if (clave === "comite") return <FranjaComite contexto={contexto} />;
+  if (clave === "decidir") return <FranjaDecidir contexto={contexto} />;
   // `incorporacion` y `tope` son nombres de antes, que pueden seguir en un correo
   if (clave === "seleccion" || clave === "incorporacion" || clave === "tope") {
     return <FranjaSeleccion contexto={contexto} esDireccion={persona.role === "admin_iwl"} />;
@@ -165,7 +165,8 @@ async function acciones(
     case "nda_firmado":
       return a.candidaturaId ? <ContrafirmarNda candidaturaId={a.candidaturaId} sinApellidos={sinApellidos} /> : null;
     case "candidatura_nueva":
-      return a.candidaturaId ? <SiguientePaso id={a.candidaturaId} estado="presentada" /> : null;
+      // Abrirla es la acción: al abrirse la ficha pasa a «En revisión» y el aviso se cierra
+      return <IrA ancla={ancla} verbo="Ver por dónde va" />;
     case "recomendacion_pendiente":
       return a.candidaturaId ? <ResponderRecomendacion candidaturaId={a.candidaturaId} /> : null;
     case "acta_por_firmar":
@@ -240,6 +241,38 @@ async function FranjaComite({ contexto }: { contexto: ContextoFranja }) {
       <p className="text-xs text-secundario">Quedó aplazada hasta el {fecha(pendiente.revisionOn)}</p>
       <div className="flex flex-wrap items-center gap-3">
         <IrA ancla="comite" verbo="Redactar el acta" />
+      </div>
+      <Traza {...t} />
+      <Destino ancla="comite" />
+    </Marco>
+  );
+}
+
+/** Con la reunión hecha y sin acta: al comité, o fuera. Las dos salidas, aquí */
+async function FranjaDecidir({ contexto }: { contexto: ContextoFranja }) {
+  if (!contexto.candidaturaId) return null;
+  const pendiente = (await leerSinActa()).find((r) => r.candidaturaId === contexto.candidaturaId);
+  const t = traza("embudo", PASO_EMBUDO.comite);
+  if (!pendiente) {
+    return (
+      <Marco hecho>
+        <p className="text-sm text-titular">
+          <strong className="font-semibold">Hecho.</strong> Ya no espera que decidas si va a comité.
+        </p>
+      </Marco>
+    );
+  }
+  return (
+    <Marco>
+      <p className="text-sm text-titular">
+        <strong className="font-semibold">Has venido a:</strong> decidir si {pendiente.nombre} va a comité o se descarta
+      </p>
+      <p className="text-xs text-secundario">
+        La reunión fue el {fecha(pendiente.celebradaOn)}, hace {pendiente.dias} días, y no hay acta
+      </p>
+      <div className="flex flex-wrap items-center gap-3">
+        <IrA ancla="comite" verbo="Redactar el acta" />
+        <IrA ancla="descartar" verbo="Descartarla" />
       </div>
       <Traza {...t} />
       <Destino ancla="comite" />

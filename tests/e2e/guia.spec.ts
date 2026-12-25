@@ -67,7 +67,7 @@ test("entrando por un aviso, una línea lleva a la guía y se cierra", async ({ 
 test("cada rol lee la suya", async ({ page }) => {
   await entrarComo(page, USUARIOS.admin, "/guia");
   await expect(page.getByRole("heading", { name: "Tu guía · Dirección IWL" })).toBeVisible();
-  await expect(page.getByText("Decidir la incorporación").first()).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Decidir en el comité de selección" })).toBeVisible();
 });
 
 /**

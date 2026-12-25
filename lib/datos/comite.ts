@@ -3,6 +3,9 @@ import { clienteServidor } from "@/lib/supabase/servidor";
 import type { Decision, TipoActa } from "@/lib/comite";
 import type { Estadio } from "@/lib/estadios";
 import { nombrePersona } from "@/lib/etiquetas";
+import { diasEntre } from "@/lib/onboarding";
+import { estadoSinActa } from "@/lib/embudo";
+import { hoyMadrid } from "@/lib/utils";
 
 /** Las personas de IWL, que son quienes pueden formar el comité */
 export const leerPersonasIwl = cache(async () => {
@@ -110,3 +113,44 @@ export const leerRevisionesComite = cache(async () => {
       revisionOn: a.revision_on!,
     }));
 });
+
+export interface SinActa {
+  candidaturaId: string;
+  nombre: string;
+  celebradaOn: string;
+  dias: number;
+  estado: "atencion" | "vencido";
+}
+
+/**
+ * «¿La llevamos a comité o la descartamos?» (REVISION, 25 dic): ya se habló
+ * con ella, está anotado, no hay otra reunión en marcha y lleva una semana
+ * sin acta. Se calcula: se va al guardar el acta, al descartarla o al
+ * proponerle otra reunión.
+ */
+export async function leerSinActaCon(supabase: Pick<Awaited<ReturnType<typeof clienteServidor>>, "from">): Promise<SinActa[]> {
+  const { data } = await supabase
+    .from("candidaturas")
+    .select("id, nombre, candidatura_reuniones(estado, celebrada_on, notas), comite_actas(id)")
+    .eq("estado", "reunion")
+    .eq("is_demo", false);
+  const hoy = hoyMadrid();
+  return (data ?? [])
+    .flatMap((c): SinActa[] => {
+      const reuniones = c.candidatura_reuniones as unknown as { estado: string; celebrada_on: string | null; notas: string | null }[];
+      if ((c.comite_actas as unknown[]).length) return [];
+      if (reuniones.some((r) => ["propuesta", "contrapropuesta", "confirmada"].includes(r.estado))) return [];
+      const ultima = reuniones
+        .filter((r) => r.celebrada_on && r.notas?.trim())
+        .map((r) => r.celebrada_on!)
+        .sort()
+        .at(-1);
+      if (!ultima) return [];
+      const dias = diasEntre(ultima, hoy);
+      const estado = estadoSinActa(dias);
+      return estado ? [{ candidaturaId: c.id, nombre: c.nombre, celebradaOn: ultima, dias, estado }] : [];
+    })
+    .sort((a, b) => b.dias - a.dias);
+}
+
+export const leerSinActa = cache(async () => leerSinActaCon(await clienteServidor()));

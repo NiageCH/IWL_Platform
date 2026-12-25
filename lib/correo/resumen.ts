@@ -4,6 +4,8 @@ import { direccionBase } from "@/lib/direccion";
 import { lineaAviso } from "@/lib/avisos";
 import { CAMPOS_AVISO, comoAviso, conCuantosCorreos, type FilaAviso } from "@/lib/datos/onboarding";
 import { leerModoPruebas, notificar } from "@/lib/correo";
+import { leerSinActaCon } from "@/lib/datos/comite";
+import { fecha } from "@/lib/utils";
 import { leerEnEntradaCon, porConvocar, porProponer } from "@/lib/datos/entrada";
 import { leerHitosVencidosDeMisCompanias, leerLoQueLeToca } from "@/lib/datos/le-toca";
 import { nuevosParaResumen } from "@/lib/le-toca";
@@ -39,7 +41,7 @@ export async function enviarResumenes(): Promise<{ enviados: number; sinEnviar: 
    * al equipo real un resumen de compañías de prueba.
    */
   const modo = await leerModoPruebas();
-  const [{ data: todas }, { data: avisos }, { data: fundadoras }, { data: contadas }, enEntrada] = await Promise.all([
+  const [{ data: todas }, { data: avisos }, { data: fundadoras }, { data: contadas }, enEntrada, sinActa] = await Promise.all([
     servicio
       .from("profiles")
       .select("id, email, full_name, role, resumen_elegido_at")
@@ -54,11 +56,18 @@ export async function enviarResumenes(): Promise<{ enviados: number; sinEnviar: 
     servicio.from("company_members").select("profile_id, company_id").eq("member_role", "fundadora"),
     servicio.from("digest_computed_notices").select("profile_id, notice_key, state"),
     leerEnEntradaCon(servicio, { logos: false }),
+    leerSinActaCon(servicio),
   ]);
 
   const personas = (todas ?? []).filter((p) => !modo.activo || p.resumen_elegido_at);
   const enlaceDe = (ruta: string) => `${direccionBase()}${ruta}`;
   const deDireccion: Calculado[] = [
+    ...sinActa.map((d) => ({
+      // Con la fecha: otra reunión después es otra pregunta
+      clave: `sin-acta-${d.candidaturaId}-${d.celebradaOn}`,
+      estado: d.estado,
+      linea: `La reunión con ${d.nombre} fue el ${fecha(d.celebradaOn)} y no hay acta. ¿La llevamos a comité o la descartamos?`,
+    })),
     ...porConvocar(enEntrada).map((d) => ({
       clave: `seleccion-${d.slug}`,
       estado: d.tope === "vencido" ? ("vencido" as const) : ("atencion" as const),

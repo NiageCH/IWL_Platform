@@ -11,7 +11,8 @@ import {
 import { Boton, Campo, Desplegable, Formulario, Texto } from "@/components/ui/formulario";
 
 /**
- * Enviarle el mensaje de un descarte. Se queda montado con su mensaje: el
+ * Enviarle el mensaje de un descarte de antes del 25 dic: desde entonces
+ * sale solo al descartar. Se queda montado con su mensaje: el
  * acuse dice a qué correo salió, o por qué no.
  */
 export function EnviarMensajeDescarte({ origen, id }: { origen: "acta" | "descarte"; id: string }) {

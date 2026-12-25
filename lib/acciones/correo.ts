@@ -5,13 +5,14 @@ import { z } from "zod";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { error, ok, traducirError, validar, type Resultado } from "@/lib/acciones/resultado";
 import { dominiosDeTexto } from "@/lib/correo/modo-pruebas";
-import { notificar, reintentar } from "@/lib/correo";
+import { reintentar } from "@/lib/correo";
+import { enviarDescarte } from "@/lib/avisar-candidata";
 import { fecha } from "@/lib/utils";
 
 /**
- * Lo que IWL envía a mano: el mensaje de un descarte, y volver a intentar
- * un correo que quedó sin enviar. Lo demás sale solo, con la acción que lo
- * provoca.
+ * Lo que IWL envía a mano: volver a intentar un correo que quedó sin
+ * enviar, y el mensaje de un descarte de antes del 25 dic, cuando no salía
+ * solo. Lo demás sale con la acción que lo provoca.
  */
 
 async function soloIwl() {
@@ -38,12 +39,12 @@ export async function enviarMensajeDescarte(formData: FormData): Promise<Resulta
 
   const supabase = await clienteServidor();
   let mensaje: string | null = null;
-  let candidatura: { id: string; nombre: string; contacto_nombre: string | null; contacto_email: string | null } | null = null;
+  let candidatura: { id: string; contacto_email: string | null; descartada_at: string | null } | null = null;
 
   if (datos.origen === "acta") {
     const { data } = await supabase
       .from("comite_actas")
-      .select("mensaje, decision, cerrada_at, candidaturas ( id, nombre, contacto_nombre, contacto_email )")
+      .select("mensaje, decision, cerrada_at, candidaturas ( id, contacto_email, descartada_at )")
       .eq("id", datos.id)
       .maybeSingle();
     if (!data || (data.decision !== "descartada" && data.decision !== "no_entra") || !data.cerrada_at) {
@@ -55,7 +56,7 @@ export async function enviarMensajeDescarte(formData: FormData): Promise<Resulta
     // `id` es la candidatura: el descarte de dirección guarda ahí su mensaje
     const { data } = await supabase
       .from("candidaturas")
-      .select("id, nombre, contacto_nombre, contacto_email, estado, descartada_mensaje")
+      .select("id, contacto_email, estado, descartada_at, descartada_mensaje")
       .eq("id", datos.id)
       .maybeSingle();
     if (!data || data.estado !== "descartada") return error("Ese mensaje sale de un descarte.");
@@ -66,26 +67,22 @@ export async function enviarMensajeDescarte(formData: FormData): Promise<Resulta
   if (!mensaje?.trim()) return error("No hay mensaje redactado.");
   if (!candidatura?.contacto_email) return error("No tiene correo al que mandárselo.");
 
-  const { data: previo } = await supabase
+  // Desde este descarte: si se reabrió y se ha vuelto a descartar, es otro mensaje
+  let previos = supabase
     .from("correos")
     .select("enviado_at")
     .eq("candidatura_id", candidatura.id)
     .eq("evento", "descarte")
-    .eq("estado", "enviado")
-    .limit(1)
-    .maybeSingle();
+    .eq("estado", "enviado");
+  if (candidatura.descartada_at) previos = previos.gte("created_at", candidatura.descartada_at);
+  const { data: previo } = await previos.limit(1).maybeSingle();
   if (previo?.enviado_at) return error(`Ya se le envió el ${fecha(previo.enviado_at)}.`);
 
-  const r = await notificar(
-    { correo: candidatura.contacto_email, nombre: candidatura.contacto_nombre },
-    "descarte",
-    { startup: candidatura.nombre, mensaje },
-    { candidaturaId: candidatura.id, autor: persona!.id },
-  );
+  const r = await enviarDescarte(candidatura.id, mensaje, persona!.id);
   revalidatePath(`/embudo/${candidatura.id}`);
-  return r.estado === "enviado"
+  return r?.estado === "enviado"
     ? ok(`Enviado a ${candidatura.contacto_email}.`)
-    : error(`No ha salido: ${r.error ?? "sin proveedor"}. Queda «sin enviar» en su ficha para reintentarlo.`);
+    : error(`No ha salido: ${r?.error ?? "sin proveedor"}. Queda en «Correos», en su ficha.`);
 }
 
 /** Volver a intentar un correo que quedó sin enviar */

@@ -31,14 +31,15 @@ import {
   SituacionCandidatura,
   AcuerdoCandidatura,
   AnotarEvento,
+  CorregirPaso,
   DescartarCandidatura,
   EditarCandidatura,
   EnlacesCandidatura,
   FirmarAcuerdo,
-  MoverCandidatura,
   ReabrirCandidatura,
 } from "@/components/formularios/candidatura";
-import { PASOS_ABIERTOS, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
+import { PASOS_ABIERTOS, avanceDe, conCompania, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
+import { AlAbrir } from "@/components/formularios/al-abrir";
 import { cn, equity, fecha, hora } from "@/lib/utils";
 import { AbrirNda } from "@/components/formularios/abrir-nda";
 import { AdjuntosCandidatura, type Adjunto } from "@/components/vistas/adjuntos-candidatura";
@@ -91,7 +92,7 @@ export default async function FichaCandidatura({
    * presentarse, que no lleva autor, o con su cuenta. El NDA y las actas
    * los genera la plataforma y tienen su bloque.
    */
-  const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id").eq("id", id).maybeSingle();
+  const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id, descartada_at").eq("id", id).maybeSingle();
   const generados = new Set(
     [nda.firma?.documento_id, ...actas.map((a) => a.documento?.id)].filter((x): x is string => Boolean(x)),
   );
@@ -138,10 +139,19 @@ export default async function FichaCandidatura({
 
   const indice = PASOS_ABIERTOS.findIndex((p) => p.codigo === estado);
 
+  const comoAvanza = avanceDe(estado);
+  // El mensaje de este descarte ya salió, o está en «Correos» para reintentarlo
+  const descartadaAt = suya?.descartada_at ?? null;
+  const mensajeApuntado = correos.some(
+    (m) => m.evento === "descarte" && (!descartadaAt || new Date(m.created_at) >= new Date(descartadaAt)),
+  );
+
   const base = direccionBase();
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10 lg:px-10">
+      {/* La que no ha pasado el filtro no empieza a revisarse: primero se decide el filtro */}
+      {estado === "presentada" && (!filtro || filtro.filtro === "pasa") ? <AlAbrir id={id} /> : null}
       <FranjaAviso aviso={aviso} contexto={{ candidaturaId: id }} />
       <Link href="/embudo" className="enlace text-sm text-metadato">
         ← Embudo
@@ -229,9 +239,19 @@ export default async function FichaCandidatura({
               </li>
             ))}
           </ol>
-          <div className="border-t border-filete px-5 py-4">
-            <MoverCandidatura id={c.id!} estado={estado} />
-          </div>
+          {comoAvanza ? (
+            <div className="flex flex-wrap items-center gap-3 border-t border-filete px-5 py-4 text-sm text-cuerpo">
+              <span className="min-w-0 flex-1">{comoAvanza.texto}</span>
+              {comoAvanza.ancla ? (
+                <a href={`#${comoAvanza.ancla}`} className="accion text-xs text-acento-texto">
+                  {comoAvanza.verbo}
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+          {persona.role === "admin_iwl" && !conCompania(estado) && !conFicha && estado !== "borrador" ? (
+            <CorregirPaso id={c.id!} estado={estado} />
+          ) : null}
         </Bloque>
       ) : null}
 
@@ -327,6 +347,7 @@ export default async function FichaCandidatura({
             esDireccion={persona.role === "admin_iwl"}
             mentores={mentores}
             seleccion={seleccion}
+            mensajeApuntado={mensajeApuntado}
           />
 
           <AdjuntosCandidatura adjuntos={adjuntos} />
@@ -398,18 +419,18 @@ export default async function FichaCandidatura({
                       <span className="cifra text-xs text-metadato">
                         {e.tipo === "documento" ? `${fecha(e.created_at)}, ${hora(e.created_at)}` : e.ocurrido_on}
                       </span>
-                      {e.titulo ? (
+                      {e.tipo === "cambio_estado" ? (
+                        // Con su porqué (REVISION, 25 dic). Los de antes no lo llevan
+                        <span className="text-sm font-medium text-titular">
+                          Pasó a {e.hasta ? nombrePaso(e.hasta) : "otro paso"}
+                          {e.titulo ? `: ${e.titulo}` : ""}
+                        </span>
+                      ) : e.titulo ? (
                         <span className="text-sm font-medium text-titular">
                           {e.titulo}
                         </span>
                       ) : null}
                     </div>
-                    {e.tipo === "cambio_estado" ? (
-                      <p className="mt-1 text-xs text-metadato">
-                        {e.desde ? nombrePaso(e.desde) : "—"} →{" "}
-                        {e.hasta ? nombrePaso(e.hasta) : "—"}
-                      </p>
-                    ) : null}
                     {e.detalle ? (
                       <p className="mt-1 whitespace-pre-wrap text-sm text-secundario">
                         {e.detalle}
@@ -520,7 +541,7 @@ export default async function FichaCandidatura({
             ) : null}
           </Bloque>
 
-          <Bloque>
+          <Bloque id="acceso" className="scroll-mt-48">
             <TituloBloque
               accion={
                 <Metadato>
@@ -543,7 +564,8 @@ export default async function FichaCandidatura({
               base={base}
               estado={estado}
               problemaNda={nda.firma ? null : nda.problema}
-              compania={c.company_id && c.company_slug && estado !== "firmada" ? { id: c.company_id, slug: c.company_slug } : null}
+              yaEntro={Boolean(alta.pasos.find((p) => p.clave === "contrasena")?.fecha)}
+              conFicha={conFicha}
             />
           </Bloque>
 
@@ -622,11 +644,11 @@ export default async function FichaCandidatura({
                 }}
                 fundadoras={nombreCompleto(c.contacto_nombre, c.contacto_apellidos)}
               />
-              <DescartarCandidatura id={c.id!} />
+              <DescartarCandidatura id={c.id!} contacto={c.contacto_nombre ?? ""} startup={c.nombre ?? ""} />
             </Bloque>
           ) : !c.company_slug && estado !== "firmada" && estado !== "descartada" ? (
-            <Bloque>
-              <DescartarCandidatura id={c.id!} />
+            <Bloque id="descartar" className="scroll-mt-48">
+              <DescartarCandidatura id={c.id!} contacto={c.contacto_nombre ?? ""} startup={c.nombre ?? ""} />
             </Bloque>
           ) : null}
         </div>

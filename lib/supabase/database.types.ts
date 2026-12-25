@@ -5254,7 +5254,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "abrir_documento_candidatura":
+            "abrir_candidatura":
+{ Args: { "p_candidatura": string }; Returns: boolean
+                           },
+"abrir_documento_candidatura":
 { Args: { "p_documento": string }; Returns: {
               "candidatura_id": string,"ruta": string
             }[]
@@ -5343,6 +5346,9 @@ isOneToOne: false
                            },
 "corregir_horas_sesion":
 { Args: { "p_horas": number,"p_linea": string,"p_motivo": string,"p_sesion": string }; Returns: undefined
+                           },
+"corregir_paso":
+{ Args: { "p_candidatura": string,"p_estado": Database["public"]['Enums']["estado_candidatura"],"p_motivo": string }; Returns: undefined
                            },
 "crear_compania":
 { Args: { "p_cohort_id"?: string,"p_entry_state"?: Database["public"]['Enums']["estado_entrada"],"p_female_leadership_pct"?: number,"p_founded_on"?: string,"p_name": string,"p_one_liner"?: string,"p_roadmap_start"?: string,"p_roadmap_template"?: string,"p_sector"?: string,"p_slug": string,"p_stage": Database["public"]['Enums']["company_stage"],"p_tech_profile": Database["public"]['Enums']["company_tech_profile"],"p_website"?: string }; Returns: string

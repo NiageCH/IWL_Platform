@@ -203,7 +203,10 @@ describe("enviar la candidatura y el filtro", () => {
       expect((await direccion.rpc("decidir_filtro", { p_candidatura: id, p_pasa: true, p_motivo: "El pacto da el control a las socias." })).error).toBeNull();
       const { data: c } = await servicio.from("candidaturas").select("filtro, filtro_decision_motivo").eq("id", id).single();
       expect(c).toEqual({ filtro: "pasa", filtro_decision_motivo: "El pacto da el control a las socias." });
-      expect((await equipo.from("candidaturas").update({ estado: "en_revision" }).eq("id", id)).error).toBeNull();
+      // Avanza al abrirla, no a mano
+      expect((await equipo.rpc("abrir_candidatura", { p_candidatura: id })).data).toBe(true);
+      const { data: despues } = await servicio.from("candidaturas").select("estado").eq("id", id).single();
+      expect(despues!.estado).toBe("en_revision");
     });
   });
 

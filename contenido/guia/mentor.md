@@ -10,7 +10,7 @@ Todo se mide contra el tramo y la etapa de inversión de cada compañía, no con
 
 Acompañas a las compañías que tienes asignadas. Tu inicio es la [Cartera](/cartera), solo con las tuyas, y arriba están **Avisos para ti** y **Hitos por revisar**.
 
-- **En la entrada, si eres mentor principal**: el comité te asigna al preseleccionar. Ves lo que presentó ella, verificas su lista (**Diagnóstico** en idea, **Lo que ya tenéis** en el resto) y preparas la hoja de ruta. El due diligence de documentos es de dirección.
+- **Desde la preselección, si eres mentor principal**: el comité te asigna al preseleccionar. La tienes en la Cartera, en **Preseleccionadas que mentorizas**, hasta que firma. Abres lo que presentó ella, y queda apuntado, verificas su lista (**Diagnóstico** en idea, **Lo que ya tenéis** en el resto) y preparas la hoja de ruta. El due diligence de documentos es de dirección.
 - **Después de cada sesión**: regístrala con su acta y las horas de cada persona. El acta la levantas siempre tú, como mentor; el equipo de IWL no. Lo mismo con el trabajo fuera de sesión, con su entregable.
 - **Cuando ella entregue un hito**: revísalo, valídalo o pide cambios. Te sale en **Hitos por revisar**.
 - **Cuando ella diga que unas horas no cuadran**: respóndele. Te llega en **Avisos para ti**.

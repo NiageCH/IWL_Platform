@@ -107,7 +107,7 @@ test("las preseleccionadas, en el Embudo con su paso y lo que le toca, y fuera d
     ).toBeVisible();
     await page.goto("/cartera");
     const convocar = page.locator('li[data-aviso="seleccion"]').filter({ hasText: ACEL });
-    await expect(convocar).toContainText(new RegExp(`${ACEL} tiene lo obligatorio validado \\(\\d+ de \\d+\\)`));
+    await expect(convocar).toContainText(new RegExp(`${ACEL} está lista para el comité de selección: todo el due diligence obligatorio validado \\(\\d+ de \\d+\\)`));
 
     // El aviso lleva a la franja y al bloque del comité, a la vista
     await convocar.getByRole("link", { name: "Convocar el comité de selección" }).click();

@@ -119,7 +119,7 @@ test("un enlace inventado no dice si existe o no", async ({ page }) => {
  * envía el NDA. Las de la semilla están antes del comité, y moverlas
  * dejaría sus cambios de paso en el historial.
  */
-async function preseleccionada(sufijo: string) {
+async function preseleccionada(sufijo: string, estado = "preseleccionada") {
   const correo = `e2e.envio.${sufijo}.${Date.now()}@ejemplo.test`;
   CORREOS.push(correo);
   const c = await insertar<{ id: string; token: string }>("candidaturas", {
@@ -127,16 +127,18 @@ async function preseleccionada(sufijo: string) {
     nombre: `Envío NDA ${sufijo} ${Date.now()}`,
     contacto_nombre: "Candidata Envío",
     contacto_email: correo,
-    estado: "preseleccionada",
+    estado,
   });
   return { ...c, correo };
 }
 
 test("antes del comité no se le da cuenta, ni hay NDA que enviar", async ({ page }) => {
-  await entrarComo(page, USUARIOS.admin, `/embudo/${BROTA}`);
-  await expect(page.getByText(/La cuenta se le da cuando el comité la preselecciona y entra/)).toBeVisible();
+  // Propia y no de la semilla: abrir la ficha la pasa a «En revisión»
+  const c = await preseleccionada("antes", "en_revision");
+  await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
+  await expect(page.getByText(/La cuenta se crea sola cuando se cierra el acta que la preselecciona/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Enviar el NDA" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Darle cuenta/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Crear su cuenta|enviar el acceso/ })).toHaveCount(0);
 });
 
 /*
@@ -149,7 +151,7 @@ test("preseleccionada sin NDA no se le envía: se registra el firmado fuera", as
   await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
   await expect(page.getByText(/Preseleccionada sin NDA aceptado, del proceso anterior/)).toBeVisible();
   await expect(page.getByRole("button", { name: "Enviar el NDA" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Darle cuenta/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Crear su cuenta|enviar el acceso/ })).toHaveCount(0);
 });
 
 // Presentarse por el formulario —NDA, proyecto y filtro— se prueba en `presentarse.spec.ts`

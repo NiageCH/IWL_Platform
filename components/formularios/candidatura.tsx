@@ -1,7 +1,8 @@
 "use client";
 
 import { ESTADIOS, ORDEN_ESTADIOS } from "@/lib/estadios";
-import { DarAccesoFundadora } from "@/components/formularios/acuerdo";
+import { CampoMensajeDescarte } from "@/components/formularios/mensaje-descarte";
+import { mensajeDescarte } from "@/lib/comite";
 import Link from "next/link";
 
 import { useState } from "react";
@@ -10,13 +11,13 @@ import { Pencil } from "lucide-react";
 import {
   anadirEnlace,
   anotarEvento,
-  darAccesoCandidata,
+  corregirPaso,
   descartarCandidatura,
   editarCandidatura,
   firmarCandidatura,
   guardarAcuerdo,
   guardarSituacionCandidatura,
-  moverCandidatura,
+  volverAEnviarAcceso,
   quitarEnlace,
   reabrirCandidatura,
 } from "@/lib/acciones/candidaturas";
@@ -30,74 +31,52 @@ import {
   Texto,
 } from "@/components/ui/formulario";
 import {
-  PASOS_MOVIBLES,
-  nombrePaso,
-  paso,
-  siguientePaso,
+  PASOS_CORREGIBLES,
   type EstadoCandidatura,
 } from "@/lib/embudo";
 import { identificadorDe } from "@/lib/identificador";
-import { textoEnvioNda } from "@/lib/onboarding";
 import type { DatosSocietarios, Situacion } from "@/lib/societario";
 import { CamposFirmantes, CamposSituacion } from "@/components/formularios/situacion";
 
 const ESTADOS_ENTRADA = ORDEN_ESTADIOS.map((e) => ({ codigo: e, nombre: ESTADIOS[e] }));
 
-/** El siguiente paso del embudo, en un clic. También en la franja de un aviso */
-export function SiguientePaso({ id, estado }: { id: string; estado: EstadoCandidatura }) {
-  const siguiente = siguientePaso(estado);
-  if (!siguiente || siguiente === "firmada") return null;
+/**
+ * Corregir el paso: solo dirección, con motivo, y para arreglar un error.
+ * Avanzar, avanza sola (REVISION, 25 dic).
+ */
+export function CorregirPaso({ id, estado }: { id: string; estado: EstadoCandidatura }) {
   return (
-    <Formulario accion={moverCandidatura}>
-      {() => (
-        <>
-          <input type="hidden" name="id" value={id} />
-          <input type="hidden" name="estado" value={siguiente} />
-          <Boton>Pasar a {nombrePaso(siguiente).toLowerCase()}</Boton>
-        </>
-      )}
-    </Formulario>
-  );
-}
-
-/** Mover por el embudo: el siguiente paso en un clic, y el resto en la lista */
-export function MoverCandidatura({
-  id,
-  estado,
-}: {
-  id: string;
-  estado: EstadoCandidatura;
-}) {
-  return (
-    <div className="flex flex-wrap items-end gap-4">
-      <SiguientePaso id={id} estado={estado} />
-
-      <Formulario accion={moverCandidatura} className="flex-row items-end gap-2">
-        {() => (
+    <Desplegable titulo="Corregir el paso">
+      <Formulario accion={corregirPaso}>
+        {(r) => (
           <>
             <input type="hidden" name="id" value={id} />
-            <Campo etiqueta="O moverla a">
-              <Seleccion name="estado" defaultValue={estado}>
-                {/* Solo los que se mueven a mano: los de la preselección en adelante los mueve la base */}
-                {(PASOS_MOVIBLES.some((p) => p.codigo === estado)
-                  ? PASOS_MOVIBLES
-                  : [...PASOS_MOVIBLES, paso(estado)]
-                ).map((p) => (
+            <p className="text-xs text-secundario">
+              Para arreglar un error, no para avanzar: el paso cambia solo. A Preseleccionada,
+              Propuesta de Acuerdo y Seleccionada solo llevan las actas y las firmas.
+            </p>
+            <Campo etiqueta="El paso en que está de verdad" obligatorio error={r.ok ? undefined : r.campos?.estado}>
+              <Seleccion name="estado" defaultValue="" required>
+                <option value="">Elige…</option>
+                {PASOS_CORREGIBLES.filter((p) => p.codigo !== estado).map((p) => (
                   <option key={p.codigo} value={p.codigo}>
                     {p.nombre}
                   </option>
                 ))}
               </Seleccion>
             </Campo>
-            <Boton variante="secundario">Mover</Boton>
+            <Campo etiqueta="Por qué" obligatorio ayuda="Queda en «Qué ha pasado»" error={r.ok ? undefined : r.campos?.motivo}>
+              <AreaTexto name="motivo" rows={2} required />
+            </Campo>
+            <Boton variante="secundario">Corregir</Boton>
           </>
         )}
       </Formulario>
-    </div>
+    </Desplegable>
   );
 }
 
-export function DescartarCandidatura({ id }: { id: string }) {
+export function DescartarCandidatura({ id, contacto, startup }: { id: string; contacto: string; startup: string }) {
   return (
     <Desplegable titulo="Descartar esta candidatura">
       <Formulario accion={descartarCandidatura}>
@@ -106,12 +85,19 @@ export function DescartarCandidatura({ id }: { id: string }) {
             <input type="hidden" name="id" value={id} />
             <Campo
               etiqueta="Por qué"
-              ayuda="Se guarda también desde qué paso se cae, que es la mitad del valor de descartar."
+              obligatorio
+              ayuda="Para IWL. Se guarda también desde qué paso se cae, que es la mitad del valor de descartar."
               error={r.ok ? undefined : r.campos?.motivo}
             >
               <AreaTexto name="motivo" rows={3} required />
             </Campo>
-            <Boton variante="secundario">Descartar</Boton>
+            <CampoMensajeDescarte
+              inicial={mensajeDescarte(contacto, startup, true)}
+              startup={startup}
+              ayuda="Le llega por correo al descartarla"
+              error={r.ok ? undefined : r.campos?.mensaje}
+            />
+            <Boton variante="secundario">Descartar y enviar el mensaje</Boton>
           </>
         )}
       </Formulario>
@@ -482,55 +468,31 @@ export function FirmarAcuerdo({
 }
 
 /**
- * El acceso, para dárselo por otro canal: el correo de la plataforma lleva
- * un enlace para que elija su contraseña, nunca la contraseña. Esto la
- * lleva, así que se queda puesto hasta que alguien pulse «Hecho».
+ * Volver a enviarle el acceso, o crearle la cuenta si no la tiene. Uno solo
+ * para los dos casos, y siempre en el mismo sitio del árbol: crearla vuelve
+ * falso «sin cuenta», y con dos ramas se llevaría su propio acuse.
+ *
+ * La contraseña temporal no se enseña (REVISION, 25 dic).
  */
-function MensajeEnvioNda({
-  nombre,
-  correo,
-  clave,
-  base,
-  alTerminar,
-}: {
-  nombre: string;
-  correo: string;
-  clave: string;
-  base: string;
-  alTerminar: () => void;
-}) {
-  const [copiado, setCopiado] = useState(false);
-  const { cuerpo } = textoEnvioNda(nombre, correo, clave, base);
+export function EnviarAcceso({ id, tieneCuenta }: { id: string; tieneCuenta: boolean }) {
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-filete bg-elevado p-3">
-      <textarea
-        readOnly
-        value={cuerpo}
-        rows={9}
-        aria-label="Su acceso, para mandárselo por otro canal"
-        className="w-full rounded-md border border-filete bg-papel px-3 py-2 text-xs text-titular"
-      />
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => {
-            navigator.clipboard.writeText(cuerpo);
-            setCopiado(true);
-          }}
-          className="accion text-xs"
-        >
-          {copiado ? "Copiado" : "Copiar para WhatsApp"}
-        </button>
-        <button type="button" onClick={alTerminar} className="accion text-xs">
-          Hecho
-        </button>
-      </div>
-    </div>
+    <Formulario accion={volverAEnviarAcceso} className="gap-3">
+      {() => (
+        <>
+          <input type="hidden" name="id" value={id} />
+          <div>
+            <Boton variante="secundario">
+              {tieneCuenta ? "Volver a enviar el acceso" : "Crear su cuenta y enviar el acceso"}
+            </Boton>
+          </div>
+        </>
+      )}
+    </Formulario>
   );
 }
 
 /**
- * El acceso de la candidata: el enlace privado y, llegado el NDA, su cuenta.
+ * El acceso de la candidata: el enlace privado y, preseleccionada, su cuenta.
  *
  * El enlace se enseña para copiarlo y mandarlo a mano, porque todavía no hay
  * envío de correo. El día que lo haya, esto sigue valiendo igual.
@@ -543,7 +505,8 @@ export function AccesoCandidata({
   base,
   estado,
   problemaNda = null,
-  compania = null,
+  yaEntro = false,
+  conFicha = false,
 }: {
   id: string;
   token: string | null;
@@ -560,13 +523,14 @@ export function AccesoCandidata({
    */
   problemaNda?: string | null;
   /**
-   * Si ya es compañía (la preselección la crea, REVISION 22 nov), la cuenta
-   * se le da como fundadora de esa compañía: entra directa a Mi compañía.
+   * Ya eligió su contraseña: repetirle el acceso no tiene sentido. Si la
+   * olvida, la cambia ella en la entrada.
    */
-  compania?: { id: string; slug: string } | null;
+  yaEntro?: boolean;
+  /** Tiene ficha de preseleccionada: su NDA está aceptado */
+  conFicha?: boolean;
 }) {
   const [copiado, setCopiado] = useState(false);
-  const [hecho, setHecho] = useState(false);
   const antesDelComite = ["presentada", "en_revision", "reunion", "comite"].includes(estado);
   const enlace = token ? `${base}/candidatura/${token}` : null;
 
@@ -619,91 +583,28 @@ export function AccesoCandidata({
         </p>
       )}
 
-      {/*
-        El formulario se monta siempre, y lo que aparece y desaparece es su
-        contenido.
-
-        Aquí no es solo cuestión de que se lea la confirmación: **el mensaje
-        lleva la contraseña**, y se enseña una sola vez. Si el formulario
-        viviera dentro de la rama `!tieneCuenta`, darle la cuenta la haría
-        falsa y se llevaría la contraseña con ella antes de que nadie
-        pudiera copiarla.
-      */}
-      {compania ? (
-        <DarAccesoFundadora companyId={compania.id} slug={compania.slug} tieneCuenta={tieneCuenta} />
-      ) : (
-      <Formulario accion={darAccesoCandidata}>
-        {(r) => {
-          // Lo que se enseña una sola vez se cierra a mano, con «Hecho»
-          if (r.ok && r.datos?.clave) {
-            return hecho ? null : (
-              <MensajeEnvioNda
-                nombre={r.datos.nombre}
-                correo={r.datos.correo}
-                clave={r.datos.clave}
-                base={base}
-                alTerminar={() => setHecho(true)}
-              />
-            );
-          }
-          if (tieneCuenta) return null;
-          if (antesDelComite) {
-            return (
-              <p className="text-sm text-secundario">
-                La cuenta se le da cuando el comité la preselecciona y entra: con el acta firmada,
-                aquí saldrá «Darle cuenta».
-              </p>
-            );
-          }
-          /*
-           * Sin NDA después de la preselección (REVISION, 22 nov): con el NDA
-           * aceptado al empezar, la preselección ya crea la compañía. La que
-           * llega aquí preseleccionada es una dada de alta a mano, sin NDA:
-           * se registra el firmado fuera, y eso la crea.
-           */
-          if (estado === "preseleccionada") {
-            return (
-              <p className="text-sm text-cuerpo">
-                Preseleccionada sin NDA aceptado, del proceso anterior. Registra su NDA firmado
-                fuera, en el bloque «NDA», y nacerá su ficha de preseleccionada.
-              </p>
-            );
-          }
-          if (estado === "nda" && problemaNda) {
-            return (
-              <>
-                <p className="text-sm text-cuerpo">
-                  {problemaNda} Hasta entonces no se le envía: no tendría nada que firmar, y
-                  darle la cuenta anula su enlace privado.{" "}
-                  <Link href="/admin/programa" className="enlace text-acento-texto">
-                    Ir a la plantilla, en Administración → Programa
-                  </Link>
-                </p>
-                <div>
-                  <Boton variante="secundario" disabled>
-                    Darle cuenta
-                  </Boton>
-                </div>
-              </>
-            );
-          }
-          return (
-            <>
-              <input type="hidden" name="id" value={id} />
-              <p className="text-sm text-secundario">
-                Se le crea la cuenta con{" "}
-                <strong>{correo}</strong>, enseña una contraseña{" "}
-                <strong>una sola vez</strong> y anula el enlace privado.
-                {" "}Le llega un correo con un enlace para entrar y elegir su contraseña; la
-                temporal queda para dársela por otro canal si hace falta.
-                {estado === "nda" ? " Lo primero que verá al entrar es el NDA, para comentarlo o firmarlo." : ""}
-              </p>
-              <Boton variante="secundario">Darle cuenta</Boton>
-            </>
-          );
-        }}
-      </Formulario>
-      )}
+      {antesDelComite ? (
+        <p className="text-sm text-secundario">
+          La cuenta se crea sola cuando se cierra el acta que la preselecciona, y le llega un
+          correo con un enlace para elegir su contraseña.
+        </p>
+      ) : !tieneCuenta && estado === "preseleccionada" && !conFicha ? (
+        // Sin NDA aceptado, del proceso anterior: registrarlo crea su ficha
+        <p className="text-sm text-cuerpo">
+          Preseleccionada sin NDA aceptado, del proceso anterior. Registra su NDA firmado
+          fuera, en el bloque «NDA», y nacerá su ficha de preseleccionada.
+        </p>
+      ) : !tieneCuenta && estado === "nda" && problemaNda ? (
+        <p className="text-sm text-cuerpo">
+          {problemaNda} Hasta entonces no se le envía: no tendría nada que firmar, y
+          darle la cuenta anula su enlace privado.{" "}
+          <Link href="/admin/programa" className="enlace text-acento-texto">
+            Ir a la plantilla, en Administración → Programa
+          </Link>
+        </p>
+      ) : estado !== "descartada" && !yaEntro ? (
+        <EnviarAcceso id={id} tieneCuenta={tieneCuenta} />
+      ) : null}
     </div>
   );
 }

@@ -25,7 +25,7 @@ Cada paso dice dónde se hace, quién puede y qué hay que ver en pantalla despu
 En su ficha:
 
 - **«Qué ve ella»** tiene su enlace privado, con **Copiar**. Se lo mandas tú: todavía no hay envío de correo. Debajo pone si lo ha abierto y cuándo. Si lo abres tú para comprobarlo, no cuenta.
-- **«Por dónde va»**: **Pasar a …** avanza un paso; **O moverla a** + **Mover** salta. Los pasos son Presentada, En revisión, Reunión, Comité, Preseleccionada, NDA enviado, En entrada, Acuerdo propuesto y Firmada.
+- **«Por dónde va»**: cada paso avanza solo con la acción que lo cumple (abrirla, proponer la reunión, guardar el acta, firmarla). **Corregir el paso**, solo dirección y con motivo, es para arreglar un error.
 - **Situación societaria**, si ya se sabe: para Siren, «Sin sociedad constituida». Si se deja sin decir, se lo preguntará la plataforma a ella al entrar (paso 4).
 
 Quién: equipo y dirección.
@@ -122,7 +122,7 @@ En la compañía, bloque «En entrada» → desplegable **«Decidir la incorpora
 Botón **Guardar la decisión**.
 
 - **Sí** → «Siguiente: el Acuerdo», con el enlace a Programa.
-- **No** → la compañía queda **«No incorporada»**, archivada, y la candidatura descartada. Sale **Enviarle el mensaje**. Su expediente queda.
+- **No** → la compañía queda **«No incorporada»**, archivada, y la candidatura descartada. El mensaje para ella sale solo. Su expediente queda.
 
 Quién: **solo dirección, una vez**. Una decisión no se cambia ni se borra.
 
@@ -135,7 +135,7 @@ En **Aceleración**, lo normal es decidir con el due diligence hecho. La lista �
 **borrador → propuesto → comentado → aceptado → firmado**
 
 1. **Abrir el Anexo** y rellenar: **Duración (meses)**, **Empieza el**, **Termina el**, **Equity (%)**, **Horas comprometidas**, **Valoradas en (€)**, **Financiación directa (€)**, **Perfiles sénior** y **Otros compromisos**. Botón **Guardar el Anexo**, cuantas veces haga falta. **Un borrador no se firma**: no hay botón.
-2. **Ella tiene que tener cuenta.** Si el NDA se firmó fuera, el bloque lo dice y ofrece **Dar acceso**. Crea su cuenta con el correo de contacto, la hace fundadora y enseña la contraseña **una sola vez**, con **Hecho**.
+2. **Ella tiene que tener cuenta.** Si el NDA se firmó fuera, el bloque lo dice y ofrece **Crear su cuenta y enviar el acceso**. Crea su cuenta con el correo de contacto, la hace fundadora y le manda un enlace para elegir contraseña.
 3. Desplegable **«Proponerle el Acuerdo»**: quién firma.
    - Sin sociedad, como Siren: **Firman a título personal**, una fundadora por línea. Viene la persona de contacto.
    - Con sociedad: **Firma en nombre de la sociedad** y, si hace falta, a título personal.
@@ -237,7 +237,7 @@ Nace directamente **en incubación**, con checklist, business plan y KPI. A la f
 
 ## Si algo no cuadra
 
-- **No sale «Proponerle el Acuerdo».** Falta una fundadora con cuenta en la compañía: el bloque ofrece **Dar acceso**. Si la compañía no viene del embudo, se la da de alta en Personas.
+- **No sale «Proponerle el Acuerdo».** Falta una fundadora con cuenta en la compañía: el bloque ofrece **Crear su cuenta y enviar el acceso**. Si la compañía no viene del embudo, se la da de alta en Personas.
 - **«Antes de proponer el Acuerdo, dirección tiene que decidir la incorporación.»** Falta el paso 7.
 - **«En Aceleración, el Acuerdo pide validado lo obligatorio… Faltan N.»** Validar en su due diligence, o, si de verdad no se le va a pedir, ponerlo en «No aplica».
 - **La fundadora ve «sin compañía».** No está asignada con papel «Equipo fundador». En el embudo lo hace el NDA; en alta directa, Personas.

@@ -27,7 +27,7 @@ import { bandaDe } from "@/lib/datos/cohorte";
 import { cn, euros, numero, porcentaje } from "@/lib/utils";
 import { DistintivoDemo } from "@/components/ui/distintivo-demo";
 import { leerAltasEnCurso, leerAvisos, leerAvisosParaMi } from "@/lib/datos/onboarding";
-import { leerRevisionesComite } from "@/lib/datos/comite";
+import { leerRevisionesComite, leerSinActa } from "@/lib/datos/comite";
 import { AvisosDireccion, AvisosParaMi, HitosPorRevisar } from "@/components/vistas/alta";
 import { leerHitosPorRevisar } from "@/lib/datos/ruta";
 import { leerHitosVencidosDeMisCompanias } from "@/lib/datos/le-toca";
@@ -106,9 +106,9 @@ export default async function Cartera() {
    * importa saber si su fundadora ha entrado.
    */
   const esDireccion = persona.role === "admin_iwl";
-  const [avisos, altas, revisiones] = esDireccion
-    ? await Promise.all([leerAvisos(), leerAltasEnCurso(), leerRevisionesComite()])
-    : [[], [], []];
+  const [avisos, altas, revisiones, sinActa] = esDireccion
+    ? await Promise.all([leerAvisos(), leerAltasEnCurso(), leerRevisionesComite(), leerSinActa()])
+    : [[], [], [], []];
   const [paraMi, enEntrada, porRevisar, vencidos] = await Promise.all([
     leerAvisosParaMi(persona.id, !esDireccion && esIwl(persona.role)),
     // Dirección, por sus avisos; la mentora, por sus preseleccionadas
@@ -131,6 +131,7 @@ export default async function Cartera() {
           avisos={avisos.filter((a) => a.tipo !== "hito_entregado")}
           altas={altas}
           revisiones={revisiones}
+          sinActa={sinActa}
           convocatorias={porConvocar(enEntrada)}
           propuestas={porProponer(enEntrada)}
         />

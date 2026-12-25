@@ -7,6 +7,50 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Los pasos avanzan solos, la cuenta de la preseleccionada también, y guías al día · commit (este)
+
+Son las dos entradas de REVISION del 25 dic sobre pasos y cuenta automáticos, más el mensaje de descarte del 24 dic. Personas y accesos en dos pestañas, las versiones de la propuesta y los adjuntos múltiples van después, en sus commits.
+
+**Qué cambió**
+- **Una migración**, `20261225100000_pasos_solos.sql`. El paso lo mueve la base con la acción que lo cumple: abrir la ficha o un adjunto, proponer la primera reunión, guardar el acta y firmarla. Con sesión, cambiar el paso a mano se rechaza.
+- **Fuera «Pasar a» y «Moverla a».** La ficha dice qué hace avanzar cada paso, con el botón que lleva a hacerlo.
+- **«Corregir el paso»**: solo dirección, con motivo, entre los pasos de antes de la preselección.
+- **«Qué ha pasado» dice por qué**: «Pasó a En revisión: Ana Prueba abrió la ficha».
+- **La cuenta se crea al cerrarse el acta de preselección** y sale el correo para elegir contraseña. «Volver a enviar el acceso» lo repite. La contraseña temporal ya no se enseña ni en el Embudo ni en el Acuerdo.
+- **El alta paso a paso dice qué falta y quién**: el acta, los nombres de quien no ha firmado, y cuándo y a qué correo se envió el acceso.
+- **El mensaje de un descarte sale solo**, con vista previa del correo. A mano, al confirmar; en los dos comités, al firmar todos el acta.
+- **Aviso nuevo a dirección**: «¿La llevamos a comité o la descartamos?». Está en la portada, la franja, el contador y el resumen.
+- **El aviso de firma dice de qué comité es**, y el de selección, «está lista para el comité de selección».
+- **Guías** de dirección, equipo, mentor, candidata y fundadora, y `docs/AVISOS.md`. También la lista de pruebas y el documento de cargar una compañía, en lo que toca a esto.
+
+**Qué decidí yo**
+- **Plazos del aviso nuevo**: atención a los 7 días de la última reunión anotada, vencido a los 14. No sale si hay otra reunión en marcha.
+- **Abrir la ficha cuenta solo la primera vez.** Si dirección corrige a «Presentada», volver a abrirla no la mueve.
+- **La que no ha pasado el filtro no avanza** al abrirla ni con una reunión.
+- **Borrar el borrador de un acta** devuelve la candidatura al paso en que estaba.
+- **Un mensaje con un hueco entre corchetes no se puede enviar**: ya no lo relee nadie.
+- **«Volver a enviar el acceso» desaparece** cuando ella ya eligió su contraseña. Si la olvida, la cambia en la entrada.
+- **Si la cuenta o el correo fallan, la firma del acta no se deshace.** Queda en «Qué ha pasado» o en «Correos», y el alta ofrece «Crear su cuenta».
+- **No se da acceso a un correo que ya sea de alguien de IWL**: al crearse sola la cuenta, le habría cambiado el papel.
+- **«Enviarle el mensaje» queda solo para descartes antiguos** que no lo mandaron.
+- **Proponer una reunión después de la preselección no mueve nada.**
+
+**Qué necesito que decidas**
+1. ¿Te valen los 7 y los 14 días del aviso de reunión sin acta?
+2. ¿Queda en producción alguna candidatura del proceso anterior? Si no queda ninguna, quito la vía de firmar desde la ficha.
+
+**Estado**
+- Unitarias 371, RLS 405, interfaz 498 (dos pasadas seguidas, 13 min la primera; 6 se saltan a propósito), tsc y eslint limpios.
+- **Prueba nueva de punta a punta**, `comite.spec.ts`: de Presentada a Preseleccionada con cuenta y correo, sin mover nada a mano. La reunión la inserta por fuera, porque su formulario ya tiene prueba.
+- Las pruebas encontraron un fallo real: en las del proceso anterior, el alta no ofrecía crear la cuenta. Arreglado.
+- **La de producción que ya está preseleccionada sin cuenta** no la recibe sola: su acta ya se cerró, o no la tuvo. Hay que pulsar «Crear su cuenta y enviar el acceso» en su ficha, una vez.
+- **Sin desplegar.** Para producción: `supabase db push` (mejor antes con `--dry-run`) y luego `vercel --prod`.
+
+**Siguiente**
+- Personas y accesos en dos pestañas, con capturas.
+- Versiones de la propuesta de Acuerdo.
+- Varios adjuntos en /presentarse.
+
 ## 2026-12-24 · Dos comités, primera parte: base, Embudo, Cartera, ficha y acta de selección · commit (este)
 
 Es el plan aprobado en REVISION del 24 dic, hasta el punto 4 del orden: migración y funciones con sus pruebas de RLS, Embudo y Cartera, la ficha de la preseleccionada y el comité de selección. Las versiones de la propuesta, los adjuntos múltiples y las guías van en los commits siguientes.

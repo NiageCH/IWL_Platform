@@ -360,7 +360,7 @@ describe("la documentación del due diligence", () => {
 
   it("al pasar a NDA no se crea ninguna lista en la candidatura", async () => {
     const iwl = await entrarComo(USUARIOS.admin);
-    await iwl.from("candidaturas").update({ estado: "nda" }).eq("id", CAUCE);
+    await clienteServicio().from("candidaturas").update({ estado: "nda" }).eq("id", CAUCE);
 
     const { data } = await iwl
       .from("candidatura_peticiones")

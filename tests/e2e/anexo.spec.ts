@@ -73,14 +73,13 @@ test("el Anexo se abre, se rellena, se propone, ella lo acepta y se firma", asyn
   await expect(anexo.locator('input[name="equity_pct"]')).toHaveValue("7,5");
 
   /*
-   * Sin una fundadora con cuenta no se propone: se dice por qué, y «Dar
-   * acceso» está al lado. Esta compañía no viene del embudo, así que no hay
-   * persona de contacto y lo que dice es dónde darla de alta.
+   * Sin una fundadora con cuenta no se propone: se dice por qué, y y como
+   * esta compañía no viene del embudo, no hay persona de contacto: lo que
+   * dice es dónde darla de alta.
    */
   await expect(page.getByText(/ella tiene que tener cuenta/)).toBeVisible();
   await expect(page.getByText("Proponerle el Acuerdo", { exact: true })).toHaveCount(0);
-  await page.getByRole("button", { name: "Dar acceso" }).click();
-  await expect(page.getByText(/Dale de alta a la fundadora en Administración → Personas/)).toBeVisible();
+  await expect(page.getByText(/dale de alta a la fundadora en Administración → Personas/)).toBeVisible();
 
   // Se le da de alta por fuera, como se haría en Personas
   const [co] = await consultar<{ id: string }>("companies", { slug: `eq.${slug}` }, "id");

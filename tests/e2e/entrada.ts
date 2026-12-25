@@ -511,6 +511,27 @@ export async function crearCuenta(correo: string): Promise<string> {
   return cuerpo.id;
 }
 
+/**
+ * Pone una contraseña conocida a una cuenta que creó la plataforma. La
+ * temporal no se enseña en ningún sitio (REVISION, 25 dic), así que para
+ * entrar como ella se cambia por fuera; sigue teniendo que elegir la suya.
+ */
+export async function ponerClave(correo: string, password: string): Promise<void> {
+  const { url, clave } = supabase();
+  const [perfil] = await consultar<{ id: string }>("profiles", { email: `eq.${correo}` }, "id");
+  if (!perfil) throw new Error(`No hay cuenta de ${correo}.`);
+  // Cambiarla quita la marca de temporal, así que se vuelve a poner después
+  for (const cuerpo of [{ password }, { app_metadata: { debe_cambiar_password: true } }]) {
+    const respuesta = await fetch(`${url}/auth/v1/admin/users/${perfil.id}`, {
+      method: "PUT",
+      headers: { apikey: clave, Authorization: `Bearer ${clave}`, "Content-Type": "application/json" },
+      body: JSON.stringify(cuerpo),
+    });
+    if (!respuesta.ok) throw new Error(`No se ha cambiado la contraseña de ${correo}: ${respuesta.status}`);
+  }
+  await actualizar("profiles", { id: `eq.${perfil.id}` }, { contrasena_cambiada_at: null });
+}
+
 /** Llama a una función de la base con la clave de servicio, para preparar */
 export async function llamar(funcion: string, args: Record<string, unknown>): Promise<unknown> {
   const { url, clave } = supabase();

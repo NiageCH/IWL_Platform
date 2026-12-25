@@ -30,6 +30,7 @@ export function BloqueComite({
   esDireccion = false,
   mentores = [],
   seleccion = null,
+  mensajeApuntado = false,
 }: {
   actas: Acta[];
   candidaturaId: string;
@@ -41,6 +42,8 @@ export function BloqueComite({
   correo: string | null;
   startup: string;
   abierta: boolean;
+  /** El mensaje de su descarte ya está en «Correos»: salió solo, y si no salió se reintenta allí */
+  mensajeApuntado?: boolean;
   /** Regenerar el PDF de un acta cerrada es de dirección */
   esDireccion?: boolean;
   mentores?: { id: string; nombre: string }[];
@@ -92,7 +95,7 @@ export function BloqueComite({
                   {firmadas === 0 ? <BorrarActa actaId={a.id} candidaturaId={candidaturaId} /> : null}
                   {a.documento ? <AbrirDocumento documento={a.documento} /> : null}
                   {a.cerradaAt && esDireccion ? <RegenerarPdfActa actaId={a.id} candidaturaId={candidaturaId} /> : null}
-                  {a.cerradaAt && (a.decision === "descartada" || a.decision === "no_entra") && a.mensaje && correo ? (
+                  {a.cerradaAt && (a.decision === "descartada" || a.decision === "no_entra") && a.mensaje && correo && !mensajeApuntado ? (
                     <EnviarMensajeDescarte origen="acta" id={a.id} />
                   ) : null}
                 </div>

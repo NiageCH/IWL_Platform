@@ -9,6 +9,7 @@ import {
   entrarComo,
   insertar,
   llamar,
+  ponerClave,
 } from "./entrada";
 
 /**
@@ -82,21 +83,16 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
 
     /*
      * El NDA se firmó fuera, así que ella no tiene cuenta y no se le puede
-     * proponer: se dice por qué, y «Dar acceso» está al lado. La contraseña
-     * sale una sola vez y se cierra a mano.
+     * proponer: se dice por qué, con el botón para creársela al lado. Al
+     * tenerla, el bloque deja paso a la propuesta: ese es el acuse.
      */
     await expect(page.getByText(/ella tiene que tener cuenta/)).toBeVisible();
-    await page.getByRole("button", { name: "Dar acceso" }).click();
-    const acceso = page.getByText(/Cuenta creada para .* Su contraseña es/);
-    await expect(acceso).toBeVisible();
-    const temporal = (await acceso.innerText()).match(/contraseña es ([^\s]+)/)![1];
-    // Y le llega el correo con el enlace para elegir contraseña, nunca la contraseña
-    await expect(page.getByText(/Le ha llegado un correo con un enlace para entrar y elegir su contraseña/)).toBeVisible();
+    await page.getByRole("button", { name: "Crear su cuenta y enviar el acceso" }).click();
+    await expect(page.getByText(/ella tiene que tener cuenta/)).toHaveCount(0);
     const [bienvenida] = await correosRecibidos(CORREO);
     expect(bienvenida.asunto).toMatch(/^Tu cuenta en la plataforma de IWL · /);
-    expect(bienvenida.texto).not.toContain(temporal);
-    await page.getByRole("button", { name: "Hecho" }).click();
-    await expect(acceso).toHaveCount(0);
+    const temporal = "la-temporal-del-acuerdo-1";
+    await ponerClave(CORREO, temporal);
 
     await page.getByText("Proponerle el Acuerdo", { exact: true }).first().click();
     const propuesta = page.locator("form", { has: page.getByRole("button", { name: "Proponerle el Acuerdo" }) });

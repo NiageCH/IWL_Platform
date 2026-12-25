@@ -182,7 +182,7 @@ export function EntradaIwl({
                 {descarte.cuando ? <span className="text-metadato"> · {fecha(descarte.cuando)}</span> : null}
               </p>
               <p className="whitespace-pre-wrap text-secundario">{descarte.motivo}</p>
-              {candidatura?.correo && seleccion?.decision === "no_entra" && seleccion.cerrada ? (
+              {descarte.mensajeApuntado ? null : candidatura?.correo && seleccion?.decision === "no_entra" && seleccion.cerrada ? (
                 <div>
                   <EnviarMensajeDescarte origen="acta" id={seleccion.actaId} />
                 </div>

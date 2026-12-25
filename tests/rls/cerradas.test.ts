@@ -86,6 +86,8 @@ beforeAll(async () => {
     contacto_nombre: "Persona de prueba",
     contacto_email: `cerrada-${sello}@prueba.test`,
     company_id: compania,
+    // Con ficha, ya está preseleccionada: una reunión o un acta no la devuelven atrás
+    estado: "preseleccionada",
   }))!;
 
   // Pasa a incubación, que es donde se cierra

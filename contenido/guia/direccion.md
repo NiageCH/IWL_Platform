@@ -3,20 +3,20 @@
 ## Qué es la plataforma
 
 Es donde Inception Woman Lab sigue la cohorte, desde que una startup se presenta hasta que termina el programa: graduada o finalizada.
-Antes de la cartera está el embudo: candidaturas con el NDA ya aceptado, filtro, reunión, comité, entrada y Acuerdo.
+Antes de la cartera está el embudo: candidaturas con el NDA ya aceptado, filtro, reunión, comité de preselección, due diligence o diagnóstico, comité de selección y Acuerdo.
 Cada compañía ve lo suyo; tú ves todo, y decides lo que nadie más puede decidir.
 
 ## Tu papel
 
-Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arriba, **Avisos**, con lo que espera a dirección, y **En entrada**, con las compañías que todavía no tienen Acuerdo.
+Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arriba, **Avisos**, con lo que espera a dirección. Las preseleccionadas no están ahí hasta que firman: las ves en el [Embudo](/embudo), en **Preseleccionadas**, con lo que le falta a cada una.
 
-- **Cada día**: mira **Avisos**. Cada uno dice qué pasó, qué te toca y lleva al botón exacto. También te llega un resumen por correo, si lo tienes activado en **Mi cuenta**.
-- **Cuando toque**: firmar actas de comité, decidir la incorporación, proponer y firmar el Acuerdo, decidir las sesiones que llegan a dirección y cerrar las compañías que terminan.
+- **Cada día**: mira **Avisos**. Cada uno dice qué pasó, qué te toca y lleva al botón exacto. Si una reunión anotada lleva una semana sin acta, te pregunta si va a comité o se descarta. También te llega un resumen por correo, si lo tienes activado en **Mi cuenta**.
+- **Cuando toque**: firmar actas de comité, convocar el comité de selección, proponer y firmar el Acuerdo, decidir las sesiones que llegan a dirección y cerrar las compañías que terminan.
 - **Cuando haga falta**: configurar el programa en **Administración**.
 
 ## De qué dependes y quién depende de ti
 
-- **Las compañías en entrada dependen de ti**: sin tu decisión no hay Acuerdo, y sin Acuerdo no se trabaja. Las que entran como idea van con diagnóstico, y tienen un tope de días; pasado, te sale en atención y luego vencido. Las demás van con due diligence.
+- **Las preseleccionadas dependen de ti**: sin comité de selección no hay Acuerdo, y sin Acuerdo no se trabaja. Las que entran como idea van con diagnóstico, y tienen un tope de días; pasado, te sale en atención y luego vencido. Las demás van con due diligence.
 - **Los mentores dependen de ti** cuando no se ponen de acuerdo con una fundadora en unas horas: la sesión llega a dirección y espera tu decisión.
 - **Dependes de los mentores** para que haya hoja de ruta y se revisen los hitos. Un hito entregado sin revisar te avisa a los 7 días.
 - **Solo tú tocas lo fundamental**: quitar un hito fundamental, o cambiarlo después de la firma, es de dirección y pide motivo. Queda en el registro.
@@ -27,25 +27,37 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 
 ### Llevar una candidatura por el embudo
 
-1. En [Embudo](/embudo), el recorrido dice **dónde está cada una ahora**: Presentada, En revisión, Reunión, Comité, En entrada, Acuerdo propuesto y Firmada. Cada candidatura cuenta una sola vez, en el paso en que está.
+1. En [Embudo](/embudo), el recorrido dice **dónde está cada una ahora**: Presentada, En revisión, Reunión, Comité de preselección, Preseleccionada, Comité de selección, Propuesta de Acuerdo y Seleccionada. Cada candidatura cuenta una sola vez, en el paso en que está.
 2. El NDA no es un paso: todas lo tienen aceptado, y en cada fila sale «NDA aceptado el …» con su **PDF**. Las que lo aceptaron y no han enviado la candidatura van aparte, debajo del recorrido; no cuentan todavía.
 3. Entra en la candidatura. En **Lo que ha adjuntado** pulsa **Abrir** en cada documento, o el nombre de la prueba en el filtro. Queda en **Qué ha pasado** quién lo abrió y cuándo.
-4. Muévela de paso con **Pasar a …**, que dice el paso siguiente. Después del comité no hay botón: la pasa a entrada el acta firmada.
+4. No la mueves tú: **cada paso avanza solo** con lo que haces. Abrirla la pasa a En revisión; proponerle la primera reunión, a Reunión; guardar el acta, a comité.
 5. Si el filtro la dejó en «no pasa» o en revisión manual, abre su decisión, escribe el **Motivo** y pulsa **Pasa el filtro** o **No pasa**. Queda registrado.
-6. En comité, abre **Redactar el acta de comité**. Si se preselecciona, elige el estadio y el **Mentor principal**, que entra con la compañía. Pulsa **Guardar el acta para firmar**. Cada miembro del comité la firma desde su aviso, con **Firmar el acta**.
+6. Si un paso está mal, abre **Corregir el paso**, elige el bueno y escribe por qué. Es para arreglar un error, y solo entre los pasos de antes de la preselección.
 
-### Decidir la incorporación
+### Preseleccionarla y que tenga su cuenta
 
-1. En **Avisos**, pulsa **Decidir la incorporación**. Te lleva a la ficha de la compañía.
-2. Abre **Decidir la incorporación**, elige y deja escrito el motivo. Encima está el **Mentor principal**: si hay que cambiarlo, pulsa **Cambiar**. El nuevo hereda lo que ya se hizo.
-3. Pulsa **Guardar la decisión**. Si es que sí, te sale el aviso siguiente: **Proponer el Acuerdo**.
+1. En su ficha, abre **Redactar el acta del comité de preselección**, elige el estadio y el **Mentor principal**, y pulsa **Guardar el acta para firmar**.
+2. Cada miembro la firma desde su aviso, con **Firmar el acta**. El alta paso a paso dice quién falta.
+3. Con la última firma se crea su cuenta y le llega el correo para elegir contraseña. Si no le llegó, en **Qué ve ella** pulsa **Volver a enviar el acceso**.
+
+### Descartar una candidatura
+
+1. En su ficha, abre **Descartar esta candidatura** y escribe el motivo, que es para IWL.
+2. Escribe **El mensaje para ella**. Debajo ves el correo tal como le llega.
+3. Pulsa **Descartar y enviar el mensaje**: sale en ese momento. Si la descarta un comité, el mensaje se escribe en el acta y sale con la última firma.
+
+### Decidir en el comité de selección
+
+1. Cuando tiene validado todo lo obligatorio, en **Avisos** te sale que está lista para el comité de selección. Pulsa **Convocar el comité de selección**.
+2. Redacta el acta, elige si entra o no entra y pulsa **Guardar el acta para firmar**.
+3. Con la última firma, si entra pasa a Propuesta de Acuerdo y te sale el aviso siguiente: **Proponer el Acuerdo**. Si no entra, le llega el mensaje.
 
 ### Proponer y firmar el Acuerdo
 
 1. En **Avisos**, pulsa **Proponer el Acuerdo**. Te lleva a **Programa y Anexo**, al Anexo.
 2. Abre **Proponerle el Acuerdo** y pulsa **Proponerle el Acuerdo**. A ella le llega un correo.
 3. Si comenta, te llega el aviso: responde con **Responder**.
-4. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía entra en incubación.
+4. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
 
 ### Cerrar una compañía
 

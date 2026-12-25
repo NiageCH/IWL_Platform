@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USUARIOS, actualizar, consultar, entrarComo } from "./entrada";
+import { USUARIOS, actualizar, borrar, consultar, entrarComo, insertar } from "./entrada";
 
 /**
  * Corregir los datos de una startup.
@@ -15,7 +15,7 @@ import { USUARIOS, actualizar, consultar, entrarComo } from "./entrada";
  */
 
 const MAREA = "00000000-0000-0000-0004-000000000001";
-const BROTA = "00000000-0000-0000-0005-000000000001";
+const NOMBRE = `Edición Prueba ${Date.now()}`;
 
 test("desde la ficha de la compañía se llega a editarla, ya abierta", async ({
   page,
@@ -95,7 +95,15 @@ test("se cambia el nombre de una compañía, y los campos que faltaban", async (
 test("en el embudo se corrigen los datos de una candidatura", async ({
   page,
 }) => {
-  await entrarComo(page, USUARIOS.admin, `/embudo/${BROTA}`);
+  // Propia y no de la semilla: abrir una «Presentada» la pasa a «En revisión»
+  const propia = await insertar<{ id: string }>("candidaturas", {
+    cohort_id: "00000000-0000-0000-0003-000000000001",
+    nombre: NOMBRE,
+    contacto_nombre: "Quien Sea",
+    contacto_email: `e2e.edicion.${Date.now()}@ejemplo.test`,
+    estado: "en_revision",
+  });
+  await entrarComo(page, USUARIOS.admin, `/embudo/${propia.id}`);
 
   await page.getByRole("button", { name: "Corregir los datos" }).click();
 
@@ -103,7 +111,7 @@ test("en el embudo se corrigen los datos de una candidatura", async ({
     has: page.locator('input[name="contacto_telefono"]'),
   });
   await expect(formulario).toHaveCount(1);
-  await formulario.locator('input[name="nombre"]').fill("Brota Nombre Nuevo");
+  await formulario.locator('input[name="nombre"]').fill(`${NOMBRE} corregida`);
   await formulario.locator('input[name="pais"]').fill("Portugal");
   await formulario.getByRole("button", { name: "Guardar" }).click();
 
@@ -111,10 +119,10 @@ test("en el embudo se corrigen los datos de una candidatura", async ({
 
   const [c] = await consultar<{ nombre: string; pais: string | null }>(
     "candidaturas",
-    { id: `eq.${BROTA}` },
+    { id: `eq.${propia.id}` },
     "nombre,pais",
   );
-  expect(c.nombre).toBe("Brota Nombre Nuevo");
+  expect(c.nombre).toBe(`${NOMBRE} corregida`);
   expect(c.pais).toBe("Portugal");
 });
 
@@ -142,8 +150,8 @@ test("desde la compañía también se llega a archivarla o darla de baja", async
 });
 
 /*
- * Se deja todo como estaba: las dos filas son de la semilla, así que se
- * restauran por fuera del camino que se acaba de probar.
+ * Se deja todo como estaba: la compañía es de la semilla, así que se
+ * restaura por fuera del camino que se acaba de probar.
  */
 test.afterAll(async () => {
   await actualizar(
@@ -156,9 +164,6 @@ test.afterAll(async () => {
       female_leadership_pct: null,
     },
   );
-  await actualizar(
-    "candidaturas",
-    { id: `eq.${BROTA}` },
-    { nombre: "Brota Analítica", pais: null },
-  );
+  await borrar("candidaturas", { nombre: NOMBRE });
+  await borrar("candidaturas", { nombre: `${NOMBRE} corregida` });
 });

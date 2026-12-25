@@ -248,7 +248,7 @@ test("una candidatura aplazada vuelve a comité en su fecha; con el acta nueva, 
  * `en-entrada.spec.ts`; aquí, los demás.
  */
 
-test("una candidatura nueva avisa a dirección y al equipo; al pasarla a revisión, se va", async ({ page, browser }) => {
+test("una candidatura nueva avisa a dirección y al equipo; al abrirla pasa a revisión y se va", async ({ page, browser }) => {
   const nombre = `Avisos Nueva ${SELLO}`;
   const c = await insertar<{ id: string }>("candidaturas", {
     cohort_id: COHORTE,
@@ -273,14 +273,52 @@ test("una candidatura nueva avisa a dirección y al equipo; al pasarla a revisi�
     await aviso.getByRole("link", { name: "Abrir" }).click();
     await expect(page).toHaveURL(new RegExp(`/embudo/${c.id}\\?aviso=[0-9a-f-]+#pasos$`));
 
-    const arriba = await franjaALaVista(page, "Pasar a en revisión");
-    await arriba.getByRole("button", { name: "Pasar a en revisión" }).click();
+    // Abrirla es la acción: sin pulsar nada más, el aviso está hecho
     await expect(page.getByRole("region", { name: "Hecho" })).toContainText("Siguiente: tener la reunión · lo hace IWL");
 
     await equipo.reload();
     await expect(equipo.locator('li[data-aviso="candidatura_nueva"]').filter({ hasText: nombre })).toHaveCount(0);
   } finally {
     await equipo.close();
+    await borrar("candidaturas", { id: c.id });
+  }
+});
+
+test("con la reunión anotada hace una semana y sin acta, se pregunta si va a comité o se descarta", async ({ page }) => {
+  const nombre = `Avisos Sin Acta ${SELLO}`;
+  const c = await candidatura(nombre);
+  try {
+    await actualizar("candidaturas", { id: `eq.${c.id}` }, { estado: "reunion" });
+    const hace = (dias: number) => new Date(Date.now() - dias * 86_400_000).toISOString().slice(0, 10);
+    const r = await insertar<{ id: string }>("candidatura_reuniones", {
+      candidatura_id: c.id,
+      estado: "celebrada",
+      celebrada_on: hace(3),
+      notas: "Buena impresión. Falta ver el equipo.",
+    });
+    const aviso = page.locator('li[data-aviso="sin_acta"]').filter({ hasText: nombre });
+
+    // A los tres días todavía no se pregunta
+    await entrarComo(page, USUARIOS.admin, "/cartera");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await expect(aviso).toHaveCount(0);
+
+    await actualizar("candidatura_reuniones", { id: `eq.${r.id}` }, { celebrada_on: hace(8) });
+    await page.reload();
+    await expect(aviso).toContainText("¿La llevamos a comité o la descartamos?");
+    await aviso.getByRole("link", { name: "Decidir" }).click();
+    await expect(page).toHaveURL(new RegExp(`/embudo/${c.id}\\?aviso=decidir#comite$`));
+    const arriba = await franjaALaVista(page, "Redactar el acta");
+    await arriba.getByRole("button", { name: "Descartarla" }).click();
+    await expect(page.locator("#descartar.destino-aviso")).toBeVisible();
+
+    // Con el acta guardada, ya no hay nada que decidir
+    await insertar("comite_actas", { candidatura_id: c.id, resumen: "Al comité.", decision: "descartada", motivo: "Prueba." });
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Hecho" })).toBeVisible();
+    await page.goto("/cartera");
+    await expect(aviso).toHaveCount(0);
+  } finally {
     await borrar("candidaturas", { id: c.id });
   }
 });
@@ -302,7 +340,7 @@ test("un acta pide la firma a cada miembro que falta; al firmar, se va el suyo y
 
     await entrarComo(page, USUARIOS.admin, "/cartera");
     const aviso = page.locator('li[data-aviso="acta_por_firmar"]').filter({ hasText: nombre });
-    await expect(aviso).toContainText(`El acta de comité de ${nombre} espera tu firma`);
+    await expect(aviso).toContainText(`Firma el acta del comité de preselección de «${nombre}»`);
     await aviso.getByRole("link", { name: "Firmar el acta" }).click();
     await expect(page).toHaveURL(new RegExp(`/embudo/${c.id}\\?aviso=[0-9a-f-]+#comite$`));
 

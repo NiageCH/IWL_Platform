@@ -5,7 +5,9 @@ import { cache } from "react";
 import { revisionDe, type Estadio } from "@/lib/estadios";
 import { clienteServidor } from "@/lib/supabase/servidor";
 import { contarEntradaParaDireccion } from "@/lib/datos/entrada";
-import { leerRevisionesComite } from "@/lib/datos/comite";
+import { leerRevisionesComite, leerSinActa } from "@/lib/datos/comite";
+import type { TipoActa } from "@/lib/comite";
+import { conCompania } from "@/lib/embudo";
 import {
   UMBRALES_POR_DEFECTO,
   estaDetenido,
@@ -56,7 +58,7 @@ const COLUMNAS_PERFIL = "id, full_name, last_name, email, created_at, primer_acc
 async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
   if (!ids.length) return new Map<string, NonNullable<DatosOnboarding["candidatura"]>>();
 
-  const [{ data: firmas }, { data: entregas }, { data: documentos }, { data: eventos }, { data: estadios }] =
+  const [{ data: firmas }, { data: entregas }, { data: documentos }, { data: eventos }, { data: estadios }, { data: actas }, { data: accesos }] =
     await Promise.all([
       supabase.from("nda_firmas").select("candidatura_id, firmado_at, contrafirmado_at, modo").in("candidatura_id", ids),
       supabase.from("candidatura_entregas").select("candidatura_id, obligatoria, documentos").in("candidatura_id", ids),
@@ -66,7 +68,19 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
         .select("candidatura_id, tipo, hasta, ocurrido_on")
         .in("candidatura_id", ids),
       // El estadio dice si su revisión de entrada es diagnóstico o due diligence
-      supabase.from("candidaturas").select("id, estado_verificado, estado_declarado").in("id", ids),
+      supabase.from("candidaturas").select("id, estado, estado_verificado, estado_declarado").in("id", ids),
+      supabase
+        .from("comite_actas")
+        .select("candidatura_id, decision, cerrada_at, comite_firmas(firmado_at, profiles(full_name, last_name, email))")
+        .in("candidatura_id", ids)
+        .eq("tipo", "preseleccion")
+        .order("created_at", { ascending: false }),
+      supabase
+        .from("correos")
+        .select("candidatura_id, estado, created_at, enviado_at, destinatario")
+        .in("candidatura_id", ids)
+        .eq("evento", "acceso_dado")
+        .order("created_at", { ascending: false }),
     ]);
 
   const salida = new Map<string, NonNullable<DatosOnboarding["candidatura"]>>();
@@ -104,8 +118,29 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
         .at(-1) ??
       null;
 
+    const suyas = (actas ?? []).filter((a) => a.candidatura_id === id);
+    const decidida = suyas.find((a) => a.cerrada_at && a.decision === "preseleccionada");
+    const abierta = suyas.find((a) => !a.cerrada_at);
+    const acceso = (accesos ?? []).find((a) => a.candidatura_id === id);
+    const estado = (estadios ?? []).find((e) => e.id === id)?.estado;
+
     salida.set(id, {
       descartada: false,
+      preseleccion: {
+        acta: decidida ? "cerrada" : abierta ? "por_firmar" : "sin_acta",
+        faltan: decidida
+          ? []
+          : ((abierta?.comite_firmas ?? []) as unknown as { firmado_at: string | null; profiles: Parameters<typeof nombrePersona>[0] | null }[])
+              .filter((f) => !f.firmado_at)
+              .map((f) => (f.profiles ? nombrePersona(f.profiles) : "alguien del comité")),
+        cerradaAt: decidida?.cerrada_at ?? null,
+        toca: estado === "reunion" || estado === "comite",
+        pasada: Boolean(estado && (conCompania(estado) || estado === "nda" || estado === "entrada")),
+        candidaturaId: id,
+      },
+      acceso: acceso
+        ? { estado: acceso.estado, cuando: acceso.enviado_at ?? acceso.created_at, correo: acceso.destinatario }
+        : null,
       ndaElla: firma?.firmado_at ?? null,
       ndaIwl: cerrado,
       ndaAlPrincipio: firma?.modo === "casilla",
@@ -299,7 +334,7 @@ export const leerAltasEnCurso = cache(async (): Promise<AltaEnCurso[]> => {
 export type Aviso = DatosAviso;
 
 export const CAMPOS_AVISO =
-  "id, tipo, created_at, candidatura_id, profiles!avisos_profile_id_fkey(full_name, last_name, email), candidaturas(nombre, contacto_nombre, contacto_apellidos), companies(name, slug, situacion_societaria, constitucion_prevista, forma_juridica, denominacion_social), milestones(id, title), candidatura_reuniones(elegida, franjas), acta_id, dd_items(id, title), work_sessions(id, held_on, kind, title, contribution_hours(hours))";
+  "id, tipo, created_at, candidatura_id, profiles!avisos_profile_id_fkey(full_name, last_name, email), candidaturas(nombre, contacto_nombre, contacto_apellidos), companies(name, slug, situacion_societaria, constitucion_prevista, forma_juridica, denominacion_social), milestones(id, title), candidatura_reuniones(elegida, franjas), acta_id, comite_actas(tipo), dd_items(id, title), work_sessions(id, held_on, kind, title, contribution_hours(hours))";
 
 export type FilaAviso = {
   id: string;
@@ -312,6 +347,7 @@ export type FilaAviso = {
   milestones: unknown;
   candidatura_reuniones: unknown;
   acta_id?: string | null;
+  comite_actas?: unknown;
   dd_items?: unknown;
   work_sessions?: unknown;
 };
@@ -339,6 +375,7 @@ export function comoAviso(a: FilaAviso): Aviso {
     situacion: co ? describirSituacion(co) : null,
     reunion: r ? { inicio: r.elegida?.inicio ?? null, franjas: Array.isArray(r.franjas) ? r.franjas.length : 0 } : null,
     actaId: a.acta_id ?? null,
+    actaTipo: (a.comite_actas as { tipo: TipoActa } | null)?.tipo ?? null,
     punto: d ? { id: d.id, titulo: d.title } : null,
     sesion: ses
       ? {
@@ -425,11 +462,12 @@ export const leerAvisosParaMi = cache(
  * Lo que pide que dirección haga algo, y nada más.
  */
 export const contarPendientesDireccion = cache(async (): Promise<number> => {
-  const [avisos, altas, revisiones, entrada] = await Promise.all([
+  const [avisos, altas, revisiones, entrada, sinActa] = await Promise.all([
     leerAvisos(),
     leerAltasEnCurso(),
     leerRevisionesComite(),
     contarEntradaParaDireccion(),
+    leerSinActa(),
   ]);
-  return avisos.length + altas.filter((a) => a.detenido).length + revisiones.length + entrada;
+  return avisos.length + altas.filter((a) => a.detenido).length + revisiones.length + entrada + sinActa.length;
 });
