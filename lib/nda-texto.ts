@@ -2,15 +2,14 @@
  * El NDA personalizado: marcadores en la plantilla y el texto completado.
  *
  * La plantilla la escribe Luciana con huecos marcados así: `{{startup}}`.
- * Al firmar, cada candidata firma su texto ya completado, con sus datos, y
+ * Cada candidata acepta su texto ya completado, con sus datos, y
  * el hash, la versión y el PDF se calculan sobre ese texto, no sobre la
- * plantilla. IWL contrafirma exactamente el mismo texto, con el mismo hash.
+ * plantilla.
  *
- * La fecha de efecto no es un marcador: es la de la última firma, y vive en
- * el registro de firmas del PDF. Rellenarla al contrafirmar daba dos textos
- * con dos hashes, que es justo lo que una parte puede discutir (REVISION,
- * 10 nov). Lo mismo corre en el navegador —para que vea lo que va a
- * firmar mientras rellena— y en el servidor, que es quien lo guarda.
+ * La fecha de efecto no es un marcador: es la de la aceptación, y vive
+ * en el registro del PDF. Dentro del texto habría que rellenarla después de
+ * aceptarlo, y serían dos textos con dos hashes (REVISION, 10 nov). Lo mismo corre en el navegador —para que vea lo que va a
+ * aceptar mientras rellena— y en el servidor, que es quien lo guarda.
  *
  * La lista de marcadores es cerrada: uno desconocido no deja guardar la
  * plantilla, y la base lo comprueba también (`app.problema_plantilla_nda`).

@@ -165,31 +165,30 @@ export default async function AdminPrograma() {
         </TituloBloque>
         <div className="flex flex-col gap-2 border-b border-filete px-4 py-3 text-sm text-secundario">
           <p>
-            Es lo que firma cada candidata al entrar, y después IWL. Mientras
-            esté vacía, ella ve que su NDA está en preparación y no puede
-            firmar nada.
+            Es lo que acepta quien se presenta, con una casilla, antes de contar
+            nada de su proyecto. Mientras esté vacía, no se puede presentar nadie.
           </p>
           <p>
-            <strong className="text-titular">Firma electrónica simple.</strong>{" "}
+            <strong className="text-titular">Aceptación con casilla.</strong>{" "}
             Luciana valida que sirve para el NDA antes de usarlo con fundadoras
             reales. La plataforma no redacta el texto: pega aquí el validado
             (en Drive, «IWL_NDA_PlantillaGenerica_ES_v2_20261110»).
           </p>
           <p>
-            <strong className="text-titular">Cada candidata firma su texto completado.</strong>{" "}
+            <strong className="text-titular">Cada candidata acepta su texto completado.</strong>{" "}
             Los huecos que dependen de ella van con marcadores —su nombre, su
-            documento, si firma como persona o como sociedad—, y antes de firmar
-            rellena lo suyo y lo ve ya escrito. Lo firmado es ese texto.
+            documento, si va como persona o como sociedad—, y antes de
+            aceptarlo rellena lo suyo y lo ve ya escrito. Lo aceptado es ese texto.
           </p>
           {plantillaNda ? (
             problemaParaEnviar(plantillaNda.texto) ? (
               <p className="text-cuerpo" role="status">
-                <strong className="text-titular">No se puede enviar todavía.</strong>{" "}
-                {problemaParaEnviar(plantillaNda.texto)} Mientras tanto, «Enviar el NDA» está
-                bloqueado y quien ya tenga cuenta ve que su NDA está en preparación.
+                <strong className="text-titular">No se puede usar todavía.</strong>{" "}
+                {problemaParaEnviar(plantillaNda.texto)} Mientras tanto no se puede
+                presentar nadie: el NDA es lo primero que se acepta.
               </p>
             ) : (
-              <p className="text-cuerpo">Lista para enviar: no le queda ningún hueco sin marcador.</p>
+              <p className="text-cuerpo">Lista: no le queda ningún hueco sin marcador.</p>
             )
           ) : null}
           {plantillaNda && faltanMarcas(plantillaNda.texto) ? (

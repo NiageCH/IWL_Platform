@@ -7,6 +7,35 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Fuera el proceso anterior del NDA · commit (este)
+
+**Qué cambió**
+- **Desplegado lo anterior** (`31aa717`), por encargo de Rodrigo: push a `main`, migración `20261226100000` y Vercel. Los plazos de 7 y 14 días están en producción y las páginas públicas responden. No se ha entrado con ninguna cuenta.
+- **Fuera de las pantallas**: firmar desde la ficha de la candidatura, «NDA enviado», «Registrar el NDA firmado fuera», la contrafirma de IWL, la firma del NDA con cuenta y el campo «NDA firmado el».
+- **Fuera de la base**: las doce funciones que solo servían a eso y sus dos disparadores, en `20261227100000_fuera_el_proceso_anterior.sql`. Los avisos de «NDA firmado» que siguieran abiertos se cierran.
+- **Se quedan** el enum, las columnas y las filas de antes. El historial de una candidatura antigua se lee igual.
+- **La única puerta a la ficha de compañía es el acta de preselección.**
+- **Las pruebas** que usaban la vía vieja preparan ahora su compañía con un acta firmada.
+
+**Qué decidí yo**
+- **Un guardián en la base impide volver a los pasos `nda` y `entrada`**, también sin sesión: ninguna pantalla sabría qué hacer con una candidatura ahí.
+- **`dar_acceso_fundadora` también se va**: no tenía ningún botón que la llamara. Y `lib/identificador.ts`, que solo usaba la firma desde la ficha.
+- **«Generar el PDF otra vez» no funcionaba** para un NDA aceptado con la casilla, que hoy son todos. Arreglado, con su prueba.
+- **Las candidaturas de la semilla llevan su NDA aceptado**, y Risco pasa de «NDA» a «Reunión».
+- **Los pasos del alta tienen un solo orden**, el de hoy.
+- La prueba de interfaz de la firma desde la ficha se retira. Lo que comprobaba de más, que lo firmado queda congelado, está ahora en las de RLS.
+
+**Qué necesito que decidas**
+- Nada nuevo.
+
+**Estado**
+- Unitarias 363, RLS 393, tsc y eslint limpios.
+- Interfaz: 492 en verde y 6 saltadas en una pasada entera. Fallaban dos, la misma prueba en los dos navegadores, por una fecha mal escrita en la prueba. Corregida y repetida sola, pasa.
+- **Sin desplegar.** Lleva una migración.
+
+**Siguiente**
+- Personas y accesos en dos pestañas.
+
 ## 2026-12-25 · Los plazos de la reunión sin acta, editables; producción leída y desplegada · commit (este)
 
 **Qué cambió**

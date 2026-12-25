@@ -37,7 +37,7 @@ test("dirección ve el alta de una candidata paso a paso", async ({ page }) => {
     nombre: NOMBRE,
     contacto_nombre: PERSONA,
     contacto_email: CORREO,
-    estado: "entrada",
+    estado: "preseleccionada",
     // Facturando: su revisión de entrada es el due diligence
     estado_verificado: "facturando",
   });

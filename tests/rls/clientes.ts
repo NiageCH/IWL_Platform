@@ -115,6 +115,56 @@ export async function comiteDeSeleccion(
   return data!.id as string;
 }
 
+/**
+ * Una candidatura preseleccionada con su compañía, por el camino de hoy: el
+ * NDA aceptado con la casilla y el acta de preselección firmada, que es la
+ * que crea la compañía. Para preparar datos, con la clave de servicio.
+ */
+export async function preseleccionar(candidaturaId: string): Promise<string> {
+  const servicio = clienteServicio();
+  const falla = (e: { message: string } | null) => {
+    if (e) throw new Error(`preseleccionar: ${e.message}`);
+  };
+  const { data: admin } = await servicio.from("profiles").select("id").eq("email", USUARIOS.admin).single();
+  const { data: c } = await servicio
+    .from("candidaturas")
+    .select("contacto_nombre, contacto_email, estado_verificado, estado_declarado")
+    .eq("id", candidaturaId)
+    .single();
+  falla(
+    (
+      await servicio.from("nda_firmas").upsert(
+        {
+          candidatura_id: candidaturaId,
+          modo: "casilla",
+          firmante_nombre: c!.contacto_nombre,
+          firmante_correo: c!.contacto_email,
+          firmado_at: new Date().toISOString(),
+        },
+        { onConflict: "candidatura_id", ignoreDuplicates: true },
+      )
+    ).error,
+  );
+  const { data: acta, error } = await servicio
+    .from("comite_actas")
+    .insert({
+      candidatura_id: candidaturaId,
+      decision: "preseleccionada",
+      resumen: "Comité de preselección de prueba",
+      estadio: c!.estado_verificado ?? c!.estado_declarado ?? "idea",
+    })
+    .select("id")
+    .single();
+  falla(error);
+  falla((await servicio.from("comite_firmas").insert({ acta_id: acta!.id, profile_id: admin!.id })).error);
+  falla(
+    (await servicio.rpc("firmar_acta", { p_acta: acta!.id, p_profile: admin!.id, p_ip: "127.0.0.1", p_ua: "prueba" })).error,
+  );
+  const { data: con } = await servicio.from("candidaturas").select("company_id").eq("id", candidaturaId).single();
+  if (!con?.company_id) throw new Error("preseleccionar: no ha nacido la compañía.");
+  return con.company_id as string;
+}
+
 export function claveConfigurada(): boolean {
   return ANON_KEY.length > 0 && SERVICE_KEY.length > 0;
 }

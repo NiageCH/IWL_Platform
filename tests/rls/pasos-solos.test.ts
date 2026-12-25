@@ -191,10 +191,10 @@ describe("corregir el paso", () => {
 
 describe("la cuenta que se crea sola", () => {
   it("no le cambia el papel a alguien de IWL que figure como contacto", async () => {
-    const id = await nueva({ estado: "nda" });
+    const id = await nueva({ estado: "preseleccionada" });
     const { data: mentor } = await servicio.from("profiles").select("id").eq("email", USUARIOS.mentorProducto).single();
     const { error } = await admin.rpc("dar_acceso_candidatura", { p_candidatura: id, p_profile: mentor!.id });
-    expect(error?.message).toMatch(/NDA|cuenta de IWL/);
+    expect(error?.message).toMatch(/cuenta de IWL/);
     const { data: despues } = await servicio.from("profiles").select("role").eq("id", mentor!.id).single();
     expect(despues!.role).toBe("mentor");
   });

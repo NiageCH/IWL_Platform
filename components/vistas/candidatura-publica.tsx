@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
  * Lo que ve una candidata de su propia candidatura.
  *
  * El mismo componente para las dos puertas: el enlace privado, mientras no
- * tiene cuenta, y la sesión, desde que firma el NDA. Lo que cambia es cómo
+ * tiene cuenta, y la sesión, cuando la tiene. Lo que cambia es cómo
  * se llega, no lo que se ve.
  *
  * Y se enseñan cuatro momentos, no los nueve pasos internos. «Comité» o

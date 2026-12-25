@@ -2,7 +2,7 @@
 
 Plataforma de seguimiento de la cohorte de **Inception Woman Lab**, desde que una startup se presenta hasta que se gradúa.
 
-Antes de la cartera está el **embudo**: convocatoria, candidaturas, comité, NDA, due diligence y acuerdo. Al firmar, la candidatura crea su compañía. A partir de ahí cada compañía mantiene su business plan vivo y su due diligence vivo, reporta sus KPI cada mes y ve su avance; el equipo de IWL ve la cartera completa, entra proyecto a proyecto y mide lo que la incubadora aporta.
+Antes de la cartera está el **embudo**: convocatoria, NDA, candidaturas, comité de preselección, due diligence, comité de selección y acuerdo. La compañía nace al preseleccionarla y entra en la cartera al firmar. A partir de ahí cada compañía mantiene su business plan vivo y su due diligence vivo, reporta sus KPI cada mes y ve su avance; el equipo de IWL ve la cartera completa, entra proyecto a proyecto y mide lo que la incubadora aporta.
 
 Dos vistas sobre los mismos datos, con un aislamiento estricto entre compañías que decide la base y no la interfaz. Se trabaja sobre papel en las dos; lo oscuro se reserva para la barra lateral y la pantalla de entrada, que es donde va la marca.
 
@@ -58,7 +58,7 @@ iwl-local-2026
 
 Los dos mentores están cruzados a propósito: el papel va en la asignación, no en la persona, y esa es la situación que hay que poder probar.
 
-Hay un séptimo rol, **`candidata`**, que no tiene cuenta en la semilla: se crea sobre la marcha cuando una candidatura firma el NDA, y desaparece cuando firma el acuerdo y pasa a ser equipo fundador. Para verlo, da acceso a una candidatura desde el embudo.
+Hay un séptimo rol, **`candidata`**, que no tiene cuenta en la semilla: es la cuenta de una candidatura sin compañía. Con el proceso de hoy casi no se da —el acta de preselección crea la compañía y ella entra ya como fundadora—, pero la de revisión lo es. Para verlo, da acceso a una candidatura desde el embudo.
 
 ### Las pantallas que se ven sin cuenta
 
@@ -151,8 +151,8 @@ Fase 1 del documento de alcance completa, más el registro de aportación, la l�
 | Mentoría | Completo: principal coordina y puntúa, secundario tiene horas y tareas |
 | Informes | Completo: técnico interno, técnico para inversor, aportación y mensual |
 | Administración | Completo: compañías, personas, perfiles, recorridos, archivado, logos |
-| Embudo de selección | Completo: convocatoria, formulario público, pasos con comité, NDA, acuerdo y firma, que crea la compañía |
-| Lo que ve la candidata | Completo: enlace privado desde que se presenta, cuenta al firmar el NDA, y su expediente de due diligence |
+| Embudo de selección | Completo: convocatoria, formulario público, el NDA lo primero, pasos con los dos comités, acuerdo y firma |
+| Lo que ve la candidata | Completo: enlace privado desde que se presenta, cuenta al preseleccionarla, y su expediente de due diligence |
 | Worker de análisis de repositorios | Contrato y orquestador escritos, sin ejecutar todavía |
 
 Fuera de esto: alertas por correo, sesiones y dedicación por pilar, informe de cohorte con exportaciones, y enlaces de solo lectura para mentores externos.

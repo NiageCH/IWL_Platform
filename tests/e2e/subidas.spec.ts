@@ -10,10 +10,8 @@ import {
   entrarComo,
   ficherosEn,
   insertar,
-  llamar,
   quitarFicherosSueltos,
-  vaciarCarpeta,
-} from "./entrada";
+  vaciarCarpeta, preseleccionar } from "./entrada";
 
 /**
  * Ficheros de verdad, por cada punto de subida (REVISION, 13 nov).
@@ -37,11 +35,6 @@ function pdf(bytes: number, nombre = "cuentas-anuales.pdf") {
   return { name: nombre, mimeType: "application/pdf", buffer: Buffer.concat([cabecera, Buffer.alloc(bytes - cabecera.length, 0x20)]) };
 }
 
-async function admin() {
-  const [a] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-  return a.id;
-}
-
 /** Una compañía recién nacida, en entrada, con su fundadora con cuenta */
 async function companiaNueva(sello: number) {
   const nombre = `${MARCA} ${sello}`;
@@ -55,18 +48,11 @@ async function companiaNueva(sello: number) {
     estado_verificado: "facturando",
     situacion_societaria: "sin_constituir",
   });
-  await llamar("registrar_nda_externo", {
-    p_candidatura: c.id,
-    p_profile: await admin(),
-    p_firmado_on: "2026-11-01",
-    p_documento: null,
-    p_url: "https://ejemplo.test/nda.pdf",
-  });
-  const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
+  const { compania } = await preseleccionar(c.id);
   const ella = await crearCuenta(correo);
   await actualizar("profiles", { id: `eq.${ella}` }, { full_name: `Contacto ${nombre}` });
-  await insertar("company_members", { company_id: con.company_id, profile_id: ella, member_role: "fundadora" });
-  return { candidatura: c.id, compania: con.company_id, correo };
+  await insertar("company_members", { company_id: compania, profile_id: ella, member_role: "fundadora" });
+  return { candidatura: c.id, compania, correo };
 }
 
 async function pesos(companyId: string) {
@@ -195,18 +181,14 @@ test("la candidata entrega 5 MB en su due diligence", async ({ page }) => {
     nombre: `${MARCA} candidata ${sello}`,
     contacto_nombre: "Candidata de prueba",
     contacto_email: correo,
-    estado: "entrada",
+    estado: "en_revision",
     profile_id: ella,
   });
   try {
-    /*
-     * La sala de datos se le abre detrás del NDA: con su firma puesta y la
-     * de IWL pendiente ya puede entregar. Se prepara así para no recorrer
-     * aquí la firma, que tiene su propia prueba.
-     */
+    // La sala de datos es de quien tiene el NDA aceptado, como todas
     await insertar("nda_firmas", {
       candidatura_id: c.id,
-      firmante_id: ella,
+      modo: "casilla",
       firmante_nombre: "Candidata de prueba",
       firmado_at: new Date().toISOString(),
     });
@@ -230,7 +212,7 @@ test("la candidata entrega 5 MB en su due diligence", async ({ page }) => {
   }
 });
 
-test("IWL anota una reunión con 5 MB adjuntos, y dirección registra un NDA firmado fuera de 5 MB", async ({ page }) => {
+test("IWL anota una reunión con 5 MB adjuntos", async ({ page }) => {
   const sello = Date.now();
   const c = await insertar<{ id: string }>("candidaturas", {
     cohort_id: COHORTE,
@@ -254,16 +236,6 @@ test("IWL anota una reunión con 5 MB adjuntos, y dirección registra un NDA fir
     await anotar.getByRole("button", { name: "Guardar la reunión" }).click();
     await expect(page.getByText(/Celebrada el/)).toBeVisible({ timeout: 60_000 });
 
-    await page.getByText("Se firmó fuera de la plataforma").click();
-    const nda = page.locator("form", { has: page.getByRole("button", { name: "Darlo por firmado" }) });
-    await nda.locator('input[name="documento"]').setInputFiles(pdf(CINCO_MB, "nda-firmado.pdf"));
-    await nda.getByLabel("Se firmó el").fill("2026-11-12");
-    await nda.getByRole("button", { name: "Darlo por firmado" }).click();
-    await expect.poll(async () => {
-      const [f] = await consultar<{ documento_id: string | null }>("nda_firmas", { candidatura_id: `eq.${c.id}` }, "documento_id");
-      return f?.documento_id ?? null;
-    }, { timeout: 60_000 }).not.toBeNull();
-
     const docs = await consultar<{ bytes: number; nombre: string }>(
       "candidatura_documentos",
       { candidatura_id: `eq.${c.id}` },
@@ -272,7 +244,6 @@ test("IWL anota una reunión con 5 MB adjuntos, y dirección registra un NDA fir
     const porNombre = Object.fromEntries(docs.map((d) => [d.nombre, Number(d.bytes)]));
     expect(porNombre["presentacion.pdf"]).toBe(CINCO_MB);
     expect(porNombre["notas.pdf"]).toBe(1024);
-    expect(porNombre["NDA firmado fuera de la plataforma · nda-firmado.pdf"]).toBe(CINCO_MB);
   } finally {
     const [con] = await consultar<{ company_id: string | null }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
     await vaciarCarpeta("candidaturas", c.id);

@@ -36,7 +36,6 @@ const BASE: DatosAviso = {
 };
 
 const QUE_SIGUEN: TipoAviso[] = [
-  "nda_firmado",
   "situacion_dicha",
   "anexo_comentario",
   "cambio_estadio",

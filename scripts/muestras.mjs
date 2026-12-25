@@ -5,9 +5,8 @@
  * así que van marcadas `is_demo` y no cuentan en ningún número. Se buscan
  * por nombre, que es lo que las hace reconocibles a quien mira el embudo.
  *
- * La abierta es la de la cuenta de revisión `candidata`: en NDA firmado,
- * que es el punto en que una candidata tiene cuenta y un due diligence por
- * entregar. La firmada cuelga de la compañía de demostración, porque una
+ * La abierta es la de la cuenta de revisión `candidata`: en revisión, sin
+ * compañía, que es lo que enseña la vista de candidata. La firmada cuelga de la compañía de demostración, porque una
  * firmada sin compañía la base no la admite y una real no puede ser.
  *
  * Los correos de contacto son alias de Rodrigo, como los de las cuentas de
@@ -33,8 +32,7 @@ export function muestras({ compania, hoy }) {
         one_liner: "Candidatura de demostración, para recorrer la vista de candidata.",
         contacto_nombre: "Revisión · Candidata",
         contacto_email: `${PREFIJO_REVISION}candidata@niage.es`,
-        estado: "nda",
-        nda_firmado_on: hoy,
+        estado: "en_revision",
         origen: "Cuentas de revisión",
       },
     },
@@ -47,7 +45,6 @@ export function muestras({ compania, hoy }) {
         contacto_nombre: "Muestra · Firmada",
         contacto_email: `${PREFIJO_REVISION}muestra-firmada@niage.es`,
         estado: "firmada",
-        nda_firmado_on: hoy,
         acuerdo_firmado_on: hoy,
         company_id: compania,
         origen: "Muestra de demostración",

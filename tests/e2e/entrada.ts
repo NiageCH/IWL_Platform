@@ -546,6 +546,38 @@ export async function llamar(funcion: string, args: Record<string, unknown>): Pr
 }
 
 /**
+ * Una candidatura preseleccionada con su compañía, por el camino de hoy: el
+ * NDA aceptado con la casilla y el acta de preselección firmada, que es la
+ * que crea la compañía. Firmada así, por la base, no se le crea la cuenta.
+ */
+export async function preseleccionar(candidaturaId: string): Promise<{ compania: string; slug: string }> {
+  const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
+  const [c] = await consultar<{ contacto_nombre: string; contacto_email: string; estado_verificado: string | null }>(
+    "candidaturas",
+    { id: `eq.${candidaturaId}` },
+    "contacto_nombre,contacto_email,estado_verificado",
+  );
+  await insertar("nda_firmas", {
+    candidatura_id: candidaturaId,
+    modo: "casilla",
+    firmante_nombre: c.contacto_nombre,
+    firmante_correo: c.contacto_email,
+    firmado_at: new Date().toISOString(),
+  });
+  const acta = await insertar<{ id: string }>("comite_actas", {
+    candidatura_id: candidaturaId,
+    decision: "preseleccionada",
+    resumen: "Comité de preselección de prueba",
+    estadio: c.estado_verificado ?? "idea",
+  });
+  await insertar("comite_firmas", { acta_id: acta.id, profile_id: admin.id });
+  await llamar("firmar_acta", { p_acta: acta.id, p_profile: admin.id, p_ip: "127.0.0.1", p_ua: "prueba" });
+  const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${candidaturaId}` }, "company_id");
+  const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${con.company_id}` }, "slug");
+  return { compania: con.company_id, slug: co.slug };
+}
+
+/**
  * Los correos que ha recibido alguien en el buzón local (Mailpit), con su
  * texto. La plataforma entrega ahí en local y en las pruebas: nada sale a
  * internet. Espera un poco a que lleguen.

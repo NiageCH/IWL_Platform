@@ -18,7 +18,6 @@ export type ClaseSubida =
   | "evidencia"
   | "candidata"
   | "reunion"
-  | "nda"
   | "cv"
   | "foto"
   | "logo";
@@ -53,7 +52,6 @@ export const REGLAS: Record<ClaseSubida, Regla> = {
   evidencia: { maximo: 25 * MB, tipos: null },
   candidata: { maximo: 25 * MB, tipos: null },
   reunion: { maximo: 25 * MB, tipos: null },
-  nda: { maximo: 25 * MB, tipos: ["application/pdf", "image/png", "image/jpeg", "image/webp"], textoTipos: "PDF o imagen" },
   cv: {
     maximo: 10 * MB,
     tipos: [

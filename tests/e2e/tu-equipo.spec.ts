@@ -7,9 +7,7 @@ import {
   consultar,
   crearCuenta,
   entrarComo,
-  insertar,
-  llamar,
-} from "./entrada";
+  insertar, preseleccionar } from "./entrada";
 
 /**
  * «Tu equipo IWL», en el Resumen de la fundadora (REVISION, 13 nov).
@@ -62,16 +60,7 @@ test("sin mentor asignado todavía, se le dice cuándo lo tendrá", async ({ pag
   });
   let compania: string | null = null;
   try {
-    const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-    await llamar("registrar_nda_externo", {
-      p_candidatura: c.id,
-      p_profile: admin.id,
-      p_firmado_on: "2026-11-01",
-      p_documento: null,
-      p_url: "https://ejemplo.test/nda.pdf",
-    });
-    const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
-    compania = con.company_id;
+    ({ compania } = await preseleccionar(c.id));
     const ella = await crearCuenta(correo);
     await insertar("company_members", { company_id: compania, profile_id: ella, member_role: "fundadora" });
 

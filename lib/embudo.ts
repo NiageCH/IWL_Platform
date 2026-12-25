@@ -67,24 +67,18 @@ export const PASOS = [
     descripcion: "Con su due diligence revisado, el comité decide si entra.",
     siguiente: "Firmar el acta del comité de selección",
   },
+  /*
+   * Los dos del proceso anterior. No se llega a ellos —la base no deja, con
+   * `guard_paso_retirado`— ni salen en ningún recorrido ni desplegable: están
+   * para que «Qué ha pasado» sepa nombrar lo que ya ocurrió.
+   */
   {
-    /*
-     * Del proceso de antes del 22 nov: el NDA después de la preselección.
-     * Fuera del recorrido y de «Moverla a» (REVISION, 23 dic): no se lleva a
-     * nadie aquí. El valor sigue en la base para las que pudieran quedar.
-     */
     codigo: "nda",
     nombre: "NDA enviado (proceso anterior)",
-    descripcion: "Del proceso anterior: tiene cuenta y el NDA delante. Faltan las firmas.",
-    siguiente: "Firmar el NDA las dos partes",
+    descripcion: "Del proceso anterior.",
+    siguiente: null,
   },
   {
-    /*
-     * Del proceso de antes del 24 dic: la preseleccionada con compañía se
-     * llamaba «En entrada». La migración `20261224110000_dos_comites.sql`
-     * las pasó todas a «Preseleccionada»; el valor queda en la base para lo
-     * que cuente la historia.
-     */
     codigo: "entrada",
     nombre: "En entrada (proceso anterior)",
     descripcion: "Del proceso anterior: lo que hoy es Preseleccionada.",
@@ -123,8 +117,7 @@ export const PASOS = [
  * en que se cayó.
  *
  * El NDA no es un paso: todas lo tienen aceptado, porque sin él no hay
- * candidatura, y va como dato en cada fila. «NDA enviado» y «En entrada»
- * son del proceso anterior.
+ * candidatura, y va como dato en cada fila.
  */
 const CODIGOS_RECORRIDO = [
   "presentada",
@@ -158,12 +151,6 @@ export function conCompania(codigo: EstadoCandidatura): boolean {
  * preselección. Los demás los dan las actas y las firmas (`corregir_paso`).
  */
 export const PASOS_CORREGIBLES = PASOS_ABIERTOS.filter((p) => !conCompania(p.codigo));
-
-/**
- * Los pasos en que una puede estar aunque no formen el recorrido. El Embudo
- * las enseña en una línea aparte, debajo, para que no desaparezcan.
- */
-export const FUERA_DEL_RECORRIDO = ["nda", "entrada"] as const satisfies ReadonlyArray<EstadoCandidatura>;
 
 /** Desde dónde se puede haber caído una descartada: todo menos los finales */
 export const PASOS_DE_DESCARTE = PASOS.filter(
@@ -256,7 +243,7 @@ export function estadoSinActa(dias: number, plazos: PlazosSinActa): "atencion" |
 export function tonoPaso(codigo: EstadoCandidatura): string {
   if (codigo === "firmada") return "[--tono:var(--color-bien)]";
   if (codigo === "descartada") return "[--tono:var(--color-metadato)]";
-  if (codigo === "acuerdo" || codigo === "entrada" || codigo === "nda") {
+  if (codigo === "acuerdo") {
     return "[--tono:var(--color-acento-texto)]";
   }
   if (codigo === "preseleccionada") return "[--tono:var(--color-menta)]";

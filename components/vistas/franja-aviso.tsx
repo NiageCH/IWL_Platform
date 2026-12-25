@@ -10,7 +10,6 @@ import { personaActual, esIwl } from "@/lib/supabase/servidor";
 import { fecha } from "@/lib/utils";
 import type { QuienMueve } from "@/lib/entrada";
 import { ConfirmarSituacion } from "@/components/formularios/entrada";
-import { ContrafirmarNda } from "@/components/formularios/nda-iwl";
 import { CerrarAviso } from "@/components/formularios/cerrar-aviso";
 import { FirmarActa } from "@/components/formularios/comite";
 import { RevisarPunto } from "@/components/formularios/diligencia";
@@ -24,7 +23,7 @@ import { Traza } from "@/components/vistas/avisos";
  * Arriba de la página a la que lleva un aviso, pegada al borde para que se
  * vea a la vez que el bloque resaltado, sin buscar. Dice a qué se ha
  * venido, con el dato, y pone la acción ahí mismo:
- *   · la de un clic, entera —confirmar la situación, contrafirmar—;
+ *   · la de un clic, entera —confirmar la situación, firmar el acta—;
  *   · la que pide escribir o elegir, como un botón que lleva al formulario
  *     del bloque y pone el cursor en él.
  *
@@ -52,7 +51,6 @@ const QUIEN: Record<QuienMueve | "mentor", string> = {
 
 /** Quién mueve el paso de después, en los que no salen de `pasoEntrada` */
 const QUIEN_DESPUES: Partial<Record<TipoAviso, QuienMueve | "mentor">> = {
-  nda_firmado: "ella",
   reunion_contrapropuesta: "iwl",
   reunion_caducada: "ella",
   reunion_anotar: "iwl",
@@ -123,7 +121,7 @@ export async function FranjaAviso({ aviso, contexto = {} }: { aviso?: string | s
       </p>
       <p className="text-xs text-secundario">{p.paso}</p>
       <div className="flex flex-wrap items-center gap-3">
-        {await acciones(a, p.verbo, p.ancla, contexto, !persona.last_name?.trim())}
+        {await acciones(a, p.verbo, p.ancla, contexto)}
       </div>
       {p.vieneDe || p.despues ? <Traza vieneDe={p.vieneDe} despues={p.despues} /> : null}
       <Destino ancla={p.ancla} />
@@ -152,7 +150,6 @@ async function acciones(
   verbo: string,
   ancla: string,
   contexto: ContextoFranja,
-  sinApellidos: boolean,
 ): Promise<ReactNode> {
   switch (a.tipo) {
     case "situacion_dicha":
@@ -162,8 +159,6 @@ async function acciones(
           <CambiarSituacion companyId={contexto.companyId} />
         </>
       ) : null;
-    case "nda_firmado":
-      return a.candidaturaId ? <ContrafirmarNda candidaturaId={a.candidaturaId} sinApellidos={sinApellidos} /> : null;
     case "candidatura_nueva":
       // Abrirla es la acción: al abrirse la ficha pasa a «En revisión» y el aviso se cierra
       return <IrA ancla={ancla} verbo="Ver por dónde va" />;

@@ -55,7 +55,7 @@ export async function leerModoPruebas(): Promise<ModoPruebas> {
  * fijar la contraseña. Se genera en cada intento, nuevo.
  */
 async function preparar(evento: Evento, datos: DatosCorreo, para: Destinatario): Promise<DatosCorreo> {
-  if (evento !== "nda_enviado" && evento !== "acceso_dado" && evento !== "recuperar_contrasena") return datos;
+  if (evento !== "acceso_dado" && evento !== "recuperar_contrasena") return datos;
   // Quien la olvidó ve «Elige tu nueva contraseña»; quien estrena cuenta, la de siempre
   const siguiente = evento === "recuperar_contrasena" ? "/cambiar-contrasena?recuperar=1" : "/cambiar-contrasena";
   const { data, error } = await clienteServicio().auth.admin.generateLink({

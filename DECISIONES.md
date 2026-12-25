@@ -2205,3 +2205,11 @@ Al cerrarse el acta, no con un botón después. Si la cuenta o el correo fallan,
 La contraseña temporal no se enseña en ninguna pantalla del embudo ni del Acuerdo. El enlace del correo basta, y si hace falta una, `npm run cuentas:nube -- --reponer`. Un mensaje de descarte con un hueco entre corchetes no se puede enviar: ya no lo relee nadie.
 
 `dar_acceso_candidatura` rechaza un correo que ya sea de alguien de IWL: al crearse sola, la cuenta le habría cambiado el papel sin que nadie lo viera.
+
+## 2026-12-25 · Fuera el proceso anterior del NDA; el enum y los datos, dentro
+
+Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguía viva la vía de antes: enviar el NDA, firmarlo con cuenta, contrafirmarlo, registrar uno firmado fuera, y firmar una candidatura desde su ficha sin pasar por los comités. En producción no quedaba ninguna, así que se quita (REVISION, 24 dic).
+
+- **Los valores `nda` y `entrada` de los pasos se quedan**, y las columnas también. Quitar un valor de un enum obliga a recrear el tipo y todo lo que lo usa, y el historial de una candidatura antigua los nombra. Un guardián, `candidaturas_paso_retirado`, impide que nadie vuelva a entrar en ellos.
+- **Ese guardián no se exime sin sesión.** Es de integridad: ninguna pantalla sabe qué hacer ya con una candidatura en esos pasos, la ponga quien la ponga.
+- **La única puerta a la compañía es el acta de preselección.** Las pruebas que firmaban desde la ficha preparan ahora su compañía con un acta de verdad.

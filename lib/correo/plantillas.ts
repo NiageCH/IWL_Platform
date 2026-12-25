@@ -16,7 +16,6 @@ export const EVENTOS = [
   "reunion_cambiada",
   "reunion_cancelada",
   "reunion_contrapropuesta",
-  "nda_enviado",
   "acceso_dado",
   "respuesta_comentario",
   "acuerdo_propuesto",
@@ -40,7 +39,6 @@ export const NOMBRE_EVENTO: Record<Evento, string> = {
   reunion_cambiada: "Reunión cambiada",
   reunion_cancelada: "Reunión cancelada",
   reunion_contrapropuesta: "Otras fechas propuestas por ella",
-  nda_enviado: "NDA enviado",
   acceso_dado: "Su cuenta en la plataforma",
   respuesta_comentario: "Respuesta a su comentario",
   acuerdo_propuesto: "Acuerdo propuesto",
@@ -259,15 +257,6 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
       ...(s(d.nota) ? [`Su nota: ${s(d.nota)}`] : []),
     ],
     boton: { texto: "Elegir una", url: s(d.enlace) },
-  }),
-  nda_enviado: (d) => ({
-    asunto: `Tu acuerdo de confidencialidad, listo para firmar · ${s(d.startup)}`,
-    parrafos: [
-      saludo(d),
-      "Antes de compartir información confidencial, en las dos direcciones, firmamos un acuerdo de confidencialidad. Ya lo tienes en la plataforma.",
-      `Entra con este enlace, elige tu contraseña y lo verás nada más entrar. Tu usuario es ${s(d.correo)}. El enlace vale una vez; si caduca, pídenos otro.`,
-    ],
-    boton: { texto: "Entrar y elegir mi contraseña", url: s(d.enlace) },
   }),
   // Al crearse su cuenta, y cada vez que se le vuelve a enviar el acceso
   acceso_dado: (d) => ({

@@ -5,7 +5,7 @@ import { aceptarNda, conConvocatoria, limpiar, presentar } from "../e2e/candidat
 /**
  * El Embudo sin el NDA como paso y los adjuntos de la candidatura
  * (REVISION, 23 dic). Tres candidatas creadas por el camino de verdad: una
- * sin enviar, otra en revisión y otra en entrada. Del Embudo, la pantalla
+ * sin enviar, otra en revisión y otra preseleccionada. Del Embudo, la pantalla
  * entera; de la ficha, el bloque «Lo que ha adjuntado» y el filtro. Se
  * borran al acabar.
  */
@@ -33,8 +33,8 @@ test("embudo y adjuntos de la candidatura", async ({ page, context }, info) => {
         await context.clearCookies();
       }
       await actualizar("candidaturas", { contacto_email: `eq.${correos.revision}` }, { estado: "en_revision" });
-      // En entrada sin pasar por el acta: para la captura basta con el paso
-      await actualizar("candidaturas", { contacto_email: `eq.${correos.entrada}` }, { estado: "entrada" });
+      // Preseleccionada sin pasar por el acta: para la captura basta con el paso
+      await actualizar("candidaturas", { contacto_email: `eq.${correos.entrada}` }, { estado: "preseleccionada" });
 
       await entrarComo(page, USUARIOS.admin, "/embudo");
       await page.locator("[data-sin-enviar] summary").click();

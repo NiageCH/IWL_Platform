@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, registrarSesion } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, registrarSesion, preseleccionar } from "./clientes";
 
 /**
  * Sin Acuerdo no se trabaja, y entrar antes cuesta más equity.
@@ -26,11 +26,6 @@ let compania = "";
 let anexo = "";
 let fundadoraId = "";
 let horquillaAntes: unknown = {};
-
-async function perfil(email: string) {
-  const { data } = await clienteServicio().from("profiles").select("id").eq("email", email).single();
-  return data!.id as string;
-}
 
 const proponer = async (cambios: Record<string, unknown> = {}) =>
   (await entrarComo(USUARIOS.admin))
@@ -59,19 +54,7 @@ beforeAll(async () => {
     .single();
   candidatura = c!.id;
 
-  expect(
-    (
-      await servicio.rpc("registrar_nda_externo", {
-        p_candidatura: candidatura,
-        p_profile: await perfil(USUARIOS.admin),
-        p_firmado_on: "2026-11-01",
-        p_documento: null,
-        p_url: "https://ejemplo.test/nda.pdf",
-      })
-    ).error,
-  ).toBeNull();
-  const { data: con } = await servicio.from("candidaturas").select("company_id").eq("id", candidatura).single();
-  compania = con!.company_id;
+  compania = await preseleccionar(candidatura);
 
   const { data: u } = await servicio.auth.admin.createUser({ email: CORREO, password: "una-clave-99-prueba", email_confirm: true });
   fundadoraId = u!.user!.id;

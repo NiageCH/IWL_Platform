@@ -2,42 +2,9 @@ import { describe, expect, it } from "vitest";
 import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
 
 /**
- * El NDA: lo que hace que su rastro pruebe algo.
- *
- * La IP y el navegador los pone el servidor. Si alguien con sesión pudiera
- * llamar a la función de firma, se escribiría la IP que quisiera; si una
- * versión de la plantilla se pudiera editar, el hash dejaría de decir qué
- * se firmó. Se prueba entrando como quien tendría interés en hacerlo.
+ * La plantilla del NDA: si una versión se pudiera editar, el hash dejaría
+ * de decir qué se aceptó. Aceptarlo se prueba en `presentarse.test.ts`.
  */
-
-const AMBAR = "00000000-0000-0000-0005-000000000004";
-
-describe("firmar no se hace con la sesión", () => {
-  it("ni una fundadora ni dirección llaman a la firma directamente", async () => {
-    for (const quien of [USUARIOS.fundadoraMarea, USUARIOS.admin]) {
-      const cliente = await entrarComo(quien);
-      const { error } = await cliente.rpc("firmar_nda", {
-        p_candidatura: AMBAR,
-        p_profile: "00000000-0000-0000-0002-000000000001",
-        p_nombre: "Alguien",
-        p_plantilla: "00000000-0000-0000-0000-000000000000",
-        p_texto: "Texto del NDA ya completado, sin huecos.",
-        p_datos: {},
-        p_ip: "1.2.3.4",
-        p_ua: "inventado",
-      });
-      expect(error).not.toBeNull();
-
-      const { error: contra } = await cliente.rpc("contrafirmar_nda", {
-        p_candidatura: AMBAR,
-        p_profile: "00000000-0000-0000-0002-000000000001",
-        p_ip: "1.2.3.4",
-        p_ua: "inventado",
-      });
-      expect(contra).not.toBeNull();
-    }
-  });
-});
 
 describe("la plantilla", () => {
   it("una versión no se edita ni se borra, ni con la clave de servicio", async () => {
@@ -84,16 +51,20 @@ describe("la plantilla", () => {
   });
 });
 
-describe("en qué punto está", () => {
-  it("una fundadora no sabe nada del NDA de una candidatura ajena", async () => {
-    const fundadora = await entrarComo(USUARIOS.fundadoraMarea);
-    const { data } = await fundadora.rpc("estado_nda", { p_candidatura: AMBAR });
-    expect(data).toBeNull();
+describe("el proceso anterior", () => {
+  it("sus funciones ya no existen, ni con la clave de servicio", async () => {
+    const servicio = clienteServicio();
+    for (const f of ["firmar_nda", "contrafirmar_nda", "registrar_nda_externo", "firmar_candidatura", "dar_acceso_fundadora"]) {
+      const { error } = await servicio.rpc(f);
+      expect(error?.code, f).toBe("PGRST202");
+    }
   });
 
-  it("IWL sí", async () => {
-    const equipo = await entrarComo(USUARIOS.equipoIwl);
-    const { data } = await equipo.rpc("estado_nda", { p_candidatura: AMBAR });
-    expect(data).toBe("por_firmar");
+  it("nadie vuelve a entrar en sus pasos: el Embudo no los enseña", async () => {
+    const servicio = clienteServicio();
+    for (const estado of ["nda", "entrada"]) {
+      const { error } = await servicio.from("candidaturas").update({ estado }).eq("id", "00000000-0000-0000-0005-000000000004");
+      expect(error?.message).toMatch(/proceso anterior/);
+    }
   });
 });

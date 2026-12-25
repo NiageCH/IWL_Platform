@@ -20,7 +20,6 @@ import { COMITES, type TipoActa } from "@/lib/comite";
  */
 
 export type TipoAviso =
-  | "nda_firmado"
   | "situacion_dicha"
   | "anexo_comentario"
   | "cambio_estadio"
@@ -43,6 +42,7 @@ export type TipoAviso =
   | "sesion_no_cuadra"
   | "sesion_en_direccion"
   // Ya no se crean (no piden nada); pueden quedar en el historial
+  | "nda_firmado"
   | "primer_acceso"
   | "reunion_elegida";
 
@@ -107,7 +107,6 @@ function dia(cuando: string | null | undefined): string {
 const PASO_DEL_RECORRIDO: Partial<Record<TipoAviso, [Recorrido, number]>> = {
   candidatura_nueva: ["embudo", PASO_EMBUDO.revisar],
   acta_por_firmar: ["embudo", PASO_EMBUDO.comite],
-  // Del NDA de antes del 22 nov, que ya no está en el recorrido: sin «Viene de»
   recomendacion_pendiente: ["embudo", PASO_EMBUDO.filtro],
   situacion_dicha: ["entrada", 1],
   anexo_comentario: ["entrada", 5],
@@ -132,16 +131,6 @@ export function presentarAviso(a: DatosAviso): AvisoPresentado {
   const base = { vieneDe, despues };
 
   switch (a.tipo) {
-    case "nda_firmado":
-      return {
-        ...base,
-        paso: `${quien} firmó el NDA el ${dia(a.created_at)}`,
-        toca: "Contrafirmarlo",
-        verbo: "Contrafirmar",
-        href: embudo("nda"),
-        ancla: "nda",
-        hasVenidoA: `contrafirmar el NDA de ${sitio}`,
-      };
     case "situacion_dicha":
       return {
         ...base,
@@ -371,6 +360,16 @@ export function presentarAviso(a: DatosAviso): AvisoPresentado {
         hasVenidoA: `decidir las horas de «${ses?.titulo ?? "la sesión"}» con ${sitio}`,
       };
     }
+    case "nda_firmado":
+      return {
+        ...base,
+        paso: `${quien} firmó el NDA el ${dia(a.created_at)}`,
+        toca: "Nada",
+        verbo: "Ver",
+        href: a.candidaturaId ? `/embudo/${a.candidaturaId}#nda` : "/cartera",
+        ancla: "nda",
+        hasVenidoA: "",
+      };
     case "primer_acceso":
       return {
         ...base,

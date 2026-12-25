@@ -1,45 +1,50 @@
 import { expect, test } from "@playwright/test";
-import { USUARIOS, borrar, entrarComo, insertar } from "./entrada";
+import { USUARIOS, borrar, consultar, entrarComo, insertar, vaciarCarpeta } from "./entrada";
 
 /**
- * El NDA en la ficha de una candidatura: lo que dice cuando la plantilla no
- * vale para firmar.
+ * El NDA en la ficha de una candidatura. Aceptarlo es de quien se presenta
+ * y se prueba en `presentarse.spec.ts`; aquí, lo que ve IWL después y lo
+ * que hace dirección si el PDF no llegó a generarse.
  */
 
 const COHORTE = "00000000-0000-0000-0003-000000000001";
-const SELLO = Date.now();
-const PERSONA = `Firmante Prueba ${SELLO}`;
 
-/*
- * Firmar el NDA con cuenta y contrafirmarlo era el proceso de antes del
- * 22 nov. Ahora el NDA se acepta al presentarse, con una casilla, y eso se
- * prueba en `presentarse.spec.ts`.
- */
-
-test("con una plantilla con huecos, la ficha dice cuál falla y enlaza a Programa", async ({ page }) => {
-  const candidatura = await insertar<{ id: string }>("candidaturas", {
+test("la ficha dice cuándo aceptó el NDA, y dirección genera el PDF si falta", async ({ page }) => {
+  const sello = Date.now();
+  const c = await insertar<{ id: string }>("candidaturas", {
     cohort_id: COHORTE,
-    nombre: `NDA Huecos ${SELLO}`,
-    contacto_nombre: PERSONA,
-    contacto_email: `e2e.nda.huecos.${SELLO}@ejemplo.test`,
-    estado: "preseleccionada",
+    nombre: `NDA Prueba ${sello}`,
+    contacto_nombre: "Alba",
+    contacto_apellidos: "Prueba",
+    contacto_email: `e2e.nda.${sello}@ejemplo.test`,
+    estado: "en_revision",
   });
   try {
-    // Una versión solo suya, con un hueco: la genérica no se toca en pruebas
-    await insertar("nda_plantillas", {
-      texto: `Firmado en [CIUDAD] con {{startup}}.${" Texto de prueba, que no es un NDA.".repeat(8)}`,
-      version: 0,
-      hash: "",
-      candidatura_id: candidatura.id,
+    await insertar("nda_firmas", {
+      candidatura_id: c.id,
+      modo: "casilla",
+      firmante_nombre: "Alba Prueba",
+      firmante_correo: `e2e.nda.${sello}@ejemplo.test`,
+      firmado_at: "2026-12-01T10:00:00Z",
+      texto_version: "1",
+      texto_firmado: "# Acuerdo de prueba\n\nTexto de prueba, que no es un NDA.",
+      texto_hash: "a".repeat(64),
     });
-    await entrarComo(page, USUARIOS.admin, `/embudo/${candidatura.id}`);
-    const bloque = page.locator("section").filter({ has: page.getByRole("heading", { name: "NDA", exact: true }) });
-    await expect(bloque.getByText("Plantilla con huecos")).toBeVisible();
-    await expect(bloque.getByText(/La plantilla tiene huecos sin marcador: \[CIUDAD\]/)).toBeVisible();
-    await expect(bloque.getByText("Todavía no hay texto del NDA")).toHaveCount(0);
-    await bloque.getByRole("link", { name: /Ir a la plantilla/ }).click();
-    await expect(page).toHaveURL(/\/admin\/programa/);
+    await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
+    const bloque = page.locator("#nda");
+    await expect(bloque.getByText("Aceptado", { exact: true })).toBeVisible();
+    await expect(bloque.getByText(/Aceptado con la casilla por Alba Prueba, al presentarse, el 01 dic 2026/)).toBeVisible();
+    // Lo del proceso anterior ya no está
+    await expect(bloque.getByText("Se firmó fuera de la plataforma")).toHaveCount(0);
+    await expect(bloque.getByRole("button", { name: "Firmar por IWL" })).toHaveCount(0);
+
+    await bloque.getByRole("button", { name: "Generar el PDF otra vez" }).click();
+    // El acuse es la pantalla cambiada: ya se puede abrir
+    await expect(bloque.getByRole("button", { name: "Generar el PDF otra vez" })).toHaveCount(0);
+    const docs = await consultar<{ nombre: string }>("candidatura_documentos", { candidatura_id: `eq.${c.id}` }, "nombre");
+    expect(docs.map((d) => d.nombre)).toEqual(["NDA aceptado.pdf"]);
   } finally {
-    await borrar("candidaturas", { id: candidatura.id });
+    await vaciarCarpeta("candidaturas", c.id);
+    await borrar("candidaturas", { id: c.id });
   }
 });

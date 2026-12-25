@@ -10,7 +10,7 @@ import { hayGuia } from "@/lib/datos/guia";
  * No hay portada común porque no hay nada que las tres vean igual.
  *
  * Lo de la candidata no estaba y era un agujero en el flujo: se le daba
- * cuenta al firmar el NDA, entraba, y aterrizaba en «no tienes compañía»
+ * cuenta, entraba, y aterrizaba en «no tienes compañía»
  * —que es verdad, todavía no la tiene— sin forma de llegar a lo suyo salvo
  * escribiendo la dirección a mano.
  */

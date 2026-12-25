@@ -71,12 +71,10 @@ for (const [nombre, datos] of Object.entries(VARIANTES)) {
       ip: "203.0.113.7",
       navegador: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Safari/605.1.15",
     },
-    iwl: {
-      nombre: "Dirección de IWL (prueba)",
-      correo: "direccion@ejemplo.test",
-      cuando: "2026-11-10T11:00:00Z",
-      ip: "198.51.100.4",
-      navegador: "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130.0 Safari/537.36",
+    identidad: {
+      documento: datos.documento,
+      sociedad: "denominacion" in datos ? datos.denominacion : null,
+      nif: "nif" in datos ? datos.nif : null,
     },
     generado: "2026-11-10T11:00:05Z",
   });

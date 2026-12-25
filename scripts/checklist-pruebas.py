@@ -183,37 +183,19 @@ add(M, "/candidatura/<testigo>", "sin cuenta", "Corregir un dato estando ya avan
     "Está plegado bajo «Corregir nuestros datos». Existe, pero no es lo primero que ve.")
 
 # --- NDA y due diligence de la candidata
-M = "6. NDA y compañía en entrada"
-add(M, "/embudo/<id>", "admin@iwl.test", "Al enviar el NDA no se le pide nada a la candidatura",
-    "Enviar el NDA a una preseleccionada y mirar su ficha.",
-    "No aparece «Documentación del due diligence»: lo que se le pide está en el checklist de la compañía, que nace al contrafirmar.")
+M = "6. NDA y preseleccionada"
 add(M, "/admin/programa", "admin@iwl.test", "La plantilla del NDA con marcadores",
     "Abrir «Marcadores que se pueden usar». Guardar una versión con un marcador inventado, como {{nombre_fundadora}}.",
-    "No la guarda y dice cuál. Si la vigente tiene huecos entre corchetes, el bloque dice «No se puede enviar todavía» y cuál es el primero.")
-add(M, "/embudo/<id>", "admin@iwl.test", "Sin plantilla lista, no se envía el NDA",
-    "Con la plantilla vacía o con corchetes, abrir una preseleccionada.",
-    "«Enviar el NDA» sale desactivado, con el motivo y el enlace a la plantilla. No crea cuenta ni anula el enlace.")
-add(M, "/candidatura", "la candidata", "Sus datos para el NDA y el texto completado",
-    "Con el NDA por firmar: elegir cómo firma (si no se sabe su situación) y rellenar documento y domicilio.",
-    "El texto de abajo se completa mientras escribe. Mientras falte algo, «Firmar el NDA» está desactivado. Debajo de la tarjeta, su candidatura entera.")
-add(M, "/embudo/<id>", "admin@iwl.test", "El PDF lleva su texto completado y la fecha de efecto",
-    "Contrafirmar y abrir el PDF del NDA.",
-    "El texto lleva sus datos y la fecha de la contrafirma como fecha de efecto. La última página, los dos hashes: el del texto que firmó ella y el del texto con la fecha.")
-add(M, "/embudo/<id>", "admin@iwl.test", "Enviar el NDA desde Preseleccionada",
-    "Con una candidatura en Preseleccionada, pulsar «Enviar el NDA».",
-    "Pasa a «NDA enviado». Enseña la contraseña UNA SOLA VEZ y el correo ya escrito para ella, que se queda hasta pulsar «Hecho». Antes del comité, el botón no sale.")
-add(M, "/candidatura", "la candidata", "Comentar el NDA",
-    "Antes de firmar, escribir un comentario y enviarlo.",
-    "Sale en la lista, «Sin responder todavía». A dirección le llega el aviso «… ha comentado el NDA».")
-add(M, "/embudo/<id>", "admin@iwl.test", "Responder y cambiar el NDA solo para ella",
-    "Responder el comentario. Después, «Cambiar el texto solo para ella», tocar algo y guardar.",
-    "Ella ve la respuesta. Si ya había firmado, su firma se anula, el historial lo dice y vuelve a ver el NDA para firmar, en la versión nueva.")
-add(M, "/cartera (avisos)", "admin@iwl.test", "Al contrafirmar, nace la compañía en entrada",
-    "Con el NDA firmado por ella, pulsar «Firmar por IWL» en el aviso.",
-    "La candidatura pasa a «En entrada» y su ficha dice «Ya es compañía, en entrada», con enlace. NO sale en la cartera. En Construcción, su checklist y su business plan están «Por hacer», sin fechas.")
+    "No la guarda y dice cuál. Si la vigente tiene huecos entre corchetes, el bloque dice «No se puede usar todavía» y cuál es el primero.")
+add(M, "/embudo/<id>", "admin@iwl.test", "El NDA en su ficha",
+    "Abrir una candidatura y bajar al bloque «NDA».",
+    "Dice «Aceptado», cuándo y con qué versión, con su PDF. No hay firma por IWL, ni «se firmó fuera de la plataforma», ni «Enviar el NDA». Si el PDF no se generó, dirección tiene «Generar el PDF otra vez».")
+add(M, "/embudo/<id>", "admin@iwl.test", "La compañía nace con el acta de preselección",
+    "Firmar entre todos los miembros el acta que la preselecciona.",
+    "Pasa a «Preseleccionada», se crea su cuenta y le llega el correo. NO sale en la cartera. En idea, su checklist y su business plan están «Por hacer», sin fechas. No hay «Firmar el acuerdo y crear la compañía» en ninguna ficha.")
 add(M, "/proyecto", "la candidata", "Entra en Mi compañía y dice su situación",
     "Entrar con su cuenta de siempre.",
-    "Cae en /proyecto, no en /candidatura. Lo primero es «¿Desde dónde partís?». Al guardarla sale «En entrada» con la situación «Por confirmar», y no se la deja cambiar otra vez.")
+    "Cae en /proyecto, no en /candidatura. Lo primero es «¿Desde dónde partís?». Al guardarla sale la situación «Por confirmar», y no se la deja cambiar otra vez.")
 add(M, "/cartera/<slug>", "admin@iwl.test", "Confirmar la situación",
     "Desde el aviso «… ha dicho la situación societaria», «Confirmarla».",
     "La situación pasa a «Confirmada». Ya no hay «Decidir la incorporación»: lo decide el comité de selección.")
@@ -232,9 +214,9 @@ add(M, "/cartera/<slug>", "admin@iwl.test", "Descartar a una preseleccionada",
 add(M, "/candidatura/<testigo>", "sin cuenta", "El enlace privado deja de valer",
     "Después de darle cuenta, abrir el enlace privado de antes.",
     "404. Desde que tiene cuenta, se entra por la puerta.")
-add(M, "/entrar → /candidatura", "la candidata", "Entra con su cuenta y aterriza en lo suyo",
-    "Entrar con el correo y la contraseña que se enseñaron, antes de firmar el NDA.",
-    "Cae en /candidatura y solo ve el NDA. NO en «no tienes compañía».")
+add(M, "/entrar → /proyecto", "la fundadora", "Entra con su cuenta y aterriza en lo suyo",
+    "Entrar con el correo y la contraseña que eligió desde el enlace.",
+    "Cae en su proyecto, con lo que se le pide. NO en «no tienes compañía».")
 
 # --- Acuerdo y firma
 M = "7. Acuerdo y firma"
@@ -270,10 +252,7 @@ add(M, "/embudo/<id>", "admin@iwl.test", "Fijar la etapa tras el due diligence",
     "Se guarda y AL RECARGAR sigue puesta: el desplegable ya no vuelve a donde estaba. Es la etapa que hereda la compañía al firmar.")
 add(M, "/embudo/<id>", "admin@iwl.test", "Armar el acuerdo con el equity",
     "Escribir lo que aporta IWL y el equity que se pide. Guardar.",
-    "Queda guardado y visible en el bloque de NDA, estado y equity.")
-add(M, "/embudo/<id>", "admin@iwl.test", "Firmar el acuerdo de una candidatura de antes",
-    "Solo en una candidatura sin compañía (con el NDA de antes de la plataforma): pulsar firmar con la fecha.",
-    "Pasa a firmada, SE CREA LA COMPAÑÍA, y aparece el enlace «Ver su ficha». En una con compañía en entrada este formulario no sale.")
+    "Queda guardado y visible en el bloque de estado y equity.")
 add(M, "/cartera/<slug>", "admin@iwl.test", "La compañía nace con lo del embudo",
     "Abrir la ficha recién creada desde el enlace.",
     "Trae nombre, sector, descripción y etapa. No hay que volver a teclear nada.")

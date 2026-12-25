@@ -25,7 +25,7 @@ import { EnlacePublico } from "@/components/formularios/enlace-publico";
 import { direccionBase } from "@/lib/direccion";
 import { leerEnEntrada } from "@/lib/datos/entrada";
 import { Preseleccionadas } from "@/components/vistas/en-entrada";
-import { FUERA_DEL_RECORRIDO, RECORRIDO, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
+import { RECORRIDO, nombrePaso, tonoPaso } from "@/lib/embudo";
 import { equity, fecha, numero, porcentaje } from "@/lib/utils";
 
 export const metadata = { title: "Embudo · Plataforma IWL" };
@@ -70,13 +70,6 @@ export default async function Embudo() {
   // Marcadas como abiertas, pero con la fecha de cierre ya pasada
   const caducadas = convocatorias.filter((c) => c.marcada && !c.admite);
   const base = direccionBase();
-
-  /*
-   * «NDA enviado» y «En entrada» son del proceso anterior: no son pasos del
-   * recorrido. Si alguna está ahí, sale en su línea debajo, con lo que hay
-   * que hacer, para que no desaparezca de la cuenta.
-   */
-  const fueraDelRecorrido = abiertas.filter((c) => (FUERA_DEL_RECORRIDO as readonly string[]).includes(c.estado ?? ""));
 
   return (
     <main className="mx-auto w-full max-w-7xl px-6 py-10 lg:px-10">
@@ -199,26 +192,6 @@ export default async function Embudo() {
             cuenta: porPaso.get(p.codigo) ?? 0,
           }))}
         />
-        {fueraDelRecorrido.length > 0 ? (
-          <div className="border-t border-filete px-5 py-3" data-fuera-del-recorrido>
-            <p className="flex flex-wrap items-center gap-2 text-sm text-titular">
-              <Estado valor="atencion" rotulo="Fuera del recorrido" />
-              {fueraDelRecorrido.length === 1
-                ? "1 está en un paso que ya no es del recorrido. Muévela desde su ficha."
-                : `${fueraDelRecorrido.length} están en un paso que ya no es del recorrido. Muévelas desde su ficha.`}
-            </p>
-            <ul className="mt-2 flex flex-col gap-1">
-              {fueraDelRecorrido.map((c) => (
-                <li key={c.id} className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                  <Link href={`/embudo/${c.id}#pasos`} className="enlace text-titular">
-                    {c.nombre}
-                  </Link>
-                  <span className="text-xs text-metadato">{paso(c.estado ?? "presentada").nombre}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : null}
         {/*
           Las que aceptaron el NDA y no han enviado: no son candidaturas
           todavía, así que no van en el recorrido ni en los totales.

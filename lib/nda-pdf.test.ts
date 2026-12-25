@@ -15,32 +15,25 @@ const DATOS: DatosNda = {
     ip: "203.0.113.7",
     navegador: "Mozilla/5.0 (iPhone)",
   },
-  iwl: {
-    nombre: "Rodrigo González",
-    correo: "rodrigo@niage.es",
-    cuando: "2026-11-09T11:00:00Z",
-    ip: "198.51.100.4",
-    navegador: "Mozilla/5.0 (Macintosh)",
-  },
   generado: "2026-11-09T11:00:05Z",
 };
 
 describe("el rastro del NDA", () => {
   const rastro = lineasRastro(DATOS).join("\n");
 
-  it("dice qué texto se firmó: versión y hash", () => {
+  it("dice qué texto se aceptó: versión y hash", () => {
     expect(rastro).toContain("versión 2");
-    expect(rastro).toContain(`Hash SHA-256 del texto firmado por las dos partes: ${"a".repeat(64)}`);
+    expect(rastro).toContain(`Hash SHA-256 del texto aceptado: ${"a".repeat(64)}`);
   });
 
-  it("cada firma con su hora de Madrid y su UTC, sin duda de zona", () => {
+  it("la aceptación con su hora de Madrid y su UTC, sin duda de zona", () => {
     // En noviembre Madrid va una hora por delante de UTC
     expect(rastro).toContain("Fecha y hora (Madrid): 09/11/2026, 10:30:00");
     expect(rastro).toContain("Fecha y hora (UTC): 09/11/2026, 09:30:00");
   });
 
-  it("y con IP y navegador de las dos partes", () => {
-    for (const dato of ["203.0.113.7", "198.51.100.4", "Mozilla/5.0 (iPhone)", "rodrigo@niage.es"]) {
+  it("y con su IP, su navegador y su correo", () => {
+    for (const dato of ["203.0.113.7", "Mozilla/5.0 (iPhone)", "agustina@ejemplo.test"]) {
       expect(rastro).toContain(dato);
     }
   });
@@ -98,18 +91,8 @@ describe("el PDF", () => {
   });
 });
 
-describe("la fecha de efecto", () => {
-  it("es la de la última firma, y va en el registro, no en el texto", () => {
-    const rastro = lineasRastro(DATOS).join("\n");
-    const ultima = new Date(DATOS.ella.cuando) > new Date(DATOS.iwl!.cuando) ? DATOS.ella.cuando : DATOS.iwl!.cuando;
-    expect(rastro).toMatch(/Fecha de efecto, la de la última firma: /);
-    expect(rastro).toContain(new Date(ultima).getUTCFullYear().toString());
-  });
-});
-
 describe("el NDA aceptado con la casilla (REVISION, 22 nov)", () => {
-  const ACEPTADO: DatosNda = { ...DATOS, iwl: null };
-  const rastro = lineasRastro(ACEPTADO).join("\n");
+  const rastro = lineasRastro(DATOS).join("\n");
 
   it("lleva una sola aceptación, la de ella, sin contrafirma", () => {
     expect(rastro).toContain(`Hash SHA-256 del texto aceptado: ${"a".repeat(64)}`);
@@ -119,14 +102,14 @@ describe("el NDA aceptado con la casilla (REVISION, 22 nov)", () => {
   });
 
   it("dice el documento de quien acepta, y por qué sociedad si es el caso", () => {
-    const conDocumento = lineasRastro({ ...ACEPTADO, identidad: { documento: "00000000T", sociedad: "Prueba SL", nif: "B00000000" } }).join("\n");
+    const conDocumento = lineasRastro({ ...DATOS, identidad: { documento: "00000000T", sociedad: "Prueba SL", nif: "B00000000" } }).join("\n");
     expect(conDocumento).toContain("Documento de identidad: 00000000T");
     expect(conDocumento).toContain("En nombre de: Prueba SL (NIF B00000000)");
   });
 
   it("vale con una plantilla sin bloques de firma: la aceptación va en el registro", async () => {
     const sinFirmas = {
-      ...ACEPTADO,
+      ...DATOS,
       texto: "# Acuerdo de confidencialidad\n\n## 01 Objeto\n\nTexto de prueba.\n\n### ACEPTACIÓN\n\nLo acepta con la casilla electrónica.",
     };
     const pdf = await PDFDocument.load(await generarPdfNda(sinFirmas));
@@ -135,7 +118,7 @@ describe("el NDA aceptado con la casilla (REVISION, 22 nov)", () => {
   });
 
   it("y se genera", async () => {
-    const pdf = await PDFDocument.load(await generarPdfNda(ACEPTADO));
+    const pdf = await PDFDocument.load(await generarPdfNda(DATOS));
     expect(pdf.getPageCount()).toBeGreaterThan(0);
   });
 });

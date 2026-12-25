@@ -9,8 +9,7 @@ import {
   entrarComo,
   insertar,
   llamar,
-  ponerClave,
-} from "./entrada";
+  ponerClave, preseleccionar } from "./entrada";
 
 /**
  * El Acuerdo, de punta a punta, con una compañía recién nacida en entrada
@@ -46,16 +45,8 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
 
   try {
     const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-    await llamar("registrar_nda_externo", {
-      p_candidatura: candidatura.id,
-      p_profile: admin.id,
-      p_firmado_on: "2026-11-01",
-      p_documento: null,
-      p_url: "https://ejemplo.test/nda.pdf",
-    });
-    const [c] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${candidatura.id}` }, "company_id");
-    companiaId = c.company_id;
-    const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${companiaId}` }, "slug");
+    const { compania, slug } = await preseleccionar(candidatura.id);
+    companiaId = compania;
 
     // El comité de selección dice que entra: se pone por fuera, tiene su prueba en dos-comites.test.ts
     const acta = await insertar<{ id: string }>("comite_actas", {
@@ -69,7 +60,7 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
     await llamar("firmar_acta", { p_acta: acta.id, p_profile: admin.id, p_ip: "1.2.3.4", p_ua: "prueba" });
 
     // Dirección: abre el Anexo, lo rellena y se lo propone
-    await entrarComo(page, USUARIOS.admin, `/cartera/${co.slug}/programa`);
+    await entrarComo(page, USUARIOS.admin, `/cartera/${slug}/programa`);
     await expect(page.getByText(/Estadio\s*Idea · Incubación/)).toBeVisible();
     await page.getByRole("button", { name: "Abrir el Anexo" }).click();
     const anexo = page.locator("form", { has: page.locator('input[name="duration_months"]') });
@@ -138,12 +129,12 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
     await expect(aceptada).toContainText("Te toca: firmar el acuerdo");
     await expect(aceptada.getByRole("link", { name: "Firmar" })).toHaveAttribute(
       "href",
-      new RegExp(`/cartera/${co.slug}/programa\\?aviso=[0-9a-f-]+#anexo$`),
+      new RegExp(`/cartera/${slug}/programa\\?aviso=[0-9a-f-]+#anexo$`),
     );
     const aviso = page.locator('li[data-aviso="anexo_comentario"]').filter({ hasText: PERSONA });
     await expect(aviso).toContainText(`${PERSONA} comentó la propuesta de Acuerdo`);
     await aviso.getByRole("link", { name: "Responder" }).click();
-    await expect(page).toHaveURL(new RegExp(`/cartera/${co.slug}/programa\\?aviso=[0-9a-f-]+#anexo$`));
+    await expect(page).toHaveURL(new RegExp(`/cartera/${slug}/programa\\?aviso=[0-9a-f-]+#anexo$`));
     const franja = page.getByRole("region", { name: "Has venido a" });
     await expect(franja.getByRole("button", { name: "Responder" })).toBeInViewport();
     await franja.getByRole("button", { name: "Responder" }).click();

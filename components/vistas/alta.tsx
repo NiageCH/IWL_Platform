@@ -15,10 +15,10 @@ import type { ClavePaso, Paso } from "@/lib/onboarding";
 import { fecha } from "@/lib/utils";
 
 /**
- * Los pasos que dependen de la persona. Los de IWL —contrafirmar, el
- * comité, el acuerdo— no se le recuerdan a ella: se hacen.
+ * Los pasos que dependen de la persona. Los de IWL —el comité,
+ * el acuerdo— no se le recuerdan a ella: se hacen.
  */
-const SUYOS: ClavePaso[] = ["primer_acceso", "contrasena", "nda_ella", "due_diligence"];
+const SUYOS: ClavePaso[] = ["primer_acceso", "contrasena", "due_diligence"];
 
 function cuando(p: Paso): string {
   if (p.fecha) return fecha(p.fecha);

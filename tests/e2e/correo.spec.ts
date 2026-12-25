@@ -72,9 +72,8 @@ test("el resumen diario no hace nada sin el secreto del cron", async ({ request 
 });
 
 /**
- * Darle cuenta con el NDA firmado fuera (REVISION, 11 nov): le llega el
- * correo con un enlace para elegir su contraseña, como el del NDA. Nunca la
- * contraseña.
+ * Darle cuenta (REVISION, 11 nov): le llega el correo con un enlace para
+ * elegir su contraseña. Nunca la contraseña.
  */
 test("darle cuenta para el due diligence le manda el enlace para elegir contraseña", async ({ page }) => {
   const sello = `${Date.now()}a`;
@@ -85,7 +84,7 @@ test("darle cuenta para el due diligence le manda el enlace para elegir contrase
     contacto_nombre: "Alba",
     contacto_apellidos: "Prueba",
     contacto_email: correo,
-    estado: "entrada",
+    estado: "preseleccionada",
   });
   try {
     await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);

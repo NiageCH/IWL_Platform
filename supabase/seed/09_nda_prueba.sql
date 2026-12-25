@@ -71,3 +71,14 @@ Documento de identidad: {{documento}}
 $nda$,
   ''
 where not exists (select 1 from nda_plantillas);
+
+-- Las candidaturas de la semilla, con el NDA aceptado como todas: sin él no
+-- hay candidatura, y al preseleccionarla no nacería su compañía.
+insert into nda_firmas (candidatura_id, plantilla_id, texto_version, modo, firmante_nombre, firmante_correo, firmado_at)
+select c.id, p.id, p.version::text, 'casilla', c.contacto_nombre, c.contacto_email, c.created_at
+from candidaturas c
+cross join lateral (
+  select id, version from nda_plantillas where candidatura_id is null order by version desc limit 1
+) p
+where c.id::text like '00000000-0000-0000-0005-%'
+on conflict (candidatura_id) do nothing;

@@ -145,9 +145,9 @@ describe("se cierran solos", () => {
   });
 
   it("todo lo de una candidatura, al descartarla", async () => {
-    const id = await candidatura("nda");
+    const id = await candidatura("comite");
     await servicio.from("avisos").insert([
-      { tipo: "nda_firmado", candidatura_id: id },
+      { tipo: "reunion_anotar", candidatura_id: id },
       { tipo: "acta_por_firmar", candidatura_id: id },
     ]);
     expect(await abiertos({ candidatura_id: id })).toHaveLength(2);
@@ -156,7 +156,7 @@ describe("se cierran solos", () => {
       .from("candidaturas")
       .update({
         estado: "descartada",
-        descartada_desde: "nda",
+        descartada_desde: "comite",
         descartada_motivo: "Prueba de avisos",
         descartada_at: new Date().toISOString(),
       })

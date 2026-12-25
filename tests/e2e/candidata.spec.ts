@@ -13,7 +13,7 @@ import {
  * Lo que ve quien se presentó.
  *
  * Dos puertas: el enlace privado mientras no tiene cuenta, y la sesión desde
- * que firma el NDA. Lo que se comprueba aquí, sobre todo, es **lo que no se
+ * que la preseleccionan. Lo que se comprueba aquí, sobre todo, es **lo que no se
  * enseña**: el punto exacto del proceso interno, el equity y el motivo del
  * descarte son asunto de IWL.
  */
@@ -114,17 +114,13 @@ test("un enlace inventado no dice si existe o no", async ({ page }) => {
   expect(respuesta?.status()).toBe(404);
 });
 
-/**
- * Una candidatura recién creada en Preseleccionada, que es desde donde se
- * envía el NDA. Las de la semilla están antes del comité, y moverlas
- * dejaría sus cambios de paso en el historial.
- */
-async function preseleccionada(sufijo: string, estado = "preseleccionada") {
+/** Una candidatura recién creada: mover las de la semilla dejaría rastro en su historial */
+async function nueva(sufijo: string, estado: string) {
   const correo = `e2e.envio.${sufijo}.${Date.now()}@ejemplo.test`;
   CORREOS.push(correo);
   const c = await insertar<{ id: string; token: string }>("candidaturas", {
     cohort_id: COHORTE,
-    nombre: `Envío NDA ${sufijo} ${Date.now()}`,
+    nombre: `Acceso ${sufijo} ${Date.now()}`,
     contacto_nombre: "Candidata Envío",
     contacto_email: correo,
     estado,
@@ -132,25 +128,11 @@ async function preseleccionada(sufijo: string, estado = "preseleccionada") {
   return { ...c, correo };
 }
 
-test("antes del comité no se le da cuenta, ni hay NDA que enviar", async ({ page }) => {
+test("antes del comité no se le da cuenta", async ({ page }) => {
   // Propia y no de la semilla: abrir la ficha la pasa a «En revisión»
-  const c = await preseleccionada("antes", "en_revision");
+  const c = await nueva("antes", "en_revision");
   await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
   await expect(page.getByText(/La cuenta se crea sola cuando se cierra el acta que la preselecciona/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Enviar el NDA" })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /Crear su cuenta|enviar el acceso/ })).toHaveCount(0);
-});
-
-/*
- * Sin NDA después de la preselección (REVISION, 22 nov): el NDA se acepta
- * al presentarse, y preseleccionar ya crea la compañía. La que llega aquí
- * preseleccionada sin NDA es del proceso anterior.
- */
-test("preseleccionada sin NDA no se le envía: se registra el firmado fuera", async ({ page }) => {
-  const c = await preseleccionada("sin-nda");
-  await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
-  await expect(page.getByText(/Preseleccionada sin NDA aceptado, del proceso anterior/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Enviar el NDA" })).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Crear su cuenta|enviar el acceso/ })).toHaveCount(0);
 });
 

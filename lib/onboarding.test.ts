@@ -13,10 +13,10 @@ const HOY = "2026-11-09";
 
 const candidatura = (c: Partial<NonNullable<DatosOnboarding["candidatura"]>> = {}) => ({
   descartada: false,
-  ndaElla: null,
-  ndaIwl: null,
+  // Con cuenta, el NDA y el comité van por delante: es el orden de hoy
+  ndaElla: "2026-09-01T09:00:00Z",
   entregas: null,
-  comite: null,
+  comite: "2026-09-20",
   acuerdo: null,
   ...c,
 });
@@ -31,9 +31,9 @@ describe("los pasos del alta", () => {
       undefined,
       HOY,
     );
-    expect(pasos[0].estado).toBe("hecho");
-    expect(pasos[1]).toMatchObject({ clave: "primer_acceso", estado: "curso", dias: 1 });
-    expect(pasos.slice(2).every((p) => p.estado === "pendiente")).toBe(true);
+    expect(pasos.slice(0, 3).every((p) => p.estado === "hecho")).toBe(true);
+    expect(pasos[3]).toMatchObject({ clave: "primer_acceso", estado: "curso", dias: 1 });
+    expect(pasos.slice(4).every((p) => p.estado === "pendiente")).toBe(true);
   });
 
   it("cuenta sin crear: nadie está parado, crearla es cosa de IWL", () => {
@@ -42,7 +42,7 @@ describe("los pasos del alta", () => {
       undefined,
       HOY,
     );
-    expect(pasos[0].estado).toBe("pendiente");
+    expect(pasos.find((p) => p.clave === "cuenta")!.estado).toBe("pendiente");
     expect(pasoEnCurso(pasos)).toBeNull();
     expect(estaDetenido(pasos)).toBe(false);
   });
@@ -73,13 +73,13 @@ describe("los pasos del alta", () => {
       {
         cuentaCreada: "2026-10-01",
         primerAcceso: "2026-10-02",
-        contrasenaCambiada: "2026-10-02",
-        candidatura: candidatura({ ndaElla: "2026-11-06T09:00:00Z" }),
+        contrasenaCambiada: "2026-11-06T09:00:00Z",
+        candidatura: candidatura(),
       },
       undefined,
       HOY,
     );
-    expect(pasoEnCurso(pasos)).toMatchObject({ clave: "nda_iwl", dias: 3, estado: "curso" });
+    expect(pasoEnCurso(pasos)).toMatchObject({ clave: "due_diligence", dias: 3, estado: "curso" });
   });
 
   it("el due diligence dice cuánto lleva, y se completa al entregarlo todo", () => {
@@ -88,10 +88,8 @@ describe("los pasos del alta", () => {
         {
           cuentaCreada: "2026-11-01",
           primerAcceso: "2026-11-01",
-          contrasenaCambiada: "2026-11-01",
+          contrasenaCambiada: "2026-11-03",
           candidatura: candidatura({
-            ndaElla: "2026-11-02",
-            ndaIwl: "2026-11-03",
             entregas: { cumplidas, total: 5, ultima: "2026-11-08" },
           }),
         },
@@ -99,28 +97,27 @@ describe("los pasos del alta", () => {
         HOY,
       ).find((p) => p.clave === "due_diligence")!;
 
-    // Seis días desde que firmó IWL el 3: atención
+    // Seis días desde que eligió su contraseña, el 3: atención
     expect(dd(3)).toMatchObject({ estado: "atencion", detalle: "3 de 5", dias: 6 });
     expect(dd(5)).toMatchObject({ estado: "hecho", fecha: "2026-11-08" });
   });
 
   it("lo hecho fuera de la plataforma deja los pasos de antes en «No aplica»", () => {
-    // Una compañía que firmó antes de que el NDA se firmara aquí
+    // Una compañía que ya estaba dentro: su NDA y su comité no pasaron por aquí
     expect(
       estados({
         cuentaCreada: "2026-10-01",
         primerAcceso: "2026-10-01",
         contrasenaCambiada: "2026-10-01",
-        candidatura: candidatura({ acuerdo: "2026-10-20" }),
+        candidatura: candidatura({ ndaElla: null, comite: null, acuerdo: "2026-10-20" }),
       }),
     ).toEqual([
+      "nda_ella:no_aplica",
+      "comite:no_aplica",
       "cuenta:hecho",
       "primer_acceso:hecho",
       "contrasena:hecho",
-      "nda_ella:no_aplica",
-      "nda_iwl:no_aplica",
       "due_diligence:no_aplica",
-      "comite:no_aplica",
       "acuerdo:hecho",
     ]);
   });
@@ -137,7 +134,7 @@ describe("los pasos del alta", () => {
       HOY,
     );
     expect(pasoEnCurso(pasos)).toBeNull();
-    expect(pasos.slice(1).every((p) => p.estado === "no_aplica")).toBe(true);
+    expect(pasos.slice(3).every((p) => p.estado === "no_aplica")).toBe(true);
   });
 
   it("sin candidatura, el alta acaba en la contraseña", () => {
@@ -168,9 +165,9 @@ describe("lo de alrededor", () => {
 describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
   const base = { cuentaCreada: null, primerAcceso: null, contrasenaCambiada: null };
 
-  it("va en el orden de hoy: NDA, comité, cuenta y lo de después; sin contrafirma", () => {
+  it("va en el orden de hoy: NDA, comité, cuenta y lo de después", () => {
     const pasos = pasosDeOnboarding(
-      { ...base, candidatura: candidatura({ ndaAlPrincipio: true, ndaElla: "2026-11-01T10:00:00Z", ndaIwl: "2026-11-01T10:00:00Z" }) },
+      { ...base, candidatura: candidatura({ ndaElla: "2026-11-01T10:00:00Z" }) },
       undefined,
       HOY,
     );
@@ -180,7 +177,7 @@ describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
 
   it("en idea, la revisión de entrada se llama diagnóstico, no due diligence", () => {
     const nombre = (revision: "diagnostico" | "due_diligence") =>
-      pasosDeOnboarding({ ...base, candidatura: candidatura({ ndaAlPrincipio: true, revision }) }, undefined, HOY).find(
+      pasosDeOnboarding({ ...base, candidatura: candidatura({ revision }) }, undefined, HOY).find(
         (p) => p.clave === "due_diligence",
       )?.nombre;
     expect(nombre("diagnostico")).toBe("Diagnóstico");
@@ -193,9 +190,7 @@ describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
         {
           ...base,
           candidatura: candidatura({
-            ndaAlPrincipio: true,
             ndaElla: "2026-11-01T10:00:00Z",
-            ndaIwl: "2026-11-01T10:00:00Z",
             preseleccion: { acta: "sin_acta", faltan: [], cerradaAt: null, toca: true, pasada: false, candidaturaId: "c1", ...preseleccion },
             ...resto,
           }),

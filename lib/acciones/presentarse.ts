@@ -16,8 +16,7 @@ import { direccionBase } from "@/lib/direccion";
 import { randomUUID } from "node:crypto";
 import { clienteServicio } from "@/lib/supabase/servicio";
 import { completarNda, huecos, type DatosTextoNda } from "@/lib/nda-texto";
-import { generarPdfNda } from "@/lib/nda-pdf";
-import { lugarDelNda, origen } from "@/lib/nda-servidor";
+import { guardarPdfAceptado, lugarDelNda, origen } from "@/lib/nda-servidor";
 import { comprobarFichero, sanear } from "@/lib/subidas";
 import { leerSubida } from "@/lib/subidas-servidor";
 import { SECTORES, leerPct, sumaCuadra, sumaSocios, type Socio } from "@/lib/candidatura-nueva";
@@ -193,55 +192,6 @@ async function reenviarEnlace(correo: string) {
     { nombre: c.contacto_nombre, startup: c.nombre, enlace: `${direccionBase()}/candidatura/${c.token}` },
     { candidaturaId: c.id },
   );
-}
-
-/** El PDF del NDA aceptado, con el registro de la aceptación, en el expediente de la candidatura */
-async function guardarPdfAceptado(candidaturaId: string): Promise<void> {
-  const servicio = clienteServicio();
-  const [{ data: firma }, { data: c }] = await Promise.all([
-    servicio.from("nda_firmas").select("*").eq("candidatura_id", candidaturaId).single(),
-    servicio.from("candidaturas").select("nombre").eq("id", candidaturaId).single(),
-  ]);
-  if (!firma || !c || !firma.firmado_at) return;
-  const bytes = await generarPdfNda({
-    candidatura: c.nombre,
-    candidaturaId,
-    texto: firma.texto_firmado ?? "",
-    version: firma.texto_version ?? "",
-    hash: firma.texto_hash ?? "",
-    ella: {
-      nombre: firma.firmante_nombre ?? "",
-      correo: firma.firmante_correo,
-      cuando: firma.firmado_at,
-      ip: firma.firmado_ip,
-      navegador: firma.firmado_ua,
-    },
-    iwl: null,
-    identidad: (() => {
-      const datos = (firma.datos ?? {}) as { documento?: string; denominacion?: string; nif?: string; es_sociedad?: boolean };
-      return {
-        documento: datos.documento || null,
-        sociedad: datos.es_sociedad ? datos.denominacion || null : null,
-        nif: datos.es_sociedad ? datos.nif || null : null,
-      };
-    })(),
-    generado: new Date().toISOString(),
-  });
-  const ruta = `${candidaturaId}/${Date.now()}-NDA-aceptado.pdf`;
-  const { error: falloSubida } = await servicio.storage
-    .from("candidaturas")
-    .upload(ruta, bytes, { contentType: "application/pdf" });
-  if (falloSubida) return;
-  const { data: doc } = await servicio
-    .from("candidatura_documentos")
-    .insert({ candidatura_id: candidaturaId, nombre: "NDA aceptado.pdf", storage_path: ruta, mime: "application/pdf", bytes: bytes.length })
-    .select("id")
-    .single();
-  if (!doc) {
-    await servicio.storage.from("candidaturas").remove([ruta]);
-    return;
-  }
-  await servicio.rpc("apuntar_documento_nda", { p_candidatura: candidaturaId, p_documento: doc.id });
 }
 
 // -----------------------------------------------------------------------------

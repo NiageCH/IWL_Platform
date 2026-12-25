@@ -8,15 +8,7 @@ import { revalidatePath } from "next/cache";
 import { fecha, hoyMadrid } from "@/lib/utils";
 import { z } from "zod";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
-import { leerPlantillaDe } from "@/lib/datos/nda";
-import { problemaParaEnviar } from "@/lib/nda-texto";
-import {
-  FORMA_IDENTIFICADOR,
-  identificadorDe,
-  normalizarWeb,
-  primeroLibre,
-} from "@/lib/identificador";
-import { camposSocietarios, exigir, leerFirmantes, paraGuardar } from "@/lib/societario";
+import { camposSocietarios, exigir, paraGuardar } from "@/lib/societario";
 import {
   enlaceObligatorio,
   error,
@@ -106,7 +98,7 @@ const esquemaCandidatura = z.object({
 /*
  * Al corregir, los apellidos no son obligatorios: las candidaturas de antes
  * de que existieran los tienen vacíos, y corregir otro dato no puede exigir
- * inventárselos. Se ponen al firmar el NDA, que es donde hacen falta.
+ * inventárselos.
  */
 const esquemaEdicion = esquemaCandidatura
   .omit({ cohort_id: true })
@@ -306,7 +298,6 @@ export async function reabrirCandidatura(
 
 const esquemaHitos = z.object({
   id: uuid,
-  nda_firmado_on: fechaOpcional,
   acuerdo_propuesto_on: fechaOpcional,
   estado_verificado: z.enum(ESTADOS_ENTRADA).nullable().catch(null),
   equity_pct: numeroOpcional,
@@ -420,138 +411,6 @@ export async function anotarEvento(formData: FormData): Promise<Resultado> {
 }
 
 // -----------------------------------------------------------------------------
-// Firmar: el final del embudo
-// -----------------------------------------------------------------------------
-
-const esquemaFirma = z.object({
-  id: uuid,
-  /*
-   * El identificador en la plataforma. Normalmente vacío: sale del nombre.
-   * Solo se escribe a mano en «Opciones avanzadas».
-   */
-  slug: z
-    .union([z.string(), z.null()])
-    .optional()
-    .transform((v) => (v ?? "").trim())
-    .refine(
-      (v) => v === "" || FORMA_IDENTIFICADOR.test(v),
-      "Solo minúsculas, números y guiones, como siren o la-pepi. No es la web: esa va en su campo.",
-    ),
-  /** La web de la compañía, como se escriba. Se normaliza en la acción */
-  website: z.union([z.string(), z.null()]).optional(),
-  /** Quién firma: las personales una por línea, y quien representa a la sociedad */
-  firmantes: z.union([z.string(), z.null()]).optional(),
-  representante: z.union([z.string(), z.null()]).optional(),
-  stage: z.enum(["pre_semilla", "semilla", "serie_a"]),
-  tech_profile: z.enum(["software", "software_ia", "hardware"]),
-  roadmap_template: z.string().trim().nullable().catch(null),
-  roadmap_start: fechaOpcional,
-  firmado_on: fechaOpcional,
-})
-  .merge(camposSocietarios)
-  .superRefine((d, ctx) => {
-    exigir(d, ctx);
-    const firmantes = leerFirmantes(d.situacion_societaria, d.firmantes, d.representante);
-    if (d.situacion_societaria === "constituida" && !d.representante?.trim()) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["representante"],
-        message: "Falta quién firma en nombre de la sociedad.",
-      });
-    } else if (firmantes.length === 0) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["firmantes"],
-        message: "Sin sociedad firman las fundadoras a título personal: escribe sus nombres.",
-      });
-    }
-  });
-
-export async function firmarCandidatura(
-  formData: FormData,
-): Promise<Resultado> {
-  const { fallo } = await soloIwl();
-  if (fallo) return fallo;
-
-  const validado = validar(esquemaFirma, formData);
-  if (validado.fallo) return validado.fallo;
-  const datos = validado.datos;
-
-  let web: string | null;
-  try {
-    web = normalizarWeb(datos.website);
-  } catch (e) {
-    return error("Revisa este campo: la web de la compañía.", {
-      website: (e as Error).message,
-    });
-  }
-
-  const supabase = await clienteServidor();
-
-  const { data: candidatura } = await supabase
-    .from("candidaturas")
-    .select("nombre")
-    .eq("id", datos.id)
-    .maybeSingle();
-  if (!candidatura) return error("Esa candidatura ya no está.");
-
-  /*
-   * El identificador: el escrito a mano tal cual, o el que sale del nombre
-   * con el primer número libre. Escrito a mano y ocupado, se dice en su
-   * campo; generado, no se le pregunta a nadie.
-   */
-  const base = datos.slug || identificadorDe(candidatura.nombre);
-  if (!base) {
-    return error("Revisa este campo: el identificador en la plataforma.", {
-      slug: "El nombre no da para un identificador. Escríbelo en «Opciones avanzadas».",
-    });
-  }
-  const { data: parecidos } = await supabase
-    .from("companies")
-    .select("slug")
-    .like("slug", `${base}%`);
-  const ocupados = (parecidos ?? []).map((c) => c.slug);
-
-  if (datos.slug && ocupados.includes(datos.slug)) {
-    return error("Revisa este campo: el identificador en la plataforma.", {
-      slug: `Ya hay una compañía con «${datos.slug}». Prueba con ${primeroLibre(datos.slug, ocupados)}.`,
-    });
-  }
-  const slug = datos.slug || primeroLibre(base, ocupados);
-
-  /*
-   * La web, la situación societaria y quién firma se escriben en la
-   * candidatura, y la firma los pasa a la compañía. La base se niega a
-   * firmar sin situación ni firmantes, así que no depende de esta pantalla.
-   */
-  const { error: falloDatos } = await supabase
-    .from("candidaturas")
-    .update({
-      ...(web ? { website: web } : {}),
-      ...paraGuardar(datos),
-      acuerdo_firmantes: leerFirmantes(datos.situacion_societaria, datos.firmantes, datos.representante),
-    })
-    .eq("id", datos.id);
-  if (falloDatos) return traducirError(falloDatos);
-
-  const { error: falloFirma } = await supabase.rpc("firmar_candidatura", {
-    p_candidatura: datos.id,
-    p_slug: slug,
-    p_stage: datos.stage,
-    p_tech_profile: datos.tech_profile,
-    p_roadmap_template: datos.roadmap_template || undefined,
-    p_roadmap_start: datos.roadmap_start ?? undefined,
-    p_firmado_on: datos.firmado_on ?? undefined,
-  });
-
-  if (falloFirma) return traducirError(falloFirma);
-
-  refrescar(datos.id);
-  revalidatePath("/cartera");
-  return ok("Firmada. Ya está en la cartera con su hoja de ruta.");
-}
-
-// -----------------------------------------------------------------------------
 // La convocatoria
 // -----------------------------------------------------------------------------
 
@@ -645,18 +504,6 @@ export async function volverAEnviarAcceso(formData: FormData): Promise<Resultado
   if (["borrador", "presentada", "en_revision", "reunion", "comite", "descartada"].includes(candidatura.estado)) {
     return error("La cuenta se crea sola cuando se cierra el acta que la preselecciona.");
   }
-  /*
-   * Sin texto de NDA no se le da cuenta: lo primero que vería es «tu NDA
-   * está en preparación», con el enlace ya anulado. Pasó en producción.
-   */
-  if (candidatura.estado === "nda") {
-    const plantilla = await leerPlantillaDe(id);
-    const problema = plantilla
-      ? problemaParaEnviar(plantilla.texto)
-      : "Falta cargar la plantilla del NDA. Cárgala en Administración → Programa y vuelve.";
-    if (problema) return error(problema);
-  }
-
   const r = await enviarAcceso(id, persona!.id);
   refrescar(id);
   revalidatePath("/cartera", "layout");

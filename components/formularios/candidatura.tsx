@@ -3,7 +3,6 @@
 import { ESTADIOS, ORDEN_ESTADIOS } from "@/lib/estadios";
 import { CampoMensajeDescarte } from "@/components/formularios/mensaje-descarte";
 import { mensajeDescarte } from "@/lib/comite";
-import Link from "next/link";
 
 import { useState } from "react";
 import { cifraEquity } from "@/lib/utils";
@@ -14,7 +13,6 @@ import {
   corregirPaso,
   descartarCandidatura,
   editarCandidatura,
-  firmarCandidatura,
   guardarAcuerdo,
   guardarSituacionCandidatura,
   volverAEnviarAcceso,
@@ -34,9 +32,8 @@ import {
   PASOS_CORREGIBLES,
   type EstadoCandidatura,
 } from "@/lib/embudo";
-import { identificadorDe } from "@/lib/identificador";
-import type { DatosSocietarios, Situacion } from "@/lib/societario";
-import { CamposFirmantes, CamposSituacion } from "@/components/formularios/situacion";
+import type { DatosSocietarios } from "@/lib/societario";
+import { CamposSituacion } from "@/components/formularios/situacion";
 
 const ESTADOS_ENTRADA = ORDEN_ESTADIOS.map((e) => ({ codigo: e, nombre: ESTADIOS[e] }));
 
@@ -120,17 +117,15 @@ export function ReabrirCandidatura({ id }: { id: string }) {
   );
 }
 
-/** Los hitos del acuerdo: NDA, estado verificado, equity */
+/** Lo del acuerdo: cuándo se propone, estado verificado y equity */
 export function AcuerdoCandidatura({
   id,
-  nda,
   propuesto,
   verificado,
   equity,
   aportacion,
 }: {
   id: string;
-  nda: string | null;
   propuesto: string | null;
   verificado: string | null;
   equity: number | null;
@@ -142,14 +137,6 @@ export function AcuerdoCandidatura({
         <>
           <input type="hidden" name="id" value={id} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Campo etiqueta="NDA firmado el">
-              <Texto
-                key={nda ?? "sin-nda"}
-                type="date"
-                name="nda_firmado_on"
-                defaultValue={nda ?? ""}
-              />
-            </Campo>
             <Campo etiqueta="Acuerdo propuesto el">
               <Texto
                 key={propuesto ?? "sin-propuesta"}
@@ -347,126 +334,6 @@ export function AnotarEvento({ candidaturaId }: { candidaturaId: string }) {
   );
 }
 
-/** El final del embudo: crea la compañía */
-export function FirmarAcuerdo({
-  id,
-  nombre,
-  plantillas,
-  situacion,
-  fundadoras,
-}: {
-  id: string;
-  nombre: string;
-  plantillas: { id: string; name: string }[];
-  /** Lo que ya se dijo de la sociedad en la candidatura, para no volver a pedirlo */
-  situacion?: Partial<DatosSocietarios>;
-  /** Quién firmaría a título personal si no hay sociedad: la persona de contacto */
-  fundadoras: string;
-}) {
-  const [elegida, setElegida] = useState<Situacion | "">(situacion?.situacion_societaria ?? "");
-
-  return (
-    <Desplegable titulo={`Firmar el acuerdo y crear la compañía`}>
-      <p className="mb-3 text-sm text-secundario">
-        Esto crea <strong>{nombre}</strong> en la cartera, con su hoja de ruta.
-        Pide los datos que una candidatura no tiene y una compañía necesita.
-      </p>
-      <Formulario accion={firmarCandidatura}>
-        {(r) => (
-          <>
-            <input type="hidden" name="id" value={id} />
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Campo
-                etiqueta="Web de la compañía"
-                ayuda="Opcional. Como la escribas: siren.es, www.siren.es…"
-                error={r.ok ? undefined : r.campos?.website}
-              >
-                <Texto name="website" placeholder="siren.es" autoComplete="off" />
-              </Campo>
-              <Campo etiqueta="Etapa de inversión">
-                <Seleccion name="stage" defaultValue="pre_semilla">
-                  <option value="pre_semilla">Pre-semilla</option>
-                  <option value="semilla">Semilla</option>
-                  <option value="serie_a">Serie A</option>
-                </Seleccion>
-              </Campo>
-              <Campo etiqueta="Perfil técnico">
-                <Seleccion name="tech_profile" defaultValue="software">
-                  <option value="software">Software</option>
-                  <option value="software_ia">Software con IA</option>
-                  <option value="hardware">Hardware</option>
-                </Seleccion>
-              </Campo>
-              <Campo etiqueta="Recorrido">
-                <Seleccion name="roadmap_template" defaultValue="">
-                  <option value="">Sin hoja de ruta todavía</option>
-                  {plantillas.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                    </option>
-                  ))}
-                </Seleccion>
-              </Campo>
-              <Campo
-                etiqueta="Empieza el"
-                error={r.ok ? undefined : r.campos?.roadmap_start}
-              >
-                <Texto type="date" name="roadmap_start" />
-              </Campo>
-            </div>
-            <Campo
-              etiqueta="Acuerdo firmado el"
-              error={r.ok ? undefined : r.campos?.firmado_on}
-            >
-              <Texto type="date" name="firmado_on" />
-            </Campo>
-
-            {/*
-              Desde dónde parte y quién firma. Obligatorio: sin sociedad,
-              lo que se le pide y quién firma cambian.
-            */}
-            <div className="border-t border-filete pt-4">
-              <CamposSituacion
-                inicial={situacion}
-                errores={r.ok ? undefined : r.campos}
-                onCambio={setElegida}
-              />
-            </div>
-            <CamposFirmantes
-              situacion={elegida}
-              fundadoras={fundadoras}
-              errores={r.ok ? undefined : r.campos}
-            />
-
-            {/*
-              El identificador no se le pide a nadie: sale del nombre. Se
-              pedía, rotulado «Dirección web», y quien escribía la web se
-              quedaba sin poder firmar. Si el error es suyo, se abre solo:
-              un error dentro de algo plegado es un error que no se ve.
-            */}
-            <details className="text-sm" open={!r.ok && Boolean(r.campos?.slug)}>
-              <summary className="accion cursor-pointer text-xs text-secundario">
-                Opciones avanzadas
-              </summary>
-              <div className="mt-3">
-                <Campo
-                  etiqueta="Identificador en la plataforma, no es la web"
-                  ayuda={`Vacío, se usa ${identificadorDe(nombre) || "uno sacado del nombre"}. Es lo que sale en la dirección de su ficha y no se puede cambiar después.`}
-                  error={r.ok ? undefined : r.campos?.slug}
-                >
-                  <Texto name="slug" placeholder={identificadorDe(nombre)} autoComplete="off" />
-                </Campo>
-              </div>
-            </details>
-
-            <Boton>Firmar y crear la compañía</Boton>
-          </>
-        )}
-      </Formulario>
-    </Desplegable>
-  );
-}
-
 /**
  * Volver a enviarle el acceso, o crearle la cuenta si no la tiene. Uno solo
  * para los dos casos, y siempre en el mismo sitio del árbol: crearla vuelve
@@ -504,9 +371,7 @@ export function AccesoCandidata({
   correo,
   base,
   estado,
-  problemaNda = null,
   yaEntro = false,
-  conFicha = false,
 }: {
   id: string;
   token: string | null;
@@ -514,21 +379,13 @@ export function AccesoCandidata({
   correo: string;
   /** La dirección de la plataforma, para componer el enlace entero */
   base: string;
-  /** En qué paso está: el NDA se envía desde Preseleccionada */
+  /** En qué paso está: hasta la preselección no hay cuenta */
   estado: string;
-  /**
-   * Por qué no se le puede enviar el NDA: sin plantilla, o con huecos que
-   * nadie va a rellenar. Darle cuenta así la dejaba sin su enlace y sin
-   * nada que firmar; pasó en producción. La base lo impide también.
-   */
-  problemaNda?: string | null;
   /**
    * Ya eligió su contraseña: repetirle el acceso no tiene sentido. Si la
    * olvida, la cambia ella en la entrada.
    */
   yaEntro?: boolean;
-  /** Tiene ficha de preseleccionada: su NDA está aceptado */
-  conFicha?: boolean;
 }) {
   const [copiado, setCopiado] = useState(false);
   const antesDelComite = ["presentada", "en_revision", "reunion", "comite"].includes(estado);
@@ -587,20 +444,6 @@ export function AccesoCandidata({
         <p className="text-sm text-secundario">
           La cuenta se crea sola cuando se cierra el acta que la preselecciona, y le llega un
           correo con un enlace para elegir su contraseña.
-        </p>
-      ) : !tieneCuenta && estado === "preseleccionada" && !conFicha ? (
-        // Sin NDA aceptado, del proceso anterior: registrarlo crea su ficha
-        <p className="text-sm text-cuerpo">
-          Preseleccionada sin NDA aceptado, del proceso anterior. Registra su NDA firmado
-          fuera, en el bloque «NDA», y nacerá su ficha de preseleccionada.
-        </p>
-      ) : !tieneCuenta && estado === "nda" && problemaNda ? (
-        <p className="text-sm text-cuerpo">
-          {problemaNda} Hasta entonces no se le envía: no tendría nada que firmar, y
-          darle la cuenta anula su enlace privado.{" "}
-          <Link href="/admin/programa" className="enlace text-acento-texto">
-            Ir a la plantilla, en Administración → Programa
-          </Link>
         </p>
       ) : estado !== "descartada" && !yaEntro ? (
         <EnviarAcceso id={id} tieneCuenta={tieneCuenta} />

@@ -7,9 +7,7 @@ import {
   consultar,
   crearCuenta,
   entrarComo,
-  insertar,
-  llamar,
-} from "../e2e/entrada";
+  insertar, preseleccionar } from "../e2e/entrada";
 
 /**
  * Las capturas del bloque 5 para que Rodrigo lo revise antes de construir
@@ -37,18 +35,9 @@ async function nacer(nombre: string, estadio: string) {
     estado_verificado: estadio,
     situacion_societaria: "sin_constituir",
   });
-  const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-  await llamar("registrar_nda_externo", {
-    p_candidatura: c.id,
-    p_profile: admin.id,
-    p_firmado_on: "2026-11-01",
-    p_documento: null,
-    p_url: "https://ejemplo.test/nda.pdf",
-  });
-  const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
-  const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${con.company_id}` }, "slug");
-  await actualizar("companies", { id: `eq.${con.company_id}` }, { situacion_societaria: "sin_constituir" });
-  return { candidatura: c.id, compania: con.company_id, slug: co.slug };
+  const { compania, slug } = await preseleccionar(c.id);
+  await actualizar("companies", { id: `eq.${compania}` }, { situacion_societaria: "sin_constituir" });
+  return { candidatura: c.id, compania, slug };
 }
 
 async function hitos(tramo: number) {

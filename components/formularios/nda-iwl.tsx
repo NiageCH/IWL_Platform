@@ -1,66 +1,15 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { BLOQUES, MARCADORES, completarNda, erroresPlantilla } from "@/lib/nda-texto";
 import { MARCAS, faltanMarcas } from "@/lib/nda-formato";
 import { TextoNda } from "@/components/vistas/texto-nda";
 import {
-  contrafirmarNda,
   guardarLugarNda,
   guardarPlantillaNda,
   regenerarPdfNda,
-  registrarNdaExterno,
 } from "@/lib/acciones/nda";
-import { AreaTexto, Boton, Campo, Desplegable, Formulario, Texto } from "@/components/ui/formulario";
-import { BarraSubida, useSubidas, type CampoSubida } from "@/components/ui/subida";
-import { textoLimite } from "@/lib/subidas";
-
-/** El NDA firmado fuera va al expediente de la candidatura */
-const NDA_EXTERNO: CampoSubida[] = [
-  {
-    campo: "documento",
-    clase: "nda",
-    destino: (fd) => ({ clase: "nda", candidaturaId: String(fd.get("candidatura_id")) }),
-  },
-];
-
-/**
- * La firma de IWL, con su nombre. Sin mensaje de vuelta: el acuse es la
- * pantalla cambiada —el aviso desaparece y el NDA pasa a firmado—. Si el
- * PDF no se genera, sí devuelve mensaje y el formulario se queda.
- */
-export function ContrafirmarNda({
-  candidaturaId,
-  sinApellidos = false,
-}: {
-  candidaturaId: string;
-  /** Se firma con nombre y apellidos: sin ellos, la base no deja, y se dice antes */
-  sinApellidos?: boolean;
-}) {
-  if (sinApellidos) {
-    return (
-      <span className="text-xs text-cuerpo">
-        Para firmar por IWL faltan tus apellidos.{" "}
-        <Link href="/perfil" className="enlace text-acento-texto">
-          Añádelos en Mi cuenta
-        </Link>
-      </span>
-    );
-  }
-  return (
-    <Formulario accion={contrafirmarNda}>
-      {() => (
-        <>
-          <input type="hidden" name="candidatura_id" value={candidaturaId} />
-          <button type="submit" className="accion text-xs font-medium text-titular">
-            Firmar por IWL
-          </button>
-        </>
-      )}
-    </Formulario>
-  );
-}
+import { AreaTexto, Boton, Campo, Formulario, Texto } from "@/components/ui/formulario";
 
 export function RegenerarPdfNda({ candidaturaId }: { candidaturaId: string }) {
   return (
@@ -74,61 +23,6 @@ export function RegenerarPdfNda({ candidaturaId }: { candidaturaId: string }) {
         </>
       )}
     </Formulario>
-  );
-}
-
-/**
- * Un NDA firmado fuera: en papel o por otro sistema. Como `<Evidencia>`,
- * con el documento o con un enlace; aquí va al data room de la candidatura
- * porque todavía no hay compañía, y al firmar el Acuerdo le llega con el
- * resto de su expediente.
- */
-export function RegistrarNdaExterno({ candidaturaId }: { candidaturaId: string }) {
-  const [modo, setModo] = useState<"archivo" | "enlace">("archivo");
-  const { progreso, conSubidas } = useSubidas();
-
-  return (
-    <Desplegable titulo="Se firmó fuera de la plataforma">
-      <Formulario accion={conSubidas(registrarNdaExterno, NDA_EXTERNO)} className="gap-4">
-        {(r) => (
-          <>
-            <input type="hidden" name="candidatura_id" value={candidaturaId} />
-            <p className="text-sm text-secundario">
-              En papel o por otro sistema. Cuenta igual: la candidatura pasa a
-              «NDA firmado» y ella deja de ver la firma pendiente.
-            </p>
-            <div className="flex gap-2">
-              {(["archivo", "enlace"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setModo(m)}
-                  className={modo === m ? "pestana pestana-activa" : "pestana"}
-                >
-                  {m === "archivo" ? "Subir el PDF" : "Pegar un enlace"}
-                </button>
-              ))}
-            </div>
-            {modo === "archivo" ? (
-              <Campo etiqueta="El NDA firmado" ayuda={textoLimite("nda")} error={r.ok ? undefined : r.campos?.documento}>
-                <Texto type="file" name="documento" accept="application/pdf,image/*" />
-              </Campo>
-            ) : (
-              <Campo etiqueta="Dónde está" error={r.ok ? undefined : r.campos?.url}>
-                <Texto inputMode="url" name="url" placeholder="https://" />
-              </Campo>
-            )}
-            <Campo etiqueta="Se firmó el" error={r.ok ? undefined : r.campos?.firmado_on} obligatorio>
-              <Texto type="date" name="firmado_on" required />
-            </Campo>
-            <BarraSubida progreso={progreso} />
-            <div>
-              <Boton variante="secundario">Darlo por firmado</Boton>
-            </div>
-          </>
-        )}
-      </Formulario>
-    </Desplegable>
   );
 }
 

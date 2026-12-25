@@ -18,9 +18,10 @@ su proyecto, IWL ve la cartera. El due diligence técnico —que hace Niage— e
 módulo central, y todo se evalúa contra la etapa de cada compañía, no contra un
 ideal.
 
-Antes de la cartera está el **embudo**: convocatoria, candidaturas, comité,
-NDA, due diligence y acuerdo. Una candidatura no es una compañía —la mayoría no
-llegan— así que vive en sus propias tablas y crea la compañía al firmar.
+Antes de la cartera está el **embudo**: convocatoria, NDA, candidaturas, comité
+de preselección, due diligence, comité de selección y acuerdo. Una candidatura
+no es una compañía —la mayoría no llegan— así que vive en sus propias tablas;
+la compañía nace con el acta de preselección y entra en la cartera al firmar.
 
 La especificación completa está en
 `IWL_Doc_EspecPlataformaSeguimiento_ES_v2_20260923.md`. Las decisiones tomadas
@@ -76,7 +77,7 @@ Casi todo pide cuenta. Tres no, y conviene saber por qué cada una:
 
 - `/entrar` — la puerta.
 - `/presentarse` — el formulario de candidatura. Quien se presenta no tiene
-  cuenta y no la tendrá hasta que firme el NDA, si llega.
+  cuenta y no la tendrá hasta que la preseleccionen, si llega.
 - `/candidatura/<testigo>` — el enlace privado de una candidata. El testigo
   lleva 192 bits de aleatorio y va en la propia dirección.
 

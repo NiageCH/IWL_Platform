@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USUARIOS, clienteAnonimo, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteAnonimo, clienteServicio, entrarComo, preseleccionar } from "./clientes";
 
 /**
  * Quién ve el embudo de selección.
@@ -94,19 +94,6 @@ describe("el formulario público", () => {
 
     const directo = await anonimo.from("cohorts").select("investable_target");
     expect(directo.data ?? []).toEqual([]);
-  });
-});
-
-describe("firmar", () => {
-  it("una fundadora no puede firmar una candidatura", async () => {
-    const fundadora = await entrarComo(USUARIOS.fundadoraMarea);
-    const { error } = await fundadora.rpc("firmar_candidatura", {
-      p_candidatura: "00000000-0000-0000-0005-000000000005",
-      p_slug: "intento-fundadora",
-      p_stage: "pre_semilla",
-      p_tech_profile: "software",
-    });
-    expect(error).not.toBeNull();
   });
 });
 
@@ -300,7 +287,7 @@ describe("qué ve la candidata", () => {
      * se puede retirar, y a partir del NDA lo que entrega es sensible.
      */
     const servicio = clienteServicio();
-    const candidatura = "00000000-0000-0000-0005-000000000005"; // en NDA
+    const candidatura = "00000000-0000-0000-0005-000000000005"; // en reunión
 
     const { data: antes } = await servicio
       .from("candidaturas")
@@ -345,41 +332,10 @@ describe("qué ve la candidata", () => {
   });
 });
 
-describe("la documentación del due diligence", () => {
-  /*
-   * Ya no se le pide nada a la candidatura: el due diligence es el
-   * checklist de la compañía, que nace al contrafirmar el NDA. Quién ve y
-   * quién escribe ese checklist se prueba en `compania-entrada.test.ts`,
-   * entrando como ella y como una fundadora ajena.
-   */
-  const CAUCE = "00000000-0000-0000-0005-000000000002";
-
-  afterAll(async () => {
-    await clienteServicio().from("candidaturas").update({ estado: "en_revision" }).eq("id", CAUCE);
-  });
-
-  it("al pasar a NDA no se crea ninguna lista en la candidatura", async () => {
-    const iwl = await entrarComo(USUARIOS.admin);
-    await clienteServicio().from("candidaturas").update({ estado: "nda" }).eq("id", CAUCE);
-
-    const { data } = await iwl
-      .from("candidatura_peticiones")
-      .select("id")
-      .eq("candidatura_id", CAUCE);
-    expect(data).toEqual([]);
-  });
-
-  it("y la función que la creaba ya no existe", async () => {
-    const iwl = await entrarComo(USUARIOS.admin);
-    const { error } = await iwl.rpc("pedir_due_diligence", { p_candidatura: CAUCE });
-    expect(error).not.toBeNull();
-  });
-});
-
 describe("lo entregado en la selección llega a la compañía", () => {
   /*
    * El primer principio del proyecto es que un dato se introduce una vez.
-   * Al firmar, la compañía estrena el mismo checklist que la candidata ya
+   * Al preseleccionarla, la compañía estrena el mismo checklist que la candidata ya
    * entregó; si no se viera lo entregado, se le pediría dos veces.
    *
    * No se copia nada: la ficha de la compañía lee del expediente de su
@@ -387,13 +343,24 @@ describe("lo entregado en la selección llega a la compañía", () => {
    * llega a ese expediente, y que el de las candidaturas que no firmaron
    * sigue siendo solo de IWL.
    */
-  const CAUCE = "00000000-0000-0000-0005-000000000002";
+  let candidatura = "";
   let companyId: string | null = null;
   let documentoId: string | null = null;
 
   beforeAll(async () => {
     const servicio = clienteServicio();
-    const iwl = await entrarComo(USUARIOS.admin);
+    const { data: c } = await servicio
+      .from("candidaturas")
+      .insert({
+        cohort_id: "00000000-0000-0000-0003-000000000001",
+        nombre: `RLS Expediente ${Date.now()}`,
+        contacto_nombre: "Alba",
+        contacto_email: `rls.expediente.${Date.now()}@ejemplo.test`,
+        estado: "comite",
+      })
+      .select("id")
+      .single();
+    candidatura = c!.id;
 
     /*
      * Una candidatura de antes, con su lista: hoy ya no se crea, pero las
@@ -409,7 +376,7 @@ describe("lo entregado en la selección llega a la compañía", () => {
     const { data: peticion } = await servicio
       .from("candidatura_peticiones")
       .insert({
-        candidatura_id: CAUCE,
+        candidatura_id: candidatura,
         item_template_id: plantilla!.id,
         area: "Societario y legal",
         titulo: plantilla!.title,
@@ -422,79 +389,24 @@ describe("lo entregado en la selección llega a la compañía", () => {
     const { data: doc } = await servicio
       .from("candidatura_documentos")
       .insert({
-        candidatura_id: CAUCE,
+        candidatura_id: candidatura,
         peticion_id: peticion!.id,
         nombre: "escritura.pdf",
-        storage_path: `${CAUCE}/escritura.pdf`,
+        storage_path: `${candidatura}/escritura.pdf`,
       })
       .select("id")
       .single();
     documentoId = doc!.id;
 
-    /*
-     * Y firma. Sin situación societaria ni firmantes la base no deja
-     * firmar; con sociedad, porque lo entregado es la escritura.
-     */
-    await servicio
-      .from("candidaturas")
-      .update({
-        situacion_societaria: "constituida",
-        forma_juridica: "sl",
-        denominacion_social: "Cauce Salud SL",
-        cif: "B00000000",
-        acuerdo_firmantes: [{ nombre: "Representante de prueba", calidad: "representante" }],
-      })
-      .eq("id", CAUCE);
-
-    // En revisión no se firma: sin compañía, solo las del proceso anterior (REVISION, 24 dic)
-    const { error: sinComites } = await iwl.rpc("firmar_candidatura", {
-      p_candidatura: CAUCE,
-      p_slug: `rls-cauce-${Date.now()}`,
-      p_stage: "pre_semilla",
-      p_tech_profile: "software",
-    });
-    expect(sinComites?.message).toMatch(/después de los dos comités/);
-    await servicio.from("candidaturas").update({ estado: "nda" }).eq("id", CAUCE);
-
-    const { data: nueva } = await iwl.rpc("firmar_candidatura", {
-      p_candidatura: CAUCE,
-      p_slug: `rls-cauce-${Date.now()}`,
-      p_stage: "pre_semilla",
-      p_tech_profile: "software",
-    });
-    companyId = nueva as string;
+    // Y la preseleccionan: nace su compañía, que es la que lee su expediente
+    companyId = await preseleccionar(candidatura);
   });
 
   afterAll(async () => {
-    /*
-     * Se restaura, no se borra.
-     *
-     * La primera versión hacía `delete` sobre Cauce Salud, que es una fila
-     * de la semilla: la pasada siguiente no la encontraba y fallaba una
-     * prueba de otro bloque por un motivo que no tenía nada que ver.
-     *
-     * El estado y la compañía se quitan en la misma sentencia: dejar
-     * `firmada` sin compañía lo prohíbe el constraint, con razón.
-     */
+    // Suya y no de la semilla: un acta cerrada no se quita, se va con su candidatura
     const servicio = clienteServicio();
-
-    await servicio
-      .from("candidaturas")
-      .update({
-        estado: "en_revision",
-        company_id: null,
-        situacion_societaria: null,
-        forma_juridica: null,
-        denominacion_social: null,
-        cif: null,
-        acuerdo_firmantes: [],
-      })
-      .eq("id", CAUCE);
-
+    await servicio.from("candidaturas").delete().eq("id", candidatura);
     if (companyId) await servicio.from("companies").delete().eq("id", companyId);
-
-    await servicio.from("candidatura_documentos").delete().eq("candidatura_id", CAUCE);
-    await servicio.from("candidatura_peticiones").delete().eq("candidatura_id", CAUCE);
   });
 
   it("la compañía ve lo que entregó siendo candidatura", async () => {
@@ -539,7 +451,7 @@ describe("lo entregado en la selección llega a la compañía", () => {
       .eq("profile_id", fundadora!.id);
   });
 
-  it("pero el expediente de una que no firmó sigue siendo solo de IWL", async () => {
+  it("pero el expediente de una sin compañía sigue siendo solo de IWL", async () => {
     /*
      * Es la mitad importante de esta política: abrir el expediente al
      * equipo de la compañía no puede abrir de paso el de las candidaturas
@@ -549,7 +461,7 @@ describe("lo entregado en la selección llega a la compañía", () => {
     const { data: doc } = await servicio
       .from("candidatura_documentos")
       .insert({
-        candidatura_id: "00000000-0000-0000-0005-000000000001", // sin firmar
+        candidatura_id: "00000000-0000-0000-0005-000000000001", // sin compañía
         nombre: "no-deberia-verse.pdf",
         storage_path: `00000000-0000-0000-0005-000000000001/no.pdf`,
       })

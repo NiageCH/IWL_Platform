@@ -26,13 +26,7 @@ describe("las plantillas", () => {
     expect(c.html).toContain("&lt;script&gt;");
   });
 
-  it("el NDA lleva un enlace para elegir contraseña, nunca una contraseña", () => {
-    const c = escribirCorreo("nda_enviado", { nombre: "Ana", startup: "Siren", correo: "ana@x.test", enlace: "https://x.test/r" });
-    expect(c.texto).toContain("Entrar y elegir mi contraseña: https://x.test/r");
-    expect(c.texto).not.toMatch(/Contraseña:/);
-  });
-
-  it("darle cuenta sin el NDA también lleva el enlace, nunca la contraseña", () => {
+  it("darle cuenta lleva un enlace para elegir contraseña, nunca una contraseña", () => {
     const c = escribirCorreo("acceso_dado", { nombre: "Ana Prueba", startup: "Siren", correo: "ana@x.test", enlace: "https://x.test/r" });
     expect(c.asunto).toBe("Tu cuenta en la plataforma de IWL · Siren");
     expect(c.texto).toContain("Hola, Ana:");

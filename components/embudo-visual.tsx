@@ -127,8 +127,8 @@ export function FilaCandidatura({
       ) : null}
       {filtro ? <EstadoFiltro filtro={filtro} /> : (
         /*
-         * Puede encogerse y cortarse: un nombre largo —«NDA enviado (proceso
-         * anterior)»— empujaba la flecha fuera de la pantalla en móvil. El
+         * Puede encogerse y cortarse: un nombre largo —«Comité de
+         * preselección»— empujaba la flecha fuera de la pantalla en móvil. El
          * nombre entero va en el título.
          */
         <span className={cn("pastilla min-w-0 max-w-[45%] shrink", tono)} title={paso}>

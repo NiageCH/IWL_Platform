@@ -60,7 +60,7 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
 
   const [{ data: firmas }, { data: entregas }, { data: documentos }, { data: eventos }, { data: estadios }, { data: actas }, { data: accesos }] =
     await Promise.all([
-      supabase.from("nda_firmas").select("candidatura_id, firmado_at, contrafirmado_at, modo").in("candidatura_id", ids),
+      supabase.from("nda_firmas").select("candidatura_id, firmado_at").in("candidatura_id", ids),
       supabase.from("candidatura_entregas").select("candidatura_id, obligatoria, documentos").in("candidatura_id", ids),
       supabase.from("candidatura_documentos").select("candidatura_id, created_at").in("candidatura_id", ids),
       supabase
@@ -94,16 +94,10 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
       .at(-1) ?? null;
 
     /*
-     * El comité que cuenta aquí es el de después del due diligence: un
-     * comité anotado después de que IWL firmara el NDA, o el paso a
-     * «Acuerdo propuesto», que no se da sin él.
+     * El comité que cuenta aquí, si no hay acta: el anotado desde que aceptó
+     * el NDA, o el paso a «Propuesta de Acuerdo», que no se da sin él.
      */
-    /*
-     * Aceptado con la casilla (REVISION, 22 nov) no hay contrafirma: la
-     * aceptación de ella lo cierra, y cuenta para los dos pasos.
-     */
-    const cerrado = firma?.modo === "casilla" ? firma.firmado_at : (firma?.contrafirmado_at ?? null);
-    const desde = cerrado?.slice(0, 10) ?? null;
+    const desde = firma?.firmado_at?.slice(0, 10) ?? null;
     const propios = (eventos ?? []).filter((e) => e.candidatura_id === id);
     const comite =
       propios
@@ -135,15 +129,13 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
               .map((f) => (f.profiles ? nombrePersona(f.profiles) : "alguien del comité")),
         cerradaAt: decidida?.cerrada_at ?? null,
         toca: estado === "reunion" || estado === "comite",
-        pasada: Boolean(estado && (conCompania(estado) || estado === "nda" || estado === "entrada")),
+        pasada: Boolean(estado && conCompania(estado)),
         candidaturaId: id,
       },
       acceso: acceso
         ? { estado: acceso.estado, cuando: acceso.enviado_at ?? acceso.created_at, correo: acceso.destinatario }
         : null,
       ndaElla: firma?.firmado_at ?? null,
-      ndaIwl: cerrado,
-      ndaAlPrincipio: firma?.modo === "casilla",
       revision: revisionDe(
         ((estadios ?? []).find((e) => e.id === id)?.estado_verificado ??
           (estadios ?? []).find((e) => e.id === id)?.estado_declarado ??

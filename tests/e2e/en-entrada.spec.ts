@@ -8,8 +8,7 @@ import {
   crearCuenta,
   entrarComo,
   insertar,
-  llamar,
-} from "./entrada";
+  llamar, preseleccionar } from "./entrada";
 
 /**
  * «Preseleccionadas», en el Embudo (REVISION, 23 dic), con dos recién
@@ -39,17 +38,8 @@ async function nacer(nombre: string, estadio: string, correo: string) {
     estado_verificado: estadio,
     situacion_societaria: "sin_constituir",
   });
-  const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-  await llamar("registrar_nda_externo", {
-    p_candidatura: c.id,
-    p_profile: admin.id,
-    p_firmado_on: "2026-11-01",
-    p_documento: null,
-    p_url: "https://ejemplo.test/nda.pdf",
-  });
-  const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
-  const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${con.company_id}` }, "slug");
-  return { candidatura: c.id, compania: con.company_id, slug: co.slug };
+  const { compania, slug } = await preseleccionar(c.id);
+  return { candidatura: c.id, compania, slug };
 }
 
 test("las preseleccionadas, en el Embudo con su paso y lo que le toca, y fuera de la cartera", async ({ page }) => {

@@ -5336,9 +5336,6 @@ isOneToOne: false
 "contenido_compania":
 { Args: { "target_company": string }; Returns: Json
                            },
-"contrafirmar_nda":
-{ Args: { "p_candidatura": string,"p_ip": string,"p_profile": string,"p_ua": string }; Returns: undefined
-                           },
 "convocatoria_abierta":
 { Args: Record<PropertyKey, never>; Returns: {
               "cierra": string,"nombre": string,"texto": string
@@ -5355,14 +5352,6 @@ isOneToOne: false
                            },
 "dar_acceso_candidatura":
 { Args: { "p_candidatura": string,"p_profile": string }; Returns: undefined
-                           },
-"dar_acceso_fundadora":
-{ Args: { "p_company": string,"p_profile": string }; Returns: undefined
-                           },
-"datos_nda":
-{ Args: { "p_candidatura": string }; Returns: {
-              "contraparte_nombre": string,"lugar": string,"situacion_societaria": Database["public"]['Enums']["situacion_societaria"],"startup": string
-            }[]
                            },
 "decidir_filtro":
 { Args: { "p_candidatura": string,"p_motivo": string,"p_pasa": boolean }; Returns: undefined
@@ -5397,9 +5386,6 @@ isOneToOne: false
               "admite": boolean,"cierra": string,"id": string,"marcada": boolean,"nombre": string,"texto": string
             }[]
                            },
-"estado_nda":
-{ Args: { "p_candidatura": string }; Returns: string
-                           },
 "fechar_hito":
 { Args: { "p_fecha": string,"p_hito": string,"p_motivo"?: string }; Returns: undefined
                            },
@@ -5416,12 +5402,6 @@ isOneToOne: false
                            },
 "firmar_acuerdo":
 { Args: { "p_company": string,"p_firmado_on"?: string,"p_roadmap_start"?: string,"p_roadmap_template"?: string,"p_stage": Database["public"]['Enums']["company_stage"],"p_tech_profile": Database["public"]['Enums']["company_tech_profile"] }; Returns: undefined
-                           },
-"firmar_candidatura":
-{ Args: { "p_candidatura": string,"p_firmado_on"?: string,"p_roadmap_start"?: string,"p_roadmap_template"?: string,"p_slug": string,"p_stage": Database["public"]['Enums']["company_stage"],"p_tech_profile": Database["public"]['Enums']["company_tech_profile"] }; Returns: string
-                           },
-"firmar_nda":
-{ Args: { "p_candidatura": string,"p_datos": Json,"p_ip": string,"p_nombre": string,"p_plantilla": string,"p_profile": string,"p_texto": string,"p_ua": string }; Returns: undefined
                            },
 "generar_hoja_de_ruta":
 { Args: { "p_company": string,"p_inicio"?: string }; Returns: number
@@ -5474,9 +5454,6 @@ isOneToOne: false
               "id": string,"nombre": string
             }[]
                            },
-"plantilla_nda_de":
-{ Args: { "p_candidatura": string }; Returns: string
-                           },
 "puede_cambiar_correo":
 { Args: { "target_profile": string }; Returns: boolean
                            },
@@ -5497,9 +5474,6 @@ isOneToOne: false
                            },
 "registrar_apertura_enlace":
 { Args: { "p_token": string }; Returns: undefined
-                           },
-"registrar_nda_externo":
-{ Args: { "p_candidatura": string,"p_documento": string,"p_firmado_on": string,"p_profile": string,"p_url": string }; Returns: undefined
                            },
 "registrar_sesion":
 { Args: { "p": Json }; Returns: string

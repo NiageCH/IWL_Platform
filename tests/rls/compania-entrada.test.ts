@@ -1,16 +1,15 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, preseleccionar } from "./clientes";
 
 /**
- * La preseleccionada: su compañía nace al contrafirmar el NDA, y no es
- * compañía de la cohorte hasta que firma (REVISION, 23 dic).
+ * La preseleccionada: su compañía nace al cerrarse el acta de preselección,
+ * y no es compañía de la cohorte hasta que firma (REVISION, 23 dic).
  *
  * Con dos candidaturas recién creadas:
- *   · una de Construcción, con cuenta, que firma el NDA en la plataforma:
- *     nace su compañía con todo «por construir», ella pasa a fundadora, dice
+ *   · una de Construcción, con cuenta: nace su compañía con todo «por construir», ella pasa a fundadora, dice
  *     su situación una vez, IWL la confirma y dirección la descarta;
- *   · una de Aceleración, sin cuenta, con el NDA firmado fuera: nace con
+ *   · una de Aceleración, sin cuenta: nace con
  *     el checklist por entregar y sin nadie dentro, y su comité de
  *     selección —que solo dirección convoca con el due diligence a medias—
  *     dice que no entra.
@@ -98,37 +97,10 @@ afterAll(async () => {
   if (candidataId) await servicio.auth.admin.deleteUser(candidataId);
 });
 
-describe("al contrafirmar el NDA", () => {
+describe("al cerrarse el acta de preselección", () => {
   it("nace la compañía, preseleccionada, con su vía, y ella pasa a fundadora", async () => {
     const servicio = clienteServicio();
-    // La que vale para ella, preguntada con su sesión: con la de servicio no hay a quién responder
-    const { data: plantilla } = await ella.rpc("plantilla_nda_de", { p_candidatura: construccion });
-    expect(plantilla).toBeTruthy();
-    expect(
-      (
-        await servicio.rpc("firmar_nda", {
-          p_candidatura: construccion,
-          p_profile: candidataId,
-          p_nombre: "Fundadora de Prueba",
-          p_plantilla: plantilla,
-          p_texto: "Texto del NDA ya completado, sin huecos.",
-          p_datos: {},
-          p_ip: "1.2.3.4",
-          p_ua: "prueba",
-        })
-      ).error,
-    ).toBeNull();
-
-    // Con solo su firma todavía no hay compañía
-    expect((await companiaDe(construccion)).company_id).toBeNull();
-
-    const { error } = await servicio.rpc("contrafirmar_nda", {
-      p_candidatura: construccion,
-      p_profile: await perfil(USUARIOS.admin),
-      p_ip: "1.2.3.4",
-      p_ua: "prueba",
-    });
-    expect(error).toBeNull();
+    await preseleccionar(construccion);
 
     const c = await companiaDe(construccion);
     expect(c.estado).toBe("preseleccionada");
@@ -174,16 +146,9 @@ describe("al contrafirmar el NDA", () => {
     expect(kpis ?? []).toEqual([]);
   });
 
-  it("facturando, con el NDA firmado fuera y sin cuenta, nace por entregar y sin nadie dentro", async () => {
+  it("facturando y sin cuenta, nace por entregar y sin nadie dentro", async () => {
     const admin = await entrarComo(USUARIOS.admin);
-    const { error } = await clienteServicio().rpc("registrar_nda_externo", {
-      p_candidatura: aceleracion,
-      p_profile: await perfil(USUARIOS.admin),
-      p_firmado_on: "2026-11-01",
-      p_documento: null,
-      p_url: "https://ejemplo.test/nda-firmado.pdf",
-    });
-    expect(error).toBeNull();
+    await preseleccionar(aceleracion);
 
     const c = await companiaDe(aceleracion);
     expect(c.estado).toBe("preseleccionada");

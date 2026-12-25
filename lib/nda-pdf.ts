@@ -25,14 +25,9 @@ export interface DatosNda {
   /** El texto completado, con sus marcas: el que se firmó */
   texto: string;
   version: string | number;
-  /** El hash del texto que firmaron las dos partes: el mismo */
+  /** El hash del texto que aceptó */
   hash: string;
   ella: FirmaNda;
-  /**
-   * La contrafirma de IWL. Sin ella es un NDA aceptado con la casilla, el
-   * primer paso desde el 22 nov: una sola aceptación, la de ella.
-   */
-  iwl?: FirmaNda | null;
   /**
    * Lo que identifica a quien acepta con la casilla, para el registro: su
    * documento y, si acepta por una sociedad, cuál (REVISION, 22 nov).
@@ -42,38 +37,8 @@ export interface DatosNda {
   generado: string;
 }
 
-/** La última de las dos firmas, que da la fecha de efecto */
-function ultimaFirma(d: DatosNda): string {
-  if (!d.iwl) return d.ella.cuando;
-  return new Date(d.ella.cuando) > new Date(d.iwl.cuando) ? d.ella.cuando : d.iwl.cuando;
-}
-
+/** El registro de la aceptación con la casilla: una sola, la de ella */
 function registro(d: DatosNda): DatoRegistro[] {
-  if (!d.iwl) return registroAceptado(d);
-  const iwl = d.iwl;
-  return [
-    { tipo: "dato", etiqueta: "Candidatura", valor: `${d.candidatura} (${d.candidaturaId})` },
-    { tipo: "dato", etiqueta: "Plantilla del NDA", valor: `versión ${d.version}` },
-    { tipo: "dato", etiqueta: "Hash SHA-256 del texto firmado por las dos partes", valor: d.hash, mono: true },
-    // La fecha de efecto es la de la última firma: aquí, no en el texto
-    {
-      tipo: "dato",
-      etiqueta: "Fecha de efecto, la de la última firma",
-      valor: `${hora(ultimaFirma(d), "Europe/Madrid")} (Madrid)`,
-    },
-    { tipo: "firmante", rotulo: "Firma de la candidata", firma: d.ella },
-    { tipo: "firmante", rotulo: "Contrafirma de Inception Woman Lab", firma: iwl },
-    {
-      tipo: "dato",
-      etiqueta: "Documento generado",
-      valor: `${hora(d.generado, "Europe/Madrid")} (Madrid) · ${hora(d.generado, "UTC")} (UTC)`,
-    },
-    { tipo: "nota", texto: "Firma electrónica simple, registrada por la plataforma de Inception Woman Lab." },
-  ];
-}
-
-/** El registro de un NDA aceptado con la casilla: una sola aceptación, la de ella */
-function registroAceptado(d: DatosNda): DatoRegistro[] {
   return [
     { tipo: "dato", etiqueta: "Candidatura", valor: `${d.candidatura} (${d.candidaturaId})` },
     { tipo: "dato", etiqueta: "Plantilla del NDA", valor: `versión ${d.version}` },
@@ -174,6 +139,6 @@ export async function generarPdfNda(d: DatosNda): Promise<Uint8Array> {
     }
   });
 
-  doc.registro(d.iwl ? "Registro de firmas" : "Registro de la aceptación", registro(d));
+  doc.registro("Registro de la aceptación", registro(d));
   return doc.terminar();
 }

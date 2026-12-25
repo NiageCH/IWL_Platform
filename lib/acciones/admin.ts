@@ -1548,8 +1548,8 @@ export async function borrarCompaniaConTodo(
 
 /**
  * Los datos propios: nombre y apellidos. Los cambia cada cual con su sesión
- * (`profiles_update_self`). Para firmar por IWL hacen falta los dos: con
- * ellos se escribe la contrafirma.
+ * (`profiles_update_self`). Hacen falta los dos: es como se
+ * sale en las actas de comité.
  */
 const esquemaMisDatos = z.object({
   full_name: textoObligatorio(1, "¿Cómo te llamas?"),

@@ -91,7 +91,8 @@ beforeAll(async () => {
 
   equipo = await entrarComo(USUARIOS.equipoIwl);
   admin = await entrarComo(USUARIOS.admin);
-  expect((await equipo.rpc("dar_acceso_fundadora", { p_company: companyId, p_profile: fundadoraId })).error).toBeNull();
+  await servicio.from("profiles").update({ role: "fundadora" }).eq("id", fundadoraId);
+  await servicio.from("company_members").insert({ company_id: companyId, profile_id: fundadoraId, member_role: "fundadora" });
 
   await servicio.from("company_members").insert([
     { company_id: companyId, profile_id: await idDe(USUARIOS.mentorProducto), member_role: "mentor_principal" },

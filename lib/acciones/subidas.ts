@@ -28,7 +28,6 @@ const destino = z.discriminatedUnion("clase", [
   z.object({ clase: z.literal("evidencia"), companyId: uuid }),
   z.object({ clase: z.literal("candidata") }),
   z.object({ clase: z.literal("reunion"), candidaturaId: uuid }),
-  z.object({ clase: z.literal("nda"), candidaturaId: uuid }),
   z.object({ clase: z.literal("cv"), profileId: uuid }),
   z.object({ clase: z.literal("logo"), companyId: uuid }),
 ]);
@@ -44,7 +43,6 @@ const BUCKET: Record<Exclude<ClaseSubida, "foto">, string> = {
   evidencia: "data-room",
   candidata: "candidaturas",
   reunion: "candidaturas",
-  nda: "candidaturas",
   cv: "personas",
   logo: "logos",
 };
@@ -92,10 +90,6 @@ export async function prepararSubida(
     case "reunion":
       if (!esIwl(persona.role)) return { ok: false, error: "Los adjuntos de una reunión los sube IWL." };
       ruta = `${d.candidaturaId}/${Date.now()}-${nombre}`;
-      break;
-    case "nda":
-      if (persona.role !== "admin_iwl") return { ok: false, error: "Un NDA firmado fuera lo registra dirección." };
-      ruta = `${d.candidaturaId}/${Date.now()}-NDA-firmado-fuera-${nombre}`;
       break;
     case "cv":
       if (!esIwl(persona.role) && persona.id !== d.profileId) {

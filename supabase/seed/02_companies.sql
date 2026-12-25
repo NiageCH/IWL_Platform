@@ -227,7 +227,7 @@ from (values
    'Fundadora Ámbar', 'hola@ambar.test', 'comite', 'mvp_sin_piloto', 'Formulario'),
   ('00000000-0000-0000-0005-000000000005', 'Risco Energía', 'Energía',
    'Autoconsumo compartido para comunidades de vecinos.', null,
-   'Fundadora Risco', 'hola@risco.test', 'nda', 'mvp_con_piloto', 'Formulario')
+   'Fundadora Risco', 'hola@risco.test', 'reunion', 'mvp_con_piloto', 'Formulario')
 ) as v(id, nombre, sector, one_liner, website, contacto, email, estado, declarado, origen)
 on conflict (id) do nothing;
 

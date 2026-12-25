@@ -8,9 +8,7 @@ import {
   crearCuenta,
   entrarComo,
   insertar,
-  llamar,
-  quitarFicheros,
-} from "./entrada";
+  quitarFicheros, preseleccionar } from "./entrada";
 
 /**
  * La lista de entrada y la hoja de ruta (REVISION, 22 y 23 nov · bloque 5),
@@ -35,17 +33,8 @@ async function nacerEnEntrada(nombre: string, estadio: string) {
     estado_verificado: estadio,
     situacion_societaria: "sin_constituir",
   });
-  const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
-  await llamar("registrar_nda_externo", {
-    p_candidatura: c.id,
-    p_profile: admin.id,
-    p_firmado_on: "2026-11-01",
-    p_documento: null,
-    p_url: "https://ejemplo.test/nda.pdf",
-  });
-  const [con] = await consultar<{ company_id: string }>("candidaturas", { id: `eq.${c.id}` }, "company_id");
-  const [co] = await consultar<{ slug: string }>("companies", { id: `eq.${con.company_id}` }, "slug");
-  return { candidatura: c.id, compania: con.company_id, slug: co.slug };
+  const { compania, slug } = await preseleccionar(c.id);
+  return { candidatura: c.id, compania, slug };
 }
 
 /** Sin botón de Guardar: «Todavía no» se guarda al elegirlo y «Ya lo tenemos» al subir el archivo */

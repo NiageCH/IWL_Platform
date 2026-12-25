@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, preseleccionar } from "./clientes";
 
 /**
  * El Anexo como propuesta de Acuerdo, la firma desde la compañía y el
@@ -38,20 +38,6 @@ let ella: SupabaseClient;
 async function perfil(email: string) {
   const { data } = await clienteServicio().from("profiles").select("id").eq("email", email).single();
   return data!.id as string;
-}
-
-async function nacerEnEntrada(candidatura: string) {
-  const servicio = clienteServicio();
-  const { error } = await servicio.rpc("registrar_nda_externo", {
-    p_candidatura: candidatura,
-    p_profile: await perfil(USUARIOS.admin),
-    p_firmado_on: "2026-11-01",
-    p_documento: null,
-    p_url: "https://ejemplo.test/nda.pdf",
-  });
-  expect(error).toBeNull();
-  const { data } = await servicio.from("candidaturas").select("company_id").eq("id", candidatura).single();
-  return data!.company_id as string;
 }
 
 async function abrirAnexo(company: string) {
@@ -117,8 +103,8 @@ beforeAll(async () => {
   const admin = await entrarComo(USUARIOS.admin);
   expect((await admin.rpc("dar_acceso_candidatura", { p_candidatura: candAcel, p_profile: candidataId })).error).toBeNull();
 
-  acel = await nacerEnEntrada(candAcel);
-  cons = await nacerEnEntrada(candCons);
+  acel = await preseleccionar(candAcel);
+  cons = await preseleccionar(candCons);
 
   /*
    * Sin sociedad, proponer pide la fecha del hito «Constituir la sociedad»
@@ -297,6 +283,10 @@ describe("firmar el Acuerdo", () => {
     expect(kpis!.length).toBeGreaterThan(0);
     const { data: c } = await servicio.from("candidaturas").select("estado, equity_pct, acuerdo_firmantes").eq("id", candAcel).single();
     expect(c).toEqual({ estado: "firmada", equity_pct: 3, acuerdo_firmantes: [{ nombre: "Fundadora de Prueba", calidad: "personal" }] });
+    // Y queda congelado: el equity firmado es el documento sobre el que se sostiene lo demás
+    const admin = await entrarComo(USUARIOS.admin);
+    const { error: tocarlo } = await admin.from("candidaturas").update({ equity_pct: 99 }).eq("id", candAcel);
+    expect(tocarlo?.message).toMatch(/ya está firmada/);
   });
 
   it("cada propuesta y la firma dejan su copia, que ella lee y nadie toca", async () => {
@@ -343,10 +333,10 @@ describe("firmar el Acuerdo", () => {
     segundaId = u!.user!.id;
 
     const ajena = await entrarComo(USUARIOS.fundadoraMarea);
-    expect((await ajena.rpc("dar_acceso_fundadora", { p_company: cons, p_profile: segundaId })).error).not.toBeNull();
+    expect((await ajena.rpc("dar_acceso_candidatura", { p_candidatura: candCons, p_profile: segundaId })).error).not.toBeNull();
 
     const equipo = await entrarComo(USUARIOS.equipoIwl);
-    expect((await equipo.rpc("dar_acceso_fundadora", { p_company: cons, p_profile: segundaId })).error).toBeNull();
+    expect((await equipo.rpc("dar_acceso_candidatura", { p_candidatura: candCons, p_profile: segundaId })).error).toBeNull();
     const { data: miembro } = await servicio
       .from("company_members")
       .select("member_role")

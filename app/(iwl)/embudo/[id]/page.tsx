@@ -35,7 +35,6 @@ import {
   DescartarCandidatura,
   EditarCandidatura,
   EnlacesCandidatura,
-  FirmarAcuerdo,
   ReabrirCandidatura,
 } from "@/components/formularios/candidatura";
 import { PASOS_ABIERTOS, avanceDe, conCompania, nombrePaso, paso, tonoPaso } from "@/lib/embudo";
@@ -74,8 +73,7 @@ export default async function FichaCandidatura({
   const estado = c.estado ?? "presentada";
 
   const supabase = await clienteServidor();
-  const [plantillas, alta, nda, reuniones, actas, personasIwl, comiteDefecto, correos, filtro, mentores] = await Promise.all([
-    supabase.from("roadmap_templates").select("id, name").order("name"),
+  const [alta, nda, reuniones, actas, personasIwl, comiteDefecto, correos, filtro, mentores] = await Promise.all([
     leerAltaCandidatura(id),
     leerNda(id),
     leerReuniones(id),
@@ -94,7 +92,7 @@ export default async function FichaCandidatura({
    */
   const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id, descartada_at").eq("id", id).maybeSingle();
   const generados = new Set(
-    [nda.firma?.documento_id, ...actas.map((a) => a.documento?.id)].filter((x): x is string => Boolean(x)),
+    [nda?.documento_id, ...actas.map((a) => a.documento?.id)].filter((x): x is string => Boolean(x)),
   );
   const titulos = new Map(peticiones.map((p) => [p.id, p.titulo]));
   const adjuntos: Adjunto[] = documentos
@@ -172,12 +170,12 @@ export default async function FichaCandidatura({
             {c.is_demo ? <DistintivoDemo que="candidatura" /> : null}
             {c.sector ? <span className="pastilla">{c.sector}</span> : null}
             {/* El NDA es un dato, no un paso: sin él no hay candidatura (REVISION, 23 dic) */}
-            {nda.firma?.firmado_at ? (
+            {nda?.firmado_at ? (
               <span className="inline-flex items-center gap-2 text-xs text-metadato">
                 <a href="#nda" className="enlace">
-                  NDA aceptado el {fecha(nda.firma.firmado_at)}
+                  NDA aceptado el {fecha(nda.firmado_at)}
                 </a>
-                {nda.firma.documento_id || nda.firma.evidencia_url ? <AbrirNda candidaturaId={c.id!} rotulo="PDF" /> : null}
+                {nda.documento_id || nda.evidencia_url ? <AbrirNda candidaturaId={c.id!} rotulo="PDF" /> : null}
               </span>
             ) : (
               <span className="text-xs text-metadato">Sin NDA en la plataforma</span>
@@ -563,9 +561,7 @@ export default async function FichaCandidatura({
               correo={c.contacto_email ?? ""}
               base={base}
               estado={estado}
-              problemaNda={nda.firma ? null : nda.problema}
               yaEntro={Boolean(alta.pasos.find((p) => p.clave === "contrasena")?.fecha)}
-              conFicha={conFicha}
             />
           </Bloque>
 
@@ -582,17 +578,15 @@ export default async function FichaCandidatura({
             candidaturaId={c.id!}
             nda={nda}
             esDireccion={persona.role === "admin_iwl"}
-            sinApellidos={!persona.last_name?.trim()}
           />
 
           <Bloque>
-            <TituloBloque accion={<Metadato>NDA, estado y equity</Metadato>}>
+            <TituloBloque accion={<Metadato>Estado y equity</Metadato>}>
               El acuerdo
             </TituloBloque>
             <div className="px-5 py-4">
               <AcuerdoCandidatura
                 id={c.id!}
-                nda={c.nda_firmado_on}
                 propuesto={c.acuerdo_propuesto_on}
                 verificado={c.estado_verificado}
                 equity={c.equity_pct}
@@ -624,29 +618,7 @@ export default async function FichaCandidatura({
             </Bloque>
           ) : null}
 
-          {/*
-            Firmar desde aquí queda para las del proceso anterior sin
-            ficha: preseleccionadas o con el NDA enviado. Las demás pasan
-            por los dos comités, y lo dice la base (`firmar_candidatura`).
-          */}
-          {!c.company_slug && ["preseleccionada", "nda", "entrada"].includes(estado) ? (
-            <Bloque>
-              <FirmarAcuerdo
-                id={c.id!}
-                nombre={c.nombre ?? ""}
-                plantillas={plantillas.data ?? []}
-                situacion={{
-                  situacion_societaria: c.situacion_societaria,
-                  constitucion_prevista: c.constitucion_prevista,
-                  forma_juridica: c.forma_juridica,
-                  denominacion_social: c.denominacion_social,
-                  cif: c.cif,
-                }}
-                fundadoras={nombreCompleto(c.contacto_nombre, c.contacto_apellidos)}
-              />
-              <DescartarCandidatura id={c.id!} contacto={c.contacto_nombre ?? ""} startup={c.nombre ?? ""} />
-            </Bloque>
-          ) : !c.company_slug && estado !== "firmada" && estado !== "descartada" ? (
+          {!c.company_slug && estado !== "firmada" && estado !== "descartada" ? (
             <Bloque id="descartar" className="scroll-mt-48">
               <DescartarCandidatura id={c.id!} contacto={c.contacto_nombre ?? ""} startup={c.nombre ?? ""} />
             </Bloque>

@@ -31,13 +31,8 @@ export interface DatosOnboarding {
   /** Sin candidatura —alta directa— el alta acaba en la contraseña */
   candidatura: null | {
     descartada: boolean;
+    /** Cuándo aceptó el NDA, al presentarse */
     ndaElla: string | null;
-    ndaIwl: string | null;
-    /**
-     * El NDA aceptado con la casilla al presentarse (REVISION, 22 nov): va
-     * antes que el comité y la cuenta, y no lleva contrafirma.
-     */
-    ndaAlPrincipio?: boolean;
     /** La revisión de entrada: diagnóstico en idea, due diligence en el resto */
     revision?: Revision | null;
     /** Peticiones obligatorias del due diligence y cuántas tienen algo entregado */
@@ -58,7 +53,7 @@ export interface Preseleccion {
   cerradaAt: string | null;
   /** Está en un paso en el que ya toca redactarla */
   toca: boolean;
-  /** Ya pasó del comité, aunque no tenga acta: del proceso anterior */
+  /** Ya pasó del comité, aunque no tenga acta */
   pasada: boolean;
   /** La candidatura, para llevar a su comité */
   candidaturaId: string;
@@ -69,7 +64,6 @@ export type ClavePaso =
   | "primer_acceso"
   | "contrasena"
   | "nda_ella"
-  | "nda_iwl"
   | "due_diligence"
   | "comite"
   | "acuerdo";
@@ -94,22 +88,18 @@ const NOMBRES: Record<ClavePaso, string> = {
   cuenta: "Cuenta creada",
   primer_acceso: "Primer acceso",
   contrasena: "Contraseña cambiada",
-  nda_ella: "NDA firmado por ella",
-  nda_iwl: "NDA firmado por IWL",
+  nda_ella: "NDA aceptado",
   due_diligence: "Due diligence entregado",
-  comite: "Comité",
+  comite: "Comité de preselección",
   acuerdo: "Acuerdo firmado",
 };
 
 /**
  * El nombre de un paso, con el de su caso (REVISION, 22 nov): en idea la
- * revisión de entrada es el diagnóstico, no el due diligence; y el NDA
- * aceptado con la casilla no se «firma».
+ * revisión de entrada es el diagnóstico, no el due diligence.
  */
 function nombreDe(clave: ClavePaso, c: DatosOnboarding["candidatura"]): string {
   if (clave === "due_diligence" && c?.revision === "diagnostico") return "Diagnóstico";
-  if (clave === "nda_ella" && c?.ndaAlPrincipio) return "NDA aceptado";
-  if (clave === "comite" && c?.ndaAlPrincipio) return "Comité de preselección";
   return NOMBRES[clave];
 }
 
@@ -184,7 +174,7 @@ export function pasosDeOnboarding(
   ];
   const crudos: { clave: ClavePaso; fecha: string | null; detalle?: string }[] = [];
 
-  if (c?.ndaAlPrincipio) {
+  if (c) {
     // El orden de hoy: el NDA, el comité, la cuenta y lo de después
     crudos.push(
       { clave: "nda_ella", fecha: c.ndaElla },
@@ -199,23 +189,6 @@ export function pasosDeOnboarding(
     );
   } else {
     crudos.push(...cuenta);
-  }
-
-  if (c && !c.ndaAlPrincipio) {
-    crudos.push(
-      { clave: "nda_ella", fecha: c.ndaElla },
-      { clave: "nda_iwl", fecha: c.ndaIwl },
-      {
-        clave: "due_diligence",
-        // Hecho sin fecha de entrega conocida: cuenta como hecho el día del NDA
-        fecha: ddHecho ? (entregas?.ultima ?? c.ndaIwl ?? c.ndaElla) : null,
-        detalle: entregas && entregas.total > 0
-          ? `${entregas.cumplidas} de ${entregas.total}`
-          : undefined,
-      },
-      { clave: "comite", fecha: c.comite },
-      { clave: "acuerdo", fecha: c.acuerdo },
-    );
   }
 
   /*
@@ -236,7 +209,7 @@ export function pasosDeOnboarding(
       fecha: p.fecha,
       dias: null,
       detalle: p.detalle,
-      ...(aplica && c?.ndaAlPrincipio ? comoVa(p.clave, Boolean(p.fecha), c) : {}),
+      ...(aplica && c ? comoVa(p.clave, Boolean(p.fecha), c) : {}),
     };
 
     if (p.fecha) {
@@ -290,9 +263,8 @@ export function textoRecordatorio(
 ): { asunto: string; cuerpo: string } {
   const pila = nombre.split(" ")[0] || nombre;
   const qué: Partial<Record<ClavePaso, string>> = {
-    primer_acceso: `todavía no has entrado en la plataforma. Entra en ${direccion}/entrar con tu correo y la contraseña que te pasamos.`,
+    primer_acceso: `todavía no has entrado en la plataforma. Usa el enlace que te mandamos por correo; si ha caducado, pide otro en ${direccion}/entrar, en «¿Has olvidado tu contraseña?».`,
     contrasena: `al entrar, la plataforma te pide elegir tu propia contraseña. Hasta que lo hagas no puedes ver nada más.`,
-    nda_ella: `tienes el NDA esperando tu firma. Entra en ${direccion} y lo verás nada más entrar.`,
     due_diligence: `falta documentación del due diligence. Entra en ${direccion} y verás qué queda por subir.`,
   };
   const cuerpo = `Hola, ${pila}: ${qué[paso] ?? `seguimos con tu alta en la plataforma de Inception Woman Lab. Entra en ${direccion} para ver qué falta.`}\n\nCualquier duda, responde a este mensaje.\n\nEquipo de Inception Woman Lab`;

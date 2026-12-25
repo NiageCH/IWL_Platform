@@ -50,7 +50,7 @@ export default async function Perfil() {
           <p className="border-b border-filete px-4 py-3 text-sm text-secundario">
             Como en tu documento de identidad.
             {persona.role === "admin_iwl"
-              ? " Con ellos firmas por Inception Woman Lab: sin apellidos no se puede contrafirmar un NDA."
+              ? " Con ellos firmas por Inception Woman Lab: es como sales en las actas de comité."
               : ""}
           </p>
           <div className="flex flex-col gap-6 px-4 py-4">

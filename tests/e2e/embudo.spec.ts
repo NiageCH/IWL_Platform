@@ -6,7 +6,6 @@ import {
   consultar,
   correosRecibidos,
   entrarComo,
-  elegirSituacion,
   insertar,
 } from "./entrada";
 
@@ -53,7 +52,7 @@ test("una fundadora no llega al embudo", async ({ page }) => {
   await expect(page).not.toHaveURL(/\/embudo/);
 });
 
-test("una candidatura recorre el embudo y acaba siendo compañía", async ({
+test("abrir una candidatura la pone en revisión, y corregir el paso lleva su motivo", async ({
   page,
 }) => {
   /*
@@ -90,94 +89,9 @@ test("una candidatura recorre el embudo y acaba siendo compañía", async ({
   await corregir.locator("textarea").fill("La reunión fue por teléfono, antes de presentarse.");
   await corregir.getByRole("button", { name: "Corregir" }).click();
   await expect(page.getByText(/^Pasó a Reunión: .* corrigió el paso\. La reunión fue por teléfono/)).toBeVisible();
+
+  // Su compañía nace del acta de preselección, no de un botón de la ficha
   await expect(page.getByText("Firmar el acuerdo y crear la compañía")).toHaveCount(0);
-
-  /*
-   * Firmar desde aquí queda para el proceso anterior: una con el NDA
-   * enviado y sin compañía. Se la pone ahí por fuera.
-   */
-  await actualizar("candidaturas", { contacto_email: `eq.${CORREO}` }, { estado: "nda" });
-  await page.reload();
-
-  // El histórico lo ha ido escribiendo la base, no la pantalla
-  await expect(page.getByText("Cambio de paso").first()).toBeVisible();
-
-  // Y se firma, que es lo que crea la compañía
-  /*
-   * Sin escribir el identificador: sale del nombre. Y la web como la
-   * escribiría cualquiera, sin https. Las dos cosas iban en un solo campo
-   * rotulado «Dirección web», y escribir la web impedía firmar.
-   */
-  await page.getByText("Firmar el acuerdo y crear la compañía").click();
-  const firma = page.locator("form", { has: page.locator('input[name="slug"]') });
-  await firma.getByLabel("Web de la compañía").fill(`www.${SLUG}.es`);
-  /*
-   * Sin sociedad, como Siren: firman las fundadoras a título personal, y
-   * el campo ya trae a la persona de contacto.
-   */
-  await elegirSituacion(firma, "sin_constituir");
-  await expect(firma.getByLabel(/Firman a título personal/)).not.toHaveValue("");
-  await firma.getByRole("button", { name: /Firmar y crear/ }).click();
-
-  /*
-   * Lo que se comprueba es el resultado, no un mensaje de éxito.
-   *
-   * Firmar hace que la candidatura pase a `firmada`, y el panel de firmar
-   * solo se enseña a las que no lo están: la acción se lleva por delante su
-   * propio acuse. El acuse de verdad es la pantalla, que ahora dice que
-   * firmó y enlaza con su ficha.
-   */
-  // Firmar crea la compañía con todo lo suyo; en Safari pasa a veces de 5 s
-  await expect(
-    page.getByRole("heading", { name: "Firmada", exact: true }),
-  ).toBeVisible({ timeout: 15_000 });
-  await expect(
-    page.getByRole("link", { name: /Ver su ficha en la cartera/ }),
-  ).toBeVisible();
-
-  // Y existe de verdad, con el identificador sacado del nombre
-  await page.goto(`/cartera/${SLUG}`);
-  await expect(page.getByRole("heading", { name: STARTUP })).toBeVisible();
-
-  // Con su situación a la vista, como dato
-  await expect(page.getByText("Sin sociedad constituida").first()).toBeVisible();
-
-  // Con la web completa, aunque se escribiera sin https
-  const [creada] = await consultar<{ website: string | null }>(
-    "companies",
-    { slug: `eq.${SLUG}` },
-    "website",
-  );
-  expect(creada.website).toBe(`https://www.${SLUG}.es`);
-
-  /*
-   * Y lo firmado queda congelado.
-   *
-   * Se podía seguir cambiando el equity de una candidatura ya firmada, y el
-   * equity firmado es el documento sobre el que se sostiene todo lo demás.
-   * Lo impide un disparador, así que se comprueba intentándolo de verdad y
-   * no mirando si la pantalla esconde el botón.
-   */
-  await page.goBack();
-  const equity = page.locator('input[name="equity_pct"]');
-
-  if ((await equity.count()) > 0) {
-    await equity.first().fill("99");
-    await page
-      .locator("form", { has: equity })
-      .getByRole("button", { name: /Guardar/ })
-      .first()
-      .click();
-    await expect(page.getByText(/ya está firmada/)).toBeVisible();
-  }
-
-  // Y de todas formas el equity sigue siendo el que se firmó
-  const [despues] = await consultar<{ equity_pct: number | null }>(
-    "candidaturas",
-    { nombre: `eq.${STARTUP}` },
-    "equity_pct",
-  );
-  expect(Number(despues.equity_pct ?? 0)).not.toBe(99);
 });
 
 test("descartar pide el motivo y guarda desde dónde se cayó", async ({
@@ -467,50 +381,6 @@ test("una candidatura de demostración se ve pero no cuenta", async ({ page }) =
     await expect(fila.getByText("Demo", { exact: true })).toBeVisible();
   } finally {
     await actualizar("candidaturas", { id: `eq.${BROTA}` }, { is_demo: false });
-  }
-});
-
-test("un identificador ocupado se dice en su campo, no en un aviso general", async ({
-  page,
-}) => {
-  /*
-   * El fallo que paró la firma de Siren: un mensaje arriba que no decía de
-   * qué campo era. Aquí se escribe a mano uno que ya existe y se comprueba
-   * que el error sale debajo del campo, con las opciones abiertas, y que no
-   * se ha firmado nada. Firmar desde aquí queda para el proceso anterior,
-   * así que Duna se pone con el NDA enviado y se devuelve al acabar.
-   */
-  const [antes] = await consultar<{ estado: string }>("candidaturas", { id: `eq.${DUNA}` }, "estado");
-  const desde = new Date().toISOString();
-  await actualizar("candidaturas", { id: `eq.${DUNA}` }, { estado: "nda" });
-  try {
-    await entrarComo(page, USUARIOS.admin, `/embudo/${DUNA}`);
-    await page.getByText("Firmar el acuerdo y crear la compañía").click();
-    const firma = page.locator("form", { has: page.locator('input[name="slug"]') });
-
-    await elegirSituacion(firma, "sin_constituir");
-    await firma.getByText("Opciones avanzadas").click();
-    await firma
-      .getByLabel("Identificador en la plataforma, no es la web")
-      .fill("marea-clinica");
-    await firma.getByRole("button", { name: /Firmar y crear/ }).click();
-
-    await expect(
-      firma.getByText(/Ya hay una compañía con «marea-clinica»\. Prueba con marea-clinica-2\./),
-    ).toBeVisible();
-    await expect(firma.getByText("Revisa este campo: el identificador en la plataforma.")).toBeVisible();
-
-    const [duna] = await consultar<{ estado: string }>("candidaturas", { id: `eq.${DUNA}` }, "estado");
-    expect(duna.estado).not.toBe("firmada");
-  } finally {
-    await actualizar("candidaturas", { id: `eq.${DUNA}` }, { estado: antes.estado });
-    // Los dos cambios de paso que ha escrito el disparador no son de la semilla
-    const nuevos = await consultar<{ id: string }>(
-      "candidatura_eventos",
-      { candidatura_id: `eq.${DUNA}`, created_at: `gte.${desde}` },
-      "id",
-    );
-    for (const e of nuevos) await borrar("candidatura_eventos", { id: e.id });
   }
 });
 
