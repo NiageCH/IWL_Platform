@@ -112,6 +112,9 @@ add(M, "/presentarse", "sin cuenta", "Un porcentaje escrito a mano (el caso dron
 add(M, "/presentarse", "sin cuenta", "Cuando algo falla, se dice cuál y no se borra nada",
     "Rellenarlo entero y poner «la mitad» en el porcentaje. Enviar.",
     "Dice «Revisa este campo: liderazgo femenino», lo marca en rojo, y TODO lo demás sigue escrito.")
+add(M, "/candidatura/<testigo>", "sin cuenta", "Adjuntar varios documentos",
+    "Tras el NDA, elegir estadio MVP, adjuntar la prueba, un deck, un business plan y dos más. Poner los socios al 90 % y enviar; corregir y enviar.",
+    "Con el 90 % dice que no suman y los archivos siguen elegidos. Enviada, ella ve la lista, y en el Embudo cada uno sale con su tipo. Sin la prueba no deja enviar, salvo en idea.")
 add(M, "/presentarse", "sin cuenta", "Correo mal escrito",
     "Poner un correo sin arroba y enviar.",
     "Lo señala sin perder el resto de lo escrito.")

@@ -38,7 +38,7 @@ export type SubidaPreparada =
   | { ok: true; bucket: string; ruta: string; url: string }
   | { ok: false; error: string };
 
-const BUCKET: Record<Exclude<ClaseSubida, "foto">, string> = {
+const BUCKET: Record<Exclude<ClaseSubida, "foto" | "presentacion">, string> = {
   documento: "data-room",
   evidencia: "data-room",
   candidata: "candidaturas",

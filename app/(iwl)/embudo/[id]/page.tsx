@@ -41,6 +41,7 @@ import { PASOS_ABIERTOS, avanceDe, conCompania, nombrePaso, paso, tonoPaso } fro
 import { AlAbrir } from "@/components/formularios/al-abrir";
 import { cn, equity, fecha, hora } from "@/lib/utils";
 import { AbrirNda } from "@/components/formularios/abrir-nda";
+import { ADJUNTO, esTipoAdjunto, nombreArchivo } from "@/lib/adjuntos-candidatura";
 import { AdjuntosCandidatura, type Adjunto } from "@/components/vistas/adjuntos-candidatura";
 import { BloqueFiltro } from "@/components/vistas/filtro";
 import { DecidirFiltro, ResponderRecomendacion } from "@/components/formularios/filtro";
@@ -99,7 +100,7 @@ export default async function FichaCandidatura({
     .filter((d) => !generados.has(d.id) && (d.created_by === null || d.created_by === c.profile_id))
     .map((d) => ({
       id: d.id,
-      nombre: d.nombre.replace(/^Prueba del estadio · /, ""),
+      nombre: nombreArchivo(d.nombre),
       mime: d.mime,
       bytes: d.bytes,
       created_at: d.created_at,
@@ -110,7 +111,9 @@ export default async function FichaCandidatura({
             ? `Para «${titulos.get(d.peticion_id) ?? "lo que se le pidió"}»`
             : d.reunion_id
               ? "Para una reunión"
-              : "Adjunto",
+              : esTipoAdjunto(d.tipo)
+                ? ADJUNTO[d.tipo]
+                : "Adjunto",
     }));
 
   /*

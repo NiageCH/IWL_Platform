@@ -1,5 +1,6 @@
 import { BotonAbrir } from "@/components/formularios/expediente";
 import { Bloque, Metadato, TituloBloque } from "@/components/ui/primitivas";
+import { peso } from "@/lib/subidas";
 import { fecha } from "@/lib/utils";
 
 export interface Adjunto {
@@ -25,9 +26,7 @@ export function tipoDeArchivo(mime: string | null, nombre: string): string {
 }
 
 export function tamano(bytes: number | null): string {
-  if (bytes === null) return "—";
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / 1024 / 1024).toLocaleString("es-ES", { maximumFractionDigits: 1 })} MB`;
+  return bytes === null ? "—" : peso(bytes);
 }
 
 /**

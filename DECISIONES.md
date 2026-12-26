@@ -2231,3 +2231,11 @@ Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguí
 - **La hoja de ruta queda fija con la propuesta enviada**, hasta firmar o volver a borrador (`guard_hoja_en_propuesta`). Es el apartado I del Anexo: si cambiaba después, se firmaba algo distinto de lo aceptado. Es de integridad, así que vale también sin sesión. Fijan el qué y el cuándo; el estado de un hito sigue moviéndose.
 - **Con un Acuerdo ya firmado no se fija.** Proponer una renovación no puede parar el trabajo de una hoja de ruta viva: esa la gobierna `guard_hito_tras_firma`.
 - **«Constituir la sociedad» entra y sale igual**: lo pone la situación societaria, no una persona editando la hoja.
+
+## 2026-12-25 · Varios adjuntos al presentarse
+
+- **Uno de cada tipo —prueba, deck, business plan— y hasta cinco más**, de 25 MB cada uno. La prueba sigue siendo una porque el filtro apunta a un documento concreto; lo que sobre va en «Otros».
+- **Solo formatos que se pueden leer.** Es el único sitio donde sube archivos alguien sin cuenta, y quien los abre es el equipo. Antes valía cualquiera.
+- **Los archivos elegidos viven en la pantalla, no en el `<input>`** (`ListaArchivos`). El navegador vacía ese control cuando el envío falla y no deja reponerlo.
+- **Si el envío falla, lo subido se quita.** Si no, al reintentar saldría todo dos veces.
+- **El tipo es lo que autoriza a la mentora.** Lo que genera la plataforma —NDA, actas— no lo lleva, y por eso no le sale.

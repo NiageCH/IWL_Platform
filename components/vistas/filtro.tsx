@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Estado } from "@/components/ui/estado";
+import { nombreArchivo } from "@/lib/adjuntos-candidatura";
 import { BotonAbrir } from "@/components/formularios/expediente";
 import { FILTROS, type Filtro } from "@/lib/candidatura-nueva";
 
@@ -95,7 +96,7 @@ export function BloqueFiltro({
           <dt className="text-metadato">Prueba del estadio</dt>
           <dd className="text-titular">
             {d.prueba && d.pruebaId ? (
-              <BotonAbrir documentoId={d.pruebaId}>{d.prueba.replace(/^Prueba del estadio · /, "")}</BotonAbrir>
+              <BotonAbrir documentoId={d.pruebaId}>{nombreArchivo(d.prueba)}</BotonAbrir>
             ) : (
               (d.prueba ?? (d.recomendadaPor ? "No hace falta: es una idea" : "—"))
             )}

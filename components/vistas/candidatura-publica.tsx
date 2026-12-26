@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CheckCircle2, Clock, FileText, Sparkles } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ADJUNTO, esTipoAdjunto, nombreArchivo } from "@/lib/adjuntos-candidatura";
 
 /**
  * Lo que ve una candidata de su propia candidatura.
@@ -102,10 +103,13 @@ const MOMENTOS: Record<
 
 export function CandidaturaPublica({
   vista,
+  documentos = [],
   ficha,
   children,
 }: {
   vista: VistaCandidata;
+  /** Los archivos que adjuntó al presentarse: se dicen, no se abren desde aquí */
+  documentos?: Array<{ id: string; nombre: string; tipo: string | null }>;
   /** El formulario donde ella cuenta quién es */
   ficha?: ReactNode;
   /** El formulario para añadir material, si procede */
@@ -158,17 +162,27 @@ export function CandidaturaPublica({
         documento» —cierto, y ya da igual: el proceso terminó—. Una caja
         vacía con un reproche es lo último que tiene que leer.
       */}
-      {vista.enlaces.length > 0 || vista.puede_subir ? (
+      {vista.enlaces.length + documentos.length > 0 || vista.puede_subir ? (
       <div className="tarjeta mt-6 p-6">
         <h2 className="mb-1 text-base font-semibold text-titular">
           Lo que nos has mandado
         </h2>
         <p className="mb-4 text-sm text-secundario">
-          {vista.enlaces.length === 0
+          {vista.enlaces.length + documentos.length === 0
             ? "Todavía no nos has mandado ningún documento."
             : "Esto es lo que tenemos. Si algo ha cambiado, añade la versión nueva."}
         </p>
 
+        {documentos.length > 0 ? (
+          <ul className="mb-4 divide-y divide-filete">
+            {documentos.map((d) => (
+              <li key={d.id} className="py-2">
+                <span className="block text-sm text-titular [overflow-wrap:anywhere]">{nombreArchivo(d.nombre)}</span>
+                <span className="block text-xs text-metadato">{esTipoAdjunto(d.tipo) ? ADJUNTO[d.tipo] : "Documento"}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
         {vista.enlaces.length > 0 ? (
           <ul className="mb-4 divide-y divide-filete">
             {vista.enlaces.map((e) => (

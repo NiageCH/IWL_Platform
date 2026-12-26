@@ -36,7 +36,8 @@ Cada vez que haya algo nuevo te llega un correo con el enlace.
 1. Rellena **En una frase, qué hacéis**, el **Sector** y tu web. Si eliges «Otro», dinos **¿Cuál?**: la revisa una persona.
 2. Elige tu **Estadio**. Si no es idea, adjunta la **Prueba del estadio**. Si es idea, elige quién te recomienda en **Recomendada por**.
 3. En **Quién tiene el capital**, pon cada socio o socia con su % y si es mujer. La suma tiene que dar 100 %.
-4. Pulsa **Enviar la candidatura**.
+4. En **Más material** puedes adjuntar tu deck, tu business plan y hasta cinco documentos más. No es obligatorio. Vale PDF, Word, Excel, PowerPoint, CSV o imagen, hasta 25 MB cada uno.
+5. Pulsa **Enviar la candidatura**.
 
 ### Elegir fecha para la reunión
 

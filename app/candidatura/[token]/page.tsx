@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
+import { clienteServicio } from "@/lib/supabase/servicio";
 import { esIwl, personaActual } from "@/lib/supabase/servidor";
 import { Marco } from "@/components/marco";
 import {
@@ -101,6 +102,21 @@ export default async function PorEnlace({
     );
   }
 
+  /*
+   * Lo que adjuntó al presentarse. Con la clave de servicio porque aquí no
+   * hay sesión: la autoriza el testigo, que ya ha dado con esta candidatura.
+   * Solo lo suyo —lo que lleva tipo— y solo el nombre. Cerrada, nada.
+   */
+  const { data: documentos } =
+    vista.momento === "cerrada"
+      ? { data: [] }
+      : await clienteServicio()
+          .from("candidatura_documentos")
+          .select("id, nombre, tipo")
+          .eq("candidatura_id", vista.id)
+          .not("tipo", "is", null)
+          .order("created_at");
+
   return (
     <Marco tema="oscuro">
       <main className="mx-auto w-full max-w-2xl flex-1 px-6 py-16">
@@ -112,6 +128,7 @@ export default async function PorEnlace({
         {reunion ? <TarjetaReunion reunion={reunion} token={token} /> : null}
         <CandidaturaPublica
           vista={vista}
+          documentos={documentos ?? []}
           /*
             El formulario está abierto mientras de verdad le toca a ella, y
             plegado después.

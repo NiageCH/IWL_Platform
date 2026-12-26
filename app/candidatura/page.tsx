@@ -36,7 +36,16 @@ export default async function MiCandidatura() {
 
   if (!vista) redirect("/sin-compania");
 
-  const [nda, reunion] = await Promise.all([leerNda(vista.id), leerReunionDeElla()]);
+  const [nda, reunion, { data: documentos }] = await Promise.all([
+    leerNda(vista.id),
+    leerReunionDeElla(),
+    supabase
+      .from("candidatura_documentos")
+      .select("id, nombre, tipo")
+      .eq("candidatura_id", vista.id)
+      .not("tipo", "is", null)
+      .order("created_at"),
+  ]);
   const entregados = (peticiones ?? []).reduce(
     (n: number, p: { entregados?: number }) => n + (p.entregados ?? 0),
     0,
@@ -64,7 +73,7 @@ export default async function MiCandidatura() {
         {/* La reunión, si hay una en juego: es su siguiente paso */}
         {reunion ? <TarjetaReunion reunion={reunion} /> : null}
 
-        <CandidaturaPublica vista={vista} />
+        <CandidaturaPublica vista={vista} documentos={documentos ?? []} />
 
         {vista.puede_subir ? (
           <div className="tarjeta mt-6 p-6">

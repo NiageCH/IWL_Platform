@@ -1,3 +1,4 @@
+import type { TipoAdjunto } from "@/lib/adjuntos-candidatura";
 import { cache } from "react";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/supabase/database.types";
@@ -105,6 +106,8 @@ export interface FichaEntrada {
    * firmaba la ruta al pintar la ficha, sin rastro.
    */
   prueba_id: string | null;
+  /** Lo demás que adjuntó ella: deck, business plan y otros */
+  adjuntos: Array<{ id: string; nombre: string; tipo: TipoAdjunto }>;
   comite: { fecha: string; decision: string; estadio: Estadio | null; estadio_propuesto: Estadio | null } | null;
 }
 
@@ -112,7 +115,8 @@ export async function leerFichaEntrada(companyId: string): Promise<FichaEntrada 
   const supabase = await clienteServidor();
   const { data, error } = await supabase.rpc("ficha_entrada", { p_company: companyId });
   if (error || !data) return null;
-  return data as unknown as FichaEntrada;
+  const ficha = data as unknown as FichaEntrada;
+  return { ...ficha, adjuntos: ficha.adjuntos ?? [] };
 }
 
 /** El mentor principal de una compañía, para enseñarlo en la decisión */

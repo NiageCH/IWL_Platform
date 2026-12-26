@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { enviarCandidatura, prepararSubidaPrueba } from "@/lib/acciones/presentarse";
+import { enviarCandidatura, prepararSubidaAdjunto } from "@/lib/acciones/presentarse";
 import { AreaTexto, Boton, Campo, Formulario, Seleccion, Texto } from "@/components/ui/formulario";
-import { BarraSubida, useSubidas } from "@/components/ui/subida";
+import { BarraSubida, ListaArchivos, useSubidas } from "@/components/ui/subida";
+import { ADJUNTO, MAXIMO_ADJUNTOS, TIPOS_ADJUNTO, type TipoAdjunto } from "@/lib/adjuntos-candidatura";
 import { DESCRIPCION_ESTADIO, ESTADIOS, ORDEN_ESTADIOS, type Estadio } from "@/lib/estadios";
-import { SECTORES, leerPct, pctMujeres, sumaCuadra, sumaSocios, type Socio } from "@/lib/candidatura-nueva";
+import { SECTORES, leerPct, pctMujeres, sumaCuadra, sumaSocios, textoSuma, type Socio } from "@/lib/candidatura-nueva";
 import { textoLimite } from "@/lib/subidas";
 
 interface FilaSocio {
@@ -23,7 +24,8 @@ const cifra = (n: number) => String(n).replace(".", ",");
  *
  * Lo que pide es lo que usa el filtro, y nada más: sector, estadio, quién
  * tiene el capital y cuánto en manos de mujeres, la prueba del estadio y, en
- * idea, quién de IWL la recomienda. La suma de los socios y la parte de
+ * idea, quién de IWL la recomienda. Y, si quiere, su deck, su business plan
+ * y otros documentos (REVISION, 23 dic). La suma de los socios y la parte de
  * mujeres se ven mientras se escriben; la regla la aplica la base al
  * enviar, no este formulario.
  *
@@ -40,7 +42,14 @@ export function PresentarProyecto({
   const [sector, setSector] = useState("");
   const [estadio, setEstadio] = useState<Estadio | "">("");
   const [filas, setFilas] = useState<FilaSocio[]>([{ clave: 1, nombre: "", pct: "", mujer: true }]);
+  const [adjuntos, setAdjuntos] = useState<Record<TipoAdjunto, File[]>>({ prueba: [], deck: [], business_plan: [], otro: [] });
   const { progreso, conSubidas } = useSubidas();
+  // Los que ha cambiado desde el último envío: su aviso de entonces ya no vale
+  const [cambiados, setCambiados] = useState<TipoAdjunto[]>([]);
+  const poner = (tipo: TipoAdjunto) => (ficheros: File[]) => {
+    setAdjuntos((antes) => ({ ...antes, [tipo]: ficheros }));
+    setCambiados((antes) => [...antes, tipo]);
+  };
 
   const socios: Socio[] = filas
     .filter((f) => f.nombre.trim() || f.pct.trim())
@@ -51,11 +60,34 @@ export function PresentarProyecto({
   const cambiar = (clave: number, cambio: Partial<FilaSocio>) =>
     setFilas((antes) => antes.map((f) => (f.clave === clave ? { ...f, ...cambio } : f)));
 
+  const enviar = conSubidas(
+    enviarCandidatura,
+    TIPOS_ADJUNTO.map((tipo) => ({
+      campo: tipo,
+      clase: "presentacion" as const,
+      preparar: (fichero: { nombre: string; tamano: number; tipo: string }) => prepararSubidaAdjunto(token, tipo, fichero),
+    })),
+  );
+
   return (
     <Formulario
-      accion={conSubidas(enviarCandidatura, [
-        { campo: "prueba", clase: "candidata", preparar: (fichero) => prepararSubidaPrueba(token, fichero) },
-      ])}
+      accion={async (formData) => {
+        setCambiados([]);
+        // Antes de subir nada, lo que se puede saber aquí: subir para que luego lo rechacen es tiempo perdido
+        if (estadio !== "idea" && !adjuntos.prueba.length) {
+          const falta = "Adjunta la prueba del estadio.";
+          return { ok: false, error: falta, campos: { prueba: falta } };
+        }
+        if (socios.length && !sumaCuadra(socios)) {
+          return { ok: false, error: textoSuma(socios), campos: { socios: textoSuma(socios) } };
+        }
+        for (const tipo of TIPOS_ADJUNTO) {
+          formData.delete(tipo);
+          if (tipo === "prueba" && estadio === "idea") continue;
+          for (const f of adjuntos[tipo]) formData.append(tipo, f);
+        }
+        return enviar(formData);
+      }}
       className="gap-5"
     >
       {(r) => (
@@ -129,19 +161,16 @@ export function PresentarProyecto({
               </Seleccion>
             </Campo>
           ) : estadio ? (
-            <Campo
-              etiqueta="Prueba del estadio"
-              ayuda={`Algo que muestre el MVP, el piloto o la facturación: capturas, el acuerdo de piloto, una factura. ${textoLimite("candidata")}`}
+            <ListaArchivos
+              name="prueba"
+              etiqueta={ADJUNTO.prueba}
+              ayuda={`Algo que muestre el MVP, el piloto o la facturación: capturas, el acuerdo de piloto, una factura. ${textoLimite("presentacion")}`}
               obligatorio
-              error={r.ok ? undefined : r.campos?.prueba}
-            >
-              <input
-                type="file"
-                name="prueba"
-                required
-                className="text-sm text-secundario file:mr-3 file:border file:border-filete file:bg-papel file:px-3 file:py-1.5 file:text-sm file:text-titular"
-              />
-            </Campo>
+              clase="presentacion"
+              ficheros={adjuntos.prueba}
+              alCambiar={poner("prueba")}
+              error={r.ok || cambiados.includes("prueba") ? undefined : r.campos?.prueba}
+            />
           ) : null}
 
           <fieldset className="flex flex-col gap-3" aria-describedby="suma-socios">
@@ -192,6 +221,26 @@ export function PresentarProyecto({
               Suman el {cifra(suma)} %{sumaCuadra(socios) ? "" : " (tienen que sumar el 100 %)"} · en manos de mujeres, el {cifra(mujeres)} %
             </p>
             {!r.ok && r.campos?.socios ? <p className="text-xs text-mal">{r.campos.socios}</p> : null}
+          </fieldset>
+
+          <fieldset className="flex flex-col gap-4">
+            <legend className="mb-1 text-sm font-semibold text-titular">Más material</legend>
+            <p className="text-xs text-secundario">
+              Si lo tienes, nos ayuda a conoceros antes de la reunión. {textoLimite("presentacion")} Queda bajo el NDA.
+            </p>
+            {(["deck", "business_plan", "otro"] as const).map((tipo) => (
+              <ListaArchivos
+                key={tipo}
+                name={tipo}
+                etiqueta={tipo === "otro" ? "Otros documentos" : ADJUNTO[tipo]}
+                ayuda={tipo === "otro" ? `Hasta ${MAXIMO_ADJUNTOS.otro}.` : undefined}
+                clase="presentacion"
+                maximo={MAXIMO_ADJUNTOS[tipo]}
+                ficheros={adjuntos[tipo]}
+                alCambiar={poner(tipo)}
+                error={r.ok || cambiados.includes(tipo) ? undefined : r.campos?.[tipo]}
+              />
+            ))}
           </fieldset>
 
           <BarraSubida progreso={progreso} />

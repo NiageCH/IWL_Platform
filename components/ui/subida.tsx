@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { prepararSubida, type DestinoSubida, type SubidaPreparada } from "@/lib/acciones/subidas";
 import type { Resultado } from "@/lib/acciones/resultado";
-import { comprobarFichero, type ClaseSubida } from "@/lib/subidas";
+import { comprobarFichero, peso, type ClaseSubida } from "@/lib/subidas";
 
 /**
  * Subir ficheros sin pasar por el servidor de la aplicación.
@@ -157,6 +157,118 @@ export function SelectorArchivo({
         <span className="truncate text-secundario">{nombre ?? "Ningún archivo elegido"}</span>
       )}
     </label>
+  );
+}
+
+/**
+ * Elegir archivos y verlos en una lista, cada uno con su «Quitar».
+ *
+ * Los guarda quien lo usa, en su estado, y no el `<input>`: el navegador
+ * vacía ese control cuando el envío falla y no deja reponerlo, y con varios
+ * archivos eso es volver a buscarlos todos. Quien envía los añade al
+ * formulario con el nombre del campo.
+ */
+export function ListaArchivos({
+  name,
+  etiqueta,
+  ayuda,
+  obligatorio,
+  clase,
+  maximo = 1,
+  ficheros,
+  alCambiar,
+  error,
+}: {
+  name: string;
+  etiqueta: string;
+  ayuda?: string;
+  obligatorio?: boolean;
+  clase: ClaseSubida;
+  /** Cuántos caben. Con uno, elegir otro lo cambia */
+  maximo?: number;
+  ficheros: File[];
+  alCambiar: (ficheros: File[]) => void;
+  error?: string;
+}) {
+  const [problema, setProblema] = useState<string | null>(null);
+  const mal = problema ?? error;
+  const id = `archivos-${name}`;
+
+  const elegir = (nuevos: File[]) => {
+    if (!nuevos.length) return;
+    for (const f of nuevos) {
+      const p = comprobarFichero(clase, { nombre: f.name, tamano: f.size, tipo: f.type });
+      if (p) return setProblema(p);
+    }
+    // El mismo archivo dos veces es un despiste, no dos documentos
+    const deVerdad = nuevos.filter((f) => !ficheros.some((x) => x.name === f.name && x.size === f.size));
+    const lista = maximo === 1 ? nuevos.slice(0, 1) : [...ficheros, ...deVerdad];
+    if (lista.length > maximo) return setProblema(`Como mucho, ${maximo}: ya hay ${ficheros.length} y has elegido ${deVerdad.length} más.`);
+    setProblema(null);
+    alCambiar(lista);
+  };
+
+  return (
+    <div role="group" aria-labelledby={id} className="flex min-w-0 flex-col gap-1.5">
+      <p id={id} className="text-sm font-medium text-titular">
+        {etiqueta}
+        {obligatorio ? (
+          <>
+            <span aria-hidden="true" className="ml-1 text-acento-texto">
+              *
+            </span>
+            <span className="sr-only"> (obligatorio)</span>
+          </>
+        ) : null}
+      </p>
+      {ayuda ? <p className="text-xs text-secundario">{ayuda}</p> : null}
+      {ficheros.length ? (
+        <ul className="flex flex-col divide-y divide-filete rounded-lg border border-filete">
+          {ficheros.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
+              <span className="min-w-0 text-titular [overflow-wrap:anywhere]">
+                {f.name} <span className="cifra whitespace-nowrap text-xs text-metadato">{peso(f.size)}</span>
+              </span>
+              <button
+                type="button"
+                className="accion shrink-0 text-xs"
+                aria-label={`Quitar ${f.name}`}
+                onClick={() => {
+                  setProblema(null);
+                  alCambiar(ficheros.filter((_, j) => j !== i));
+                }}
+              >
+                Quitar
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      {maximo > 1 && ficheros.length >= maximo ? null : (
+        <label className="w-fit">
+          <input
+            type="file"
+            name={name}
+            multiple={maximo > 1}
+            className="peer sr-only"
+            onChange={(e) => {
+              elegir([...(e.currentTarget.files ?? [])]);
+              // El mismo archivo otra vez tiene que volver a disparar
+              e.currentTarget.value = "";
+            }}
+          />
+          <span className="accion inline-block cursor-pointer text-xs peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-acento-solido">
+            {ficheros.length ? (maximo > 1 ? "Añadir otro archivo" : "Cambiar el archivo") : "Elegir archivo"}
+            <span className="sr-only">: {etiqueta}</span>
+          </span>
+        </label>
+      )}
+      {mal ? (
+        <p className="text-xs text-mal" role="alert">
+          {mal}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

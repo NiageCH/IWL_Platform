@@ -77,11 +77,8 @@ test("con la mitad del capital en manos de mujeres no pasa, y se le dice por qu�
       await expect(page.locator('input[name="socio_nombre"]').first()).toHaveValue("Alba");
 
       await page.locator('input[name="socio_pct"]').nth(1).fill("50");
-      await page.locator('input[name="prueba"]').setInputFiles({
-        name: "factura.pdf",
-        mimeType: "application/pdf",
-        buffer: Buffer.from("%PDF-1.4 factura"),
-      });
+      // Y el archivo elegido también: no hay que volver a buscarlo
+      await expect(page.getByRole("group", { name: "Prueba del estadio" })).toContainText("prueba-mvp.pdf");
       await page.getByRole("button", { name: "Enviar la candidatura" }).click();
 
       const aviso = page.locator('[data-filtro="no_pasa"]');
@@ -103,6 +100,76 @@ test("con la mitad del capital en manos de mujeres no pasa, y se le dice por qu�
       await filtro.getByRole("button", { name: "Pasa el filtro" }).click();
       await expect(filtro.getByText("Decidido a mano")).toBeVisible();
       await expect(filtro.locator(".estado").filter({ hasText: "Pasa el filtro" })).toBeVisible();
+    } finally {
+      await limpiar(correo);
+    }
+  });
+});
+
+test("adjunta deck, business plan y otros, y cada uno llega con su tipo", async ({ page, context }) => {
+  const correo = `e2e.presenta.varios.${Date.now()}.${test.info().project.name}@ejemplo.test`;
+  const startup = `Varios Prueba ${Date.now()}`;
+  const pdf = (name: string) => ({ name, mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4 ${name}`) });
+  await conConvocatoria(async () => {
+    try {
+      await aceptarNda(page, startup, correo);
+      await presentar(page, { estadio: "mvp_sin_piloto", socios: [["Alba", "100", true]] });
+
+      // Sin la prueba no se envía, y se dice
+      await page.getByRole("button", { name: "Quitar prueba-mvp.pdf" }).click();
+      await page.getByRole("button", { name: "Enviar la candidatura" }).click();
+      const prueba = page.getByRole("group", { name: "Prueba del estadio" });
+      await expect(prueba.getByRole("alert")).toHaveText("Adjunta la prueba del estadio.");
+      await page.locator('input[name="prueba"]').setInputFiles(pdf("piloto.pdf"));
+      // Con el archivo ya puesto, el aviso se va
+      await expect(prueba.getByRole("alert")).toHaveCount(0);
+
+      await page.locator('input[name="deck"]').setInputFiles(pdf("ronda.pdf"));
+      await page.locator('input[name="business_plan"]').setInputFiles(pdf("plan.pdf"));
+      const otros = page.getByRole("group", { name: "Otros documentos" });
+      await page.locator('input[name="otro"]').setInputFiles([pdf("cartas.pdf"), pdf("sobra.pdf")]);
+      // Se van sumando, y se puede quitar uno
+      await page.locator('input[name="otro"]').setInputFiles(pdf("premio.pdf"));
+      await expect(otros.getByRole("listitem")).toHaveCount(3);
+      await otros.getByRole("button", { name: "Quitar sobra.pdf" }).click();
+      // Lo que no se puede leer no entra, ni pasa del tope
+      await page.locator('input[name="otro"]').setInputFiles({ name: "web.html", mimeType: "text/html", buffer: Buffer.from("<p>") });
+      await expect(otros.getByRole("alert")).toContainText("web.html no vale aquí");
+      await page.locator('input[name="otro"]').setInputFiles(["a", "b", "c", "d"].map((n) => pdf(`${n}.pdf`)));
+      await expect(otros.getByRole("alert")).toContainText("Como mucho, 5: ya hay 2 y has elegido 4 más.");
+      await expect(otros.getByRole("listitem")).toHaveCount(2);
+      await page.screenshot({ path: test.info().outputPath("formulario.png"), fullPage: true });
+
+      await page.getByRole("button", { name: "Enviar la candidatura" }).click();
+      await expect(page.getByRole("heading", { name: startup, exact: true })).toBeVisible({ timeout: 20_000 });
+
+      // Ella ve lo que ha mandado
+      for (const n of ["piloto.pdf", "ronda.pdf", "plan.pdf", "cartas.pdf", "premio.pdf"]) {
+        await expect(page.getByText(n, { exact: true })).toBeVisible();
+      }
+      await expect(page.getByText("Todavía no nos has mandado ningún documento.")).toHaveCount(0);
+
+      const [c] = await consultar<{ id: string }>("candidaturas", { contacto_email: `eq.${correo}` }, "id");
+      const docs = await consultar<{ tipo: string | null; nombre: string }>(
+        "candidatura_documentos",
+        { candidatura_id: `eq.${c.id}`, tipo: "not.is.null" },
+        "tipo,nombre",
+      );
+      expect(docs.map((d) => `${d.tipo}: ${d.nombre}`).sort()).toEqual([
+        "business_plan: Business plan · plan.pdf",
+        "deck: Deck · ronda.pdf",
+        "otro: cartas.pdf",
+        "otro: premio.pdf",
+        "prueba: Prueba del estadio · piloto.pdf",
+      ]);
+
+      // Y a IWL le llegan con su tipo
+      await context.clearCookies();
+      await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
+      const adjuntos = page.locator("#adjuntos");
+      await expect(adjuntos.getByRole("listitem")).toHaveCount(5);
+      await expect(adjuntos.getByRole("listitem").filter({ hasText: "ronda.pdf" })).toContainText("Deck · PDF");
+      await expect(adjuntos.getByRole("listitem").filter({ hasText: "premio.pdf" })).toContainText("Otro documento · PDF");
     } finally {
       await limpiar(correo);
     }

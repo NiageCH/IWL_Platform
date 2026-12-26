@@ -7,6 +7,35 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-25 · Varios adjuntos al presentarse · commit (este)
+
+**Qué cambió**
+- **Al presentarse se pueden adjuntar varios documentos**: la prueba del estadio, el deck, el business plan y hasta cinco más. La prueba sigue siendo obligatoria salvo en idea.
+- **Si algo falla al enviar, los archivos siguen elegidos.** Antes había que volver a buscarlos. Cada uno tiene su «Quitar».
+- **En el Embudo**, cada documento sale con su tipo.
+- **La mentora los ve todos** en la ficha de entrada, no solo la prueba. Ni el NDA ni las actas.
+- **Arreglado**: tras mandar su prueba, la candidata leía «Todavía no nos has mandado ningún documento». Ahora ve la lista de lo que envió.
+- **Una migración**, `20261230100000_ficha_con_adjuntos.sql`.
+- Guías de candidata y de mentor, y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **25 MB por archivo**, como en el resto, y **cinco «otros»** como mucho.
+- **Solo PDF, Word, Excel, PowerPoint, CSV, texto o imagen.** Antes valía cualquier archivo. Un vídeo del MVP ya no se puede adjuntar.
+- **La prueba del estadio es una sola**: el filtro apunta a un documento. Si tiene más, van en «Otros».
+- **Ella ve los nombres de lo que envió, pero no los abre** desde su enlace privado, que no lleva contraseña.
+- **Si el envío falla, lo subido se borra**, para que no salga dos veces al reintentar.
+
+**Qué necesito que decidas**
+1. ¿Aceptamos vídeo como prueba del estadio? Cabría hasta 25 MB. Hoy he dejado solo documentos e imágenes.
+
+**Estado**
+- Unitarias 381, RLS 397, tsc y eslint limpios.
+- Interfaz entera: 502 en verde, 6 saltadas, ningún fallo. Después corregí dos avisos del formulario y repetí las 38 pruebas de presentarse, adjuntos y subidas: en verde.
+- **Sin desplegar**, igual que las versiones de la propuesta. Entre las dos, dos migraciones: `20261229100000` y `20261230100000`.
+
+**Siguiente**
+- No queda nada pendiente de lo encargado el 25 dic. Falta tu respuesta a esto y a si se puede proponer el Acuerdo sin hoja de ruta.
+
 ## 2026-12-25 · Versiones de la propuesta de Acuerdo · commit (este)
 
 **Qué cambió**

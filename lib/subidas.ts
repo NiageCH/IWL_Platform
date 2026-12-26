@@ -17,6 +17,7 @@ export type ClaseSubida =
   | "documento"
   | "evidencia"
   | "candidata"
+  | "presentacion"
   | "reunion"
   | "cv"
   | "foto"
@@ -51,6 +52,8 @@ export const REGLAS: Record<ClaseSubida, Regla> = {
   documento: { maximo: 25 * MB, tipos: DOCUMENTOS, textoTipos: "PDF, Word, Excel, PowerPoint, CSV o imagen" },
   evidencia: { maximo: 25 * MB, tipos: null },
   candidata: { maximo: 25 * MB, tipos: null },
+  // Lo que se adjunta al presentarse: llega sin cuenta, así que solo lo que se puede leer
+  presentacion: { maximo: 25 * MB, tipos: DOCUMENTOS, textoTipos: "PDF, Word, Excel, PowerPoint, CSV o imagen" },
   reunion: { maximo: 25 * MB, tipos: null },
   cv: {
     maximo: 10 * MB,
@@ -69,6 +72,11 @@ export const REGLAS: Record<ClaseSubida, Regla> = {
 export function megas(bytes: number): string {
   const valor = bytes / MB;
   return `${new Intl.NumberFormat("es-ES", { maximumFractionDigits: valor < 10 ? 1 : 0 }).format(valor)} MB`;
+}
+
+/** Lo que pesa un archivo: «480 KB», «1,5 MB» */
+export function peso(bytes: number): string {
+  return bytes < MB ? `${Math.max(1, Math.round(bytes / 1024))} KB` : megas(bytes);
 }
 
 /** Lo que dice la pantalla antes de subir: «PDF o Word, hasta 10 MB.» */

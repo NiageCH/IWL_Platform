@@ -10,6 +10,7 @@ import { ESTADIOS } from "@/lib/estadios";
 import { DECISIONES } from "@/lib/comite";
 import { fecha } from "@/lib/utils";
 import { EnviarMensajeDescarte } from "@/components/formularios/correo";
+import { ADJUNTO, nombreArchivo } from "@/lib/adjuntos-candidatura";
 import { BotonAbrir } from "@/components/formularios/expediente";
 
 interface CompaniaEnEntrada extends Partial<DatosSocietarios> {
@@ -296,12 +297,20 @@ export function FichaEntradaMentor({ ficha }: { ficha: FichaEntrada }) {
           <dt className="text-metadato">Prueba del estadio</dt>
           <dd className="text-titular">
             {ficha.prueba && ficha.prueba_id ? (
-              <BotonAbrir documentoId={ficha.prueba_id}>{ficha.prueba.replace(/^Prueba del estadio · /, "")}</BotonAbrir>
+              <BotonAbrir documentoId={ficha.prueba_id}>{nombreArchivo(ficha.prueba)}</BotonAbrir>
             ) : (
               (ficha.prueba ?? "No adjuntó")
             )}
           </dd>
         </div>
+        {ficha.adjuntos.map((a) => (
+          <div key={a.id}>
+            <dt className="text-metadato">{ADJUNTO[a.tipo]}</dt>
+            <dd className="text-titular [overflow-wrap:anywhere]">
+              <BotonAbrir documentoId={a.id}>{nombreArchivo(a.nombre)}</BotonAbrir>
+            </dd>
+          </div>
+        ))}
         <div>
           <dt className="text-metadato">Comité</dt>
           <dd className="text-titular">

@@ -26,6 +26,11 @@ export function sumaSocios(socios: Socio[]): number {
   return Math.round(socios.reduce((s, x) => s + (Number.isFinite(x.pct) ? x.pct : 0), 0) * 100) / 100;
 }
 
+/** Lo que se dice cuando no suman 100. Lo dicen la pantalla, antes de subir nada, y la acción */
+export function textoSuma(socios: Socio[]): string {
+  return `Las partes tienen que sumar el 100 %. Ahora suman el ${String(sumaSocios(socios)).replace(".", ",")} %.`;
+}
+
 export function pctMujeres(socios: Socio[]): number {
   return sumaSocios(socios.filter((s) => s.mujer));
 }

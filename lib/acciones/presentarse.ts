@@ -18,8 +18,9 @@ import { clienteServicio } from "@/lib/supabase/servicio";
 import { completarNda, huecos, type DatosTextoNda } from "@/lib/nda-texto";
 import { guardarPdfAceptado, lugarDelNda, origen } from "@/lib/nda-servidor";
 import { comprobarFichero, sanear } from "@/lib/subidas";
-import { leerSubida } from "@/lib/subidas-servidor";
-import { SECTORES, leerPct, sumaCuadra, sumaSocios, type Socio } from "@/lib/candidatura-nueva";
+import { descartarSubida, leerSubida, subidasDe } from "@/lib/subidas-servidor";
+import { ADJUNTO, MAXIMO_ADJUNTOS, TIPOS_ADJUNTO, esTipoAdjunto, nombreGuardado, type TipoAdjunto } from "@/lib/adjuntos-candidatura";
+import { SECTORES, leerPct, sumaCuadra, textoSuma, type Socio } from "@/lib/candidatura-nueva";
 import type { SubidaPreparada } from "@/lib/acciones/subidas";
 import type { Json } from "@/lib/supabase/database.types";
 
@@ -210,19 +211,21 @@ async function borradorDe(token: string) {
 }
 
 /**
- * La dirección firmada para subir la prueba del estadio. Sin sesión: la
+ * La dirección firmada para subir un adjunto al presentarse. Sin sesión: la
  * autoriza el testigo de una candidatura en borrador, y la ruta la pone el
- * servidor, dentro de su carpeta.
+ * servidor, dentro de su carpeta y de la de su tipo.
  */
-export async function prepararSubidaPrueba(
+export async function prepararSubidaAdjunto(
   token: string,
+  tipo: TipoAdjunto,
   fichero: { nombre: string; tamano: number; tipo: string },
 ): Promise<SubidaPreparada> {
+  if (!esTipoAdjunto(tipo)) return { ok: false, error: "No sabemos qué documento es ese." };
   const c = await borradorDe(token);
   if (!c) return { ok: false, error: "Ese enlace ya no admite cambios. Escríbenos." };
-  const problema = comprobarFichero("candidata", fichero);
+  const problema = comprobarFichero("presentacion", fichero);
   if (problema) return { ok: false, error: problema };
-  const ruta = `${c.id}/prueba/${randomUUID()}-${sanear(fichero.nombre) || "prueba"}`;
+  const ruta = `${c.id}/${tipo}/${randomUUID()}-${sanear(fichero.nombre) || tipo}`;
   const { data, error: fallo } = await clienteServicio().storage.from("candidaturas").createSignedUploadUrl(ruta);
   if (fallo || !data) return { ok: false, error: "No se ha podido preparar la subida. Vuelve a intentarlo." };
   return { ok: true, bucket: "candidaturas", ruta, url: data.signedUrl };
@@ -238,7 +241,6 @@ const esquemaEnvio = z
     estadio: z.enum(ORDEN_ESTADIOS_TUPLA, { message: "Dinos en qué estadio estáis." }),
     recomendada_por: z.string().optional().transform((v) => (v ? v : null)),
     prueba: z.string().optional(),
-    prueba_nombre: z.string().optional(),
   })
   .superRefine((d, ctx) => {
     if (d.sector === "Otro" && !d.sector_otro) {
@@ -268,12 +270,59 @@ function sociosDe(formData: FormData): { socios: Socio[]; problema: string | nul
   }
   if (!socios.length) return { socios, problema: "Dinos quién tiene el capital: al menos un socio." };
   if (!sumaCuadra(socios)) {
-    return { socios, problema: `Las partes tienen que sumar el 100 %. Ahora suman el ${cifraPct(sumaSocios(socios))} %.` };
+    return { socios, problema: textoSuma(socios) };
   }
   return { socios, problema: null };
 }
 
-const cifraPct = (n: number) => String(n).replace(".", ",");
+interface AdjuntoLeido {
+  tipo: TipoAdjunto;
+  nombre: string;
+  ruta: string;
+  mime: string | null;
+  bytes: number;
+}
+
+/**
+ * Lo que ha adjuntado, comprobado contra lo que hay de verdad en Storage.
+ * Si uno no vale, no se registra ninguno: vuelve a enviarlos todos.
+ */
+async function adjuntosDe(
+  formData: FormData,
+  candidaturaId: string,
+  estadio: string,
+): Promise<{ adjuntos: AdjuntoLeido[] } | { tipo: TipoAdjunto; problema: string }> {
+  const servicio = clienteServicio();
+  const adjuntos: AdjuntoLeido[] = [];
+  for (const tipo of TIPOS_ADJUNTO) {
+    // En idea no hay prueba que valga: se pide quién la recomienda
+    if (tipo === "prueba" && estadio === "idea") continue;
+    const subidas = subidasDe(formData, tipo);
+    const problema =
+      subidas.length > MAXIMO_ADJUNTOS[tipo] ? `Son demasiados: como mucho, ${MAXIMO_ADJUNTOS[tipo]}.` : null;
+    if (problema) return { tipo, problema };
+    for (const s of subidas) {
+      const leido = await leerSubida(
+        servicio,
+        "candidaturas",
+        "presentacion",
+        s.ruta,
+        s.nombre || ADJUNTO[tipo],
+        `${candidaturaId}/${tipo}/`,
+      );
+      if ("error" in leido) {
+        await quitarSubidos(adjuntos);
+        return { tipo, problema: leido.error };
+      }
+      adjuntos.push({ tipo, nombre: leido.nombre, ruta: leido.ruta, mime: leido.tipo, bytes: leido.tamano });
+    }
+  }
+  return { adjuntos };
+}
+
+async function quitarSubidos(adjuntos: AdjuntoLeido[]) {
+  await Promise.all(adjuntos.map((a) => descartarSubida("candidaturas", a.ruta)));
+}
 
 export async function enviarCandidatura(formData: FormData): Promise<Resultado> {
   const validado = validar(esquemaEnvio, formData);
@@ -288,27 +337,34 @@ export async function enviarCandidatura(formData: FormData): Promise<Resultado> 
 
   const servicio = clienteServicio();
 
-  // La prueba: se comprueba lo subido y se registra en su expediente
-  let prueba: string | null = null;
-  if (datos.estadio !== "idea" && datos.prueba) {
-    const subido = await leerSubida(servicio, "candidaturas", "candidata", datos.prueba, datos.prueba_nombre || "Prueba", `${c.id}/prueba/`);
-    if ("error" in subido) return error(subido.error, { prueba: subido.error });
-    const { data: doc, error: falloDoc } = await servicio
+  // Los adjuntos: se comprueba lo subido y se registra en su expediente
+  const leidos = await adjuntosDe(formData, c.id, datos.estadio);
+  if ("problema" in leidos) return error(leidos.problema, { [leidos.tipo]: leidos.problema });
+  const { adjuntos } = leidos;
+
+  let registrados: Array<{ id: string; tipo: string | null }> = [];
+  if (adjuntos.length) {
+    const { data: docs, error: falloDocs } = await servicio
       .from("candidatura_documentos")
-      .insert({
-        candidatura_id: c.id,
-        // El tipo es lo que deja a su mentora abrirlo (REVISION, 24 dic)
-        tipo: "prueba",
-        nombre: `Prueba del estadio · ${subido.nombre}`,
-        storage_path: subido.ruta,
-        mime: subido.tipo,
-        bytes: subido.tamano,
-      })
-      .select("id")
-      .single();
-    if (falloDoc || !doc) return error("No hemos podido guardar la prueba. Vuelve a intentarlo.");
-    prueba = doc.id;
+      .insert(
+        adjuntos.map((a) => ({
+          candidatura_id: c.id,
+          // El tipo es lo que deja a su mentora abrirlo (REVISION, 24 dic)
+          tipo: a.tipo,
+          nombre: nombreGuardado(a.tipo, a.nombre),
+          storage_path: a.ruta,
+          mime: a.mime,
+          bytes: a.bytes,
+        })),
+      )
+      .select("id, tipo");
+    if (falloDocs || !docs) {
+      await quitarSubidos(adjuntos);
+      return error("No hemos podido guardar los documentos. Vuelve a intentarlo.");
+    }
+    registrados = docs;
   }
+  const prueba = registrados.find((d) => d.tipo === "prueba")?.id ?? null;
 
   const { data: resultado, error: fallo } = await servicio
     .rpc("enviar_candidatura", {
@@ -324,6 +380,11 @@ export async function enviarCandidatura(formData: FormData): Promise<Resultado> 
     })
     .single<{ filtro: string; motivo: string | null }>();
   if (fallo || !resultado) {
+    // No se ha enviado: lo adjuntado se quita, o al reintentar saldría dos veces
+    if (registrados.length) {
+      await servicio.from("candidatura_documentos").delete().in("id", registrados.map((d) => d.id));
+      await quitarSubidos(adjuntos);
+    }
     if (fallo?.code === "P0001" || fallo?.code === "42501") return error(fallo.message);
     return error("No hemos podido enviarla. Vuelve a intentarlo en un momento, y si sigue sin ir escríbenos.");
   }

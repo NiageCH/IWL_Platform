@@ -142,6 +142,16 @@ describe("abrir lo que adjunta una candidata", () => {
     expect(await filas(mentora)).toEqual([docs.prueba, docs.otro].sort());
   });
 
+  it("su ficha de entrada enumera lo que adjuntó ella, y no el NDA", async () => {
+    const mentora = await entrarComo(USUARIOS.mentorProducto);
+    const { data, error } = await mentora.rpc("ficha_entrada", { p_company: COMPANIAS.marea });
+    expect(error).toBeNull();
+    const ficha = data as { prueba_id: string; adjuntos: Array<{ id: string; tipo: string }> };
+    expect(ficha.prueba_id).toBe(docs.prueba);
+    // La prueba va en su sitio y no se repite
+    expect(ficha.adjuntos.map((a) => [a.id, a.tipo])).toEqual([[docs.otro, "otro"]]);
+  });
+
   it("el revisor de Niage y el lector externo no abren nada, aunque lean la compañía", async () => {
     for (const quien of [USUARIOS.revisorMareaRaiz, LECTOR]) {
       const cliente = await entrarComo(quien);
