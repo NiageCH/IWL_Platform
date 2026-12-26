@@ -115,6 +115,9 @@ add(M, "/presentarse", "sin cuenta", "Cuando algo falla, se dice cuál y no se b
 add(M, "/candidatura/<testigo>", "sin cuenta", "Adjuntar varios documentos",
     "Tras el NDA, elegir estadio MVP, adjuntar la prueba, un deck, un business plan y dos más. Poner los socios al 90 % y enviar; corregir y enviar.",
     "Con el 90 % dice que no suman y los archivos siguen elegidos. Enviada, ella ve la lista, y en el Embudo cada uno sale con su tipo. Sin la prueba no deja enviar, salvo en idea.")
+add(M, "/candidatura/<testigo>", "sin cuenta", "Un enlace a una demo como prueba",
+    "Tras el NDA, estadio MVP, sin archivo: pegar un vídeo de YouTube en «Enlace a una demo» y enviar. Abrirlo desde el Embudo.",
+    "Se envía sin documento. Con http:// lo rechaza. En el Embudo sale en el filtro y en «Lo que ha adjuntado», se abre en otra pestaña y queda en «Qué ha pasado».")
 add(M, "/presentarse", "sin cuenta", "Correo mal escrito",
     "Poner un correo sin arroba y enviar.",
     "Lo señala sin perder el resto de lo escrito.")
@@ -241,6 +244,9 @@ add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponerle el Acuerdo (com
 add(M, "/proyecto", "la fundadora", "Ver, comentar y aceptar la propuesta",
     "Entrar: el resumen dice «te ha propuesto el Acuerdo». En Programa, comentar y después «Aceptar la propuesta».",
     "Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")
+add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponer sin hoja de ruta",
+    "Con el Anexo relleno y la fundadora con cuenta, pero sin generar la hoja de ruta.",
+    "«Proponerle el Acuerdo» sale apagado, con «Falta generar la hoja de ruta» y un enlace al asistente. Generada, se enciende.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Volver a borrador para cambiarla",
     "Con la propuesta aceptada, «Volver a borrador para cambiarlo».",
     "Se puede editar otra vez; su aceptación se pierde y tendrá que aceptar la nueva. Entrando como ella: «IWL está preparando una propuesta nueva», con la última en solo lectura y su PDF.")

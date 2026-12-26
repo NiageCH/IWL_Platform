@@ -52,7 +52,7 @@ Después, cada acuerdo se puede **Pasar a tarea** o **Enlazar a un hito**. Si te
 
 ### Verificar su lista de entrada (mentor principal)
 
-1. Entra en la compañía. En su ficha está la lista, con lo que ella ha contestado. Arriba, en **Ficha de entrada**, lo que presentó: la prueba del estadio y, si los adjuntó, el deck, el business plan y otros. Pulsa el nombre para abrirlos; queda apuntado.
+1. Entra en la compañía. En su ficha está la lista, con lo que ella ha contestado. Arriba, en **Ficha de entrada**, lo que presentó: la prueba del estadio, que puede ser un documento o un enlace a una demo, y, si los adjuntó, el deck, el business plan y otros. Pulsa el nombre para abrirlos; queda apuntado.
 2. En cada «Ya lo tenemos», abre el archivo y pulsa **Verificar**, o **No basta**: escribe qué falta y pulsa **Enviar «no basta»**. El comentario es obligatorio, es lo que ella va a completar.
 
 ### Preparar la hoja de ruta (mentor principal)

@@ -4,6 +4,15 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-26 · Versiones y adjuntos: bien. Tus dos preguntas
+
+1. **Proponer el Acuerdo sin hoja de ruta: no.** La propuesta lleva las tres cosas: Acuerdo, Anexo y hoja de ruta. El botón de proponer queda desactivado con «Falta generar la hoja de ruta» y enlace al asistente, y la base tampoco lo deja.
+2. **Vídeo como prueba: mejor como enlace que como archivo.** Un vídeo de demostración rara vez cabe en 25 MB. Añade a /presentarse un campo opcional **«Enlace a una demo»** (YouTube, Vimeo, Loom, Drive o cualquier `https://`), que cuenta como prueba del estadio igual que un documento: con un documento **o** un enlace basta. En Embudo se ve con «Abrir» y queda en «Qué ha pasado» como los adjuntos. No subas vídeos al almacenamiento.
+
+Commit aparte. Después, nada más pendiente de la parte 2. Pon en la bitácora un resumen de todo lo que queda por desplegar.
+
+---
+
 ## 2026-12-25 · Pasos y cuenta automáticos: bien. Tus dos preguntas
 
 1. **Plazos del aviso «¿La llevamos a comité o la descartamos?»:** sí, 7 días para el aviso y 14 para vencido. Que se puedan cambiar en Administración → Programa, como el tope del diagnóstico.

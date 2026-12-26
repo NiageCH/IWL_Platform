@@ -11,6 +11,8 @@ export interface Adjunto {
   created_at: string;
   /** Para qué es: «Prueba del estadio», la petición a la que responde… */
   para: string;
+  /** Es un enlace y no un archivo: no tiene tipo ni tamaño */
+  esEnlace?: boolean;
 }
 
 /** El tipo, como se dice: «PDF», «Imagen», no `application/pdf` */
@@ -51,10 +53,18 @@ export function AdjuntosCandidatura({ adjuntos }: { adjuntos: Adjunto[] }) {
           <li key={a.id} className="flex flex-col gap-1 px-5 py-3">
             <span className="text-sm font-medium text-titular [overflow-wrap:anywhere]">{a.nombre}</span>
             <span className="text-xs text-metadato">
-              {a.para} · {tipoDeArchivo(a.mime, a.nombre)} · <span className="cifra">{tamano(a.bytes)}</span> · {fecha(a.created_at)}
+              {a.para} ·{" "}
+              {a.esEnlace ? (
+                "Enlace"
+              ) : (
+                <>
+                  {tipoDeArchivo(a.mime, a.nombre)} · <span className="cifra">{tamano(a.bytes)}</span>
+                </>
+              )}{" "}
+              · {fecha(a.created_at)}
             </span>
             <span>
-              <BotonAbrir documentoId={a.id}>Abrir</BotonAbrir>
+              {a.esEnlace ? <BotonAbrir enlaceId={a.id}>Abrir</BotonAbrir> : <BotonAbrir documentoId={a.id}>Abrir</BotonAbrir>}
             </span>
           </li>
         ))}

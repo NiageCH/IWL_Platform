@@ -243,25 +243,28 @@ export function CambiarEstadio({
   companyId,
   slug,
   opciones,
+  fijar = false,
 }: {
   companyId: string;
   slug: string;
   /** Los que quedan por encima del suyo: el estadio no baja */
   opciones: Estadio[];
+  /** Todavía no tiene ninguno: una ficha antigua */
+  fijar?: boolean;
 }) {
   return (
-    <Desplegable titulo="Cambiar el estadio">
+    <Desplegable titulo={fijar ? "Fijar el estadio" : "Cambiar el estadio"}>
       <Formulario accion={cambiarEstadio} className="gap-3">
         {(r) => (
           <>
             <input type="hidden" name="company_id" value={companyId} />
             <input type="hidden" name="slug" value={slug} />
             <p className="text-xs text-secundario">
-              Solo hacia arriba, cuando el proyecto ha avanzado: no tiene vuelta atrás. Queda en
-              el registro y se avisa a su mentor principal. Si sale de idea, lo que estaba por
-              construir pasa a por entregar.
+              {fijar
+                ? "En qué punto está hoy. Después solo cambia hacia arriba, así que elige bien. Queda en el registro y se avisa a su mentor principal."
+                : "Solo hacia arriba, cuando el proyecto ha avanzado: no tiene vuelta atrás. Queda en el registro y se avisa a su mentor principal. Si sale de idea, lo que estaba por construir pasa a por entregar."}
             </p>
-            <Campo etiqueta="Pasa a" obligatorio error={r.ok ? undefined : r.campos?.estadio}>
+            <Campo etiqueta={fijar ? "Estadio" : "Pasa a"} obligatorio error={r.ok ? undefined : r.campos?.estadio}>
               <Seleccion name="estadio" defaultValue="" required>
                 <option value="">Elige…</option>
                 {opciones.map((e) => (
@@ -275,7 +278,7 @@ export function CambiarEstadio({
               <AreaTexto name="motivo" rows={3} required />
             </Campo>
             <div>
-              <Boton>Cambiar el estadio</Boton>
+              <Boton>{fijar ? "Fijar el estadio" : "Cambiar el estadio"}</Boton>
             </div>
           </>
         )}

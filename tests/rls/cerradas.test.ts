@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, entrarComo, ponerHoja } from "./clientes";
 
 /**
  * Una compañía cerrada solo la lee dirección, venga la consulta de donde
@@ -104,7 +104,8 @@ beforeAll(async () => {
     committed_hours: 40,
     firmantes: [{ nombre: "Fundadora", apellidos: "De Prueba" }],
   }))!;
-  // Solo se comenta un Anexo propuesto
+  // Solo se comenta un Anexo propuesto, y no se propone sin hoja de ruta
+  await ponerHoja(compania);
   const propuesto = await servicio.from("annexes").update({ status: "propuesto" }).eq("id", anexo);
   if (propuesto.error) throw propuesto.error;
   await crear("annex_pillars", { annex_id: anexo, company_id: compania, pillar_id: pilar!.id });

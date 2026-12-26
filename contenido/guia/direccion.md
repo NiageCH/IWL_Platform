@@ -29,7 +29,7 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 
 1. En [Embudo](/embudo), el recorrido dice **dónde está cada una ahora**: Presentada, En revisión, Reunión, Comité de preselección, Preseleccionada, Comité de selección, Propuesta de Acuerdo y Seleccionada. Cada candidatura cuenta una sola vez, en el paso en que está.
 2. El NDA no es un paso: todas lo tienen aceptado, y en cada fila sale «NDA aceptado el …» con su **PDF**. Las que lo aceptaron y no han enviado la candidatura van aparte, debajo del recorrido; no cuentan todavía.
-3. Entra en la candidatura. En **Lo que ha adjuntado** pulsa **Abrir** en cada documento, o el nombre de la prueba en el filtro. Queda en **Qué ha pasado** quién lo abrió y cuándo.
+3. Entra en la candidatura. En **Lo que ha adjuntado** pulsa **Abrir** en cada documento, o el nombre de la prueba en el filtro. La prueba puede ser un documento o un enlace a una demo. Queda en **Qué ha pasado** quién lo abrió y cuándo.
 4. No la mueves tú: **cada paso avanza solo** con lo que haces. Abrirla la pasa a En revisión; proponerle la primera reunión, a Reunión; guardar el acta, a comité.
 5. Si el filtro la dejó en «no pasa» o en revisión manual, abre su decisión, escribe el **Motivo** y pulsa **Pasa el filtro** o **No pasa**. Queda registrado.
 6. Si un paso está mal, abre **Corregir el paso**, elige el bueno y escribe por qué. Es para arreglar un error, y solo entre los pasos de antes de la preselección.
@@ -55,11 +55,12 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 ### Proponer y firmar el Acuerdo
 
 1. En **Avisos**, pulsa **Proponer el Acuerdo**. Te lleva a **Programa y Anexo**, al Anexo.
-2. Abre **Proponerle el Acuerdo** y pulsa **Proponerle el Acuerdo**. A ella le llega un correo.
-3. Si comenta, te llega el aviso: responde con **Responder**.
-4. Si hay que cambiar algo, pulsa **Volver a borrador para cambiarlo**, cámbialo y propónselo otra vez. Mientras, ella sigue viendo la última. En la nueva se ve **qué ha cambiado**, y ella tiene que aceptarla aunque ya hubiera aceptado la anterior.
-5. La hoja de ruta va dentro: con la propuesta enviada no se cambia. Para hacerlo, también se vuelve a borrador.
-6. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
+2. Si dice **Falta generar la hoja de ruta**, pulsa **Generarla en el asistente**: sin ella no se puede proponer.
+3. Abre **Proponerle el Acuerdo** y pulsa **Proponerle el Acuerdo**. A ella le llega un correo.
+4. Si comenta, te llega el aviso: responde con **Responder**.
+5. Si hay que cambiar algo, pulsa **Volver a borrador para cambiarlo**, cámbialo y propónselo otra vez. Mientras, ella sigue viendo la última. En la nueva se ve **qué ha cambiado**, y ella tiene que aceptarla aunque ya hubiera aceptado la anterior.
+6. La hoja de ruta va dentro: con la propuesta enviada no se cambia. Para hacerlo, también se vuelve a borrador.
+7. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
 
 ### Cerrar una compañía
 

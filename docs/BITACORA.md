@@ -7,6 +7,38 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-26 · Sin hoja de ruta no se propone, y demo como prueba · commit (este)
+
+**Qué cambió**
+- **El Acuerdo no se propone sin hoja de ruta.** El botón sale apagado, con «Falta generar la hoja de ruta» y un enlace al asistente. La base tampoco lo deja.
+- **«Enlace a una demo» en el formulario de presentarse.** Con un documento o un enlace basta. Solo `https://`.
+- **En el Embudo**, la demo sale en el filtro y en «Lo que ha adjuntado», con «Abrir», y queda en «Qué ha pasado» quién la abrió.
+- **Dos migraciones**: `20261231100000_proponer_con_hoja.sql` y `20261231110000_demo_como_prueba.sql`.
+- Guías de candidata, dirección y mentor, `docs/AVISOS.md` y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **Vale cualquier hoja de ruta, también las de antes de los cuatro tramos.** El asistente no les genera otra, y se quedarían sin poder renovar.
+- **Lo que ya estaba propuesto sin hoja de ruta sigue su curso.** Solo se le pide si vuelve a borrador.
+- **«Fijar el estadio», en Programa.** Una ficha antigua puede no tener estadio, y sin él no hay hoja de ruta. Solo dirección.
+- **La mentora también abre la demo** desde la ficha de entrada. Ve de qué web es, no la dirección, y queda apuntado.
+- **En idea no se pide la demo**, igual que no se pide la prueba.
+- **No se comprueba que el enlace funcione.** El campo le pide a ella que mire que se abre sin permiso.
+
+**Qué necesito que decidas**
+- Nada nuevo.
+
+**Estado**
+- Unitarias 382, RLS 400, tsc y eslint limpios.
+- Interfaz entera: 504 en verde, 6 saltadas, ningún fallo.
+
+**Lo que queda por desplegar**
+- **Ya en producción**, según lo leído hoy sin tocar nada: todas las migraciones hasta `20261230100000`, y un despliegue de Vercel del 25 dic a las 21:39, posterior a los commits de versiones y adjuntos. Vercel no dice de qué commit salió, así que eso último lo deduzco por la hora.
+- **Falta en GitHub**: `origin/main` está en `d7bdd6c`. Quedan por subir `1b857c9` (versiones), `b9bc4f7` (adjuntos) y este.
+- **Falta en producción**: las dos migraciones de este commit y su código. Primero las migraciones: el código nuevo lee una columna que crea la segunda. El de ahora sigue funcionando con ellas puestas.
+
+**Siguiente**
+- De la parte 2 no queda nada pendiente.
+
 ## 2026-12-25 · Varios adjuntos al presentarse · commit (este)
 
 **Qué cambió**

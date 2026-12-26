@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, preseleccionar } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, preseleccionar, ponerHoja } from "./clientes";
 
 /**
  * El Anexo como propuesta de Acuerdo, la firma desde la compañía y el
@@ -181,6 +181,17 @@ describe("proponer el Anexo", () => {
 
     const { error: sinFirmantes } = await proponer(anexoAcel, []);
     expect(sinFirmantes?.message).toMatch(/quién firma/);
+  });
+
+  it("ni sin hoja de ruta, tampoco con la clave de servicio: va dentro de la propuesta", async () => {
+    const { error } = await proponer(anexoAcel);
+    expect(error?.message).toMatch(/Falta generar la hoja de ruta/);
+    const { error: servicio } = await clienteServicio()
+      .from("annexes")
+      .update({ firmantes: [{ nombre: "Fundadora de Prueba", calidad: "personal" }], status: "propuesto" })
+      .eq("id", anexoAcel);
+    expect(servicio?.message).toMatch(/Falta generar la hoja de ruta/);
+    await ponerHoja(acel);
   });
 
   it("propuesto, ella lo ve, la candidatura pasa a «Acuerdo propuesto» y ya no se edita", async () => {
@@ -416,6 +427,7 @@ describe("firmar el Acuerdo", () => {
     const { data: c } = await servicio.from("candidaturas").select("profile_id").eq("id", candCons).single();
     expect(c!.profile_id).toBe(segundaId);
 
+    await ponerHoja(cons);
     expect((await proponer(anexoCons, firmantes)).error).toBeNull();
   });
 

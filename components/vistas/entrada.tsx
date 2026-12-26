@@ -295,11 +295,12 @@ export function FichaEntradaMentor({ ficha }: { ficha: FichaEntrada }) {
         </div>
         <div>
           <dt className="text-metadato">Prueba del estadio</dt>
-          <dd className="text-titular">
+          <dd className="flex flex-wrap gap-2 text-titular">
+            {ficha.demo ? <BotonAbrir enlaceId={ficha.demo.id}>Demo en {ficha.demo.dominio.replace(/^www\./, "")}</BotonAbrir> : null}
             {ficha.prueba && ficha.prueba_id ? (
               <BotonAbrir documentoId={ficha.prueba_id}>{nombreArchivo(ficha.prueba)}</BotonAbrir>
             ) : (
-              (ficha.prueba ?? "No adjuntó")
+              (ficha.prueba ?? (ficha.demo ? null : "No adjuntó"))
             )}
           </dd>
         </div>

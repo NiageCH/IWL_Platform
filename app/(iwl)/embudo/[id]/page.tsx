@@ -91,7 +91,7 @@ export default async function FichaCandidatura({
    * presentarse, que no lleva autor, o con su cuenta. El NDA y las actas
    * los genera la plataforma y tienen su bloque.
    */
-  const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id, descartada_at").eq("id", id).maybeSingle();
+  const { data: suya } = await supabase.from("candidaturas").select("prueba_documento_id, prueba_enlace_id, descartada_at").eq("id", id).maybeSingle();
   const generados = new Set(
     [nda?.documento_id, ...actas.map((a) => a.documento?.id)].filter((x): x is string => Boolean(x)),
   );
@@ -115,6 +115,20 @@ export default async function FichaCandidatura({
                 ? ADJUNTO[d.tipo]
                 : "Adjunto",
     }));
+  // La demo va con lo adjuntado, y no con los demás enlaces: abrirla queda apuntado (REVISION, 26 dic)
+  const demo = enlaces.find((e) => e.id === suya?.prueba_enlace_id);
+  if (demo) {
+    adjuntos.unshift({
+      id: demo.id,
+      nombre: demo.url,
+      mime: null,
+      bytes: null,
+      created_at: demo.created_at,
+      para: "Prueba del estadio, demo",
+      esEnlace: true,
+    });
+  }
+  const otrosEnlaces = enlaces.filter((e) => e.id !== demo?.id);
 
   /*
    * Qué comité toca (REVISION, 23 dic): sin ficha, el de preselección;
@@ -354,13 +368,13 @@ export default async function FichaCandidatura({
           <AdjuntosCandidatura adjuntos={adjuntos} />
 
           <Bloque>
-            <TituloBloque accion={<Metadato>{enlaces.length}</Metadato>}>
+            <TituloBloque accion={<Metadato>{otrosEnlaces.length}</Metadato>}>
               Lo que ha mandado
             </TituloBloque>
             <div className="px-5 py-4">
               <EnlacesCandidatura
                 candidaturaId={c.id!}
-                enlaces={enlaces.map((e) => ({
+                enlaces={otrosEnlaces.map((e) => ({
                   id: e.id,
                   titulo: e.titulo,
                   url: e.url,

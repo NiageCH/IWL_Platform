@@ -54,6 +54,8 @@ export interface DatosFiltro {
   prueba: string | null;
   /** Para abrirla desde aquí, que es donde se decide «pasa / no pasa» (REVISION, 23 dic) */
   pruebaId: string | null;
+  /** El enlace a una demo, que vale igual que el documento (REVISION, 26 dic) */
+  demo: { id: string; dominio: string } | null;
   recomendadaPor: { id: string; nombre: string } | null;
   recomendacion: string | null;
   decision: { quien: string | null; motivo: string } | null;
@@ -94,11 +96,12 @@ export function BloqueFiltro({
           <dt className="text-metadato">En manos de mujeres</dt>
           <dd className="cifra text-titular">{d.mujeresPct === null ? "—" : `${cifra(d.mujeresPct)} %`}</dd>
           <dt className="text-metadato">Prueba del estadio</dt>
-          <dd className="text-titular">
+          <dd className="flex flex-wrap gap-2 text-titular">
+            {d.demo ? <BotonAbrir enlaceId={d.demo.id}>Demo en {d.demo.dominio}</BotonAbrir> : null}
             {d.prueba && d.pruebaId ? (
               <BotonAbrir documentoId={d.pruebaId}>{nombreArchivo(d.prueba)}</BotonAbrir>
             ) : (
-              (d.prueba ?? (d.recomendadaPor ? "No hace falta: es una idea" : "—"))
+              (d.prueba ?? (d.demo ? null : d.recomendadaPor ? "No hace falta: es una idea" : "—"))
             )}
           </dd>
           {d.recomendadaPor ? (

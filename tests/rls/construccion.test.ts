@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, registrarSesion, preseleccionar } from "./clientes";
+import { USUARIOS, clienteServicio, comiteDeSeleccion, entrarComo, registrarSesion, preseleccionar, ponerHoja } from "./clientes";
 
 /**
  * Sin Acuerdo no se trabaja, y entrar antes cuesta más equity.
@@ -68,6 +68,7 @@ beforeAll(async () => {
     .select("id")
     .single();
   anexo = a!.id;
+  await ponerHoja(compania);
 });
 
 afterAll(async () => {

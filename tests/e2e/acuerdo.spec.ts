@@ -85,6 +85,13 @@ test("se propone el Anexo, ella lo comenta y lo acepta, y el Acuerdo la pasa a i
     const temporal = "la-temporal-del-acuerdo-1";
     await ponerClave(CORREO, temporal);
 
+    // Sin hoja de ruta no se propone: el botón, apagado, con el camino al asistente (REVISION, 26 dic)
+    await expect(page.getByRole("button", { name: "Proponerle el Acuerdo" })).toBeDisabled();
+    await expect(page.getByText(/Falta generar la hoja de ruta/)).toBeVisible();
+    await page.getByRole("link", { name: "Generarla en el asistente" }).click();
+    await page.locator("#asistente-hoja").getByRole("button", { name: "Generar la hoja de ruta" }).click();
+    await expect(page.getByText(/Falta generar la hoja de ruta/)).toHaveCount(0);
+
     await page.getByText("Proponerle el Acuerdo", { exact: true }).first().click();
     const propuesta = page.locator("form", { has: page.getByRole("button", { name: "Proponerle el Acuerdo" }) });
     await expect(propuesta.getByLabel(/Firman a título personal/)).toHaveValue(PERSONA);

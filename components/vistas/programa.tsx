@@ -71,9 +71,10 @@ export async function VistaPrograma({
       .order("created_at", { ascending: false }),
   ]);
 
-  const [seguimiento, lista] = await Promise.all([
+  const [seguimiento, lista, { count: etapas }] = await Promise.all([
     leerSeguimiento(companyId),
     coordina ? leerListaEntrada(companyId) : Promise.resolve(null),
+    supabase.from("roadmap_stages").select("id", { count: "exact", head: true }).eq("company_id", companyId),
   ]);
 
   const copias = leerVersiones(versiones.data ?? []);
@@ -83,12 +84,21 @@ export async function VistaPrograma({
   const listaHitos = hitos.data ?? [];
   // La base no deja proponer con la lista a medio verificar (`annexes_guard_lista`)
   const porVerificar = lista ? resumenLista(lista.items).porVerificar : 0;
+  /*
+   * La propuesta lleva la hoja de ruta dentro (REVISION, 26 dic). Cuentan
+   * también las de antes de los tramos, como en la base.
+   */
+  const faltaHoja = etapas
+    ? null
+    : compania.entry_state
+      ? { texto: "Falta generar la hoja de ruta: va dentro de la propuesta.", accion: "Generarla en el asistente", href: "#asistente-hoja" }
+      : { texto: "Falta generar la hoja de ruta, y para eso hace falta el estadio de la compañía.", accion: "Ir al estadio", href: "#estadio" };
   const cumplidos = listaHitos.filter((h) => h.status === "cumplido").length;
   const queCondicionan = listaHitos.filter((h) => h.gates_investable);
 
   return (
     <div className="flex flex-col gap-6">
-      <Bloque>
+      <Bloque id="estadio" className="scroll-mt-48">
         <TituloBloque
           accion={
             <Metadato>
@@ -204,6 +214,7 @@ export async function VistaPrograma({
               esFundadora={resumen.permisos.esFundadora}
               versiones={copias}
               bloqueo={porVerificar ? `Faltan ${porVerificar} por verificar en la lista de entrada: hasta entonces no se puede proponer.` : null}
+              faltaHoja={faltaHoja}
             />
           </div>
 

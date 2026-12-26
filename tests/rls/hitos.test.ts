@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import postgres from "postgres";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, entrarComo, ponerHoja } from "./clientes";
 
 /**
  * Hitos: ella entrega con evidencia, el mentor valida (REVISION, 13 y 18 nov).
@@ -279,6 +279,7 @@ describe("efecto económico", () => {
   });
 
   it("con el Anexo propuesto quedan fijas, y van en su historial", async () => {
+    await ponerHoja(companyId);
     const proponer = await servicio
       .from("annexes")
       .update({ firmantes: [{ nombre: "Fundadora de Prueba", calidad: "personal" }], status: "propuesto" })

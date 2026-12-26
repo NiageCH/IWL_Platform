@@ -49,6 +49,15 @@ function primeraDireccion(texto: string): string | null {
   return dominio ? dominio[0] : null;
 }
 
+/** De dónde es un enlace: «youtube.com», sin el www */
+export function dominioDe(url: string): string {
+  try {
+    return new URL(url).hostname.replace(/^www\./, "");
+  } catch {
+    return url;
+  }
+}
+
 /** El mensaje cuando lo pegado no es un enlace de videollamada */
 export const ENLACE_REUNION_NO_VALE =
   "No reconozco ese enlace. Pégalo tal como lo copias de Meet, Zoom o Teams.";

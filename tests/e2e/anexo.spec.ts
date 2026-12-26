@@ -87,7 +87,23 @@ test("el Anexo se abre, se rellena, se propone, ella lo acepta y se firma", asyn
   await actualizar("profiles", { id: `eq.${ella}` }, { full_name: PERSONA });
   await insertar("company_members", { company_id: co.id, profile_id: ella, member_role: "fundadora" });
 
+  /*
+   * Una ficha antigua puede no tener estadio, y sin él no hay hoja de ruta
+   * que proponer: dirección lo fija aquí mismo y la genera.
+   */
+  await actualizar("companies", { id: `eq.${co.id}` }, { entry_state: null });
   await page.reload();
+  await expect(page.getByRole("button", { name: "Proponerle el Acuerdo" })).toBeDisabled();
+  await page.getByRole("link", { name: "Ir al estadio" }).click();
+  await page.getByText("Fijar el estadio", { exact: true }).first().click();
+  const estadio = page.locator("form", { has: page.locator('select[name="estadio"]') });
+  await estadio.locator('select[name="estadio"]').selectOption("facturando");
+  await estadio.locator('[name="motivo"]').fill("Factura desde hace un año, con tres clientes.");
+  await estadio.getByRole("button", { name: "Fijar el estadio" }).click();
+  await expect(page.getByRole("link", { name: "Generarla en el asistente" })).toBeVisible();
+  await page.locator("#asistente-hoja").getByRole("button", { name: "Generar la hoja de ruta" }).click();
+  await expect(page.getByText(/Falta generar la hoja de ruta/)).toHaveCount(0);
+
   await page.getByText("Proponerle el Acuerdo", { exact: true }).first().click();
   const propuesta = page.locator("form", { has: page.getByRole("button", { name: "Proponerle el Acuerdo" }) });
   // Con sociedad: firma quien la representa

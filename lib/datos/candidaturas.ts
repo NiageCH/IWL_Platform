@@ -1,3 +1,4 @@
+import { dominioDe } from "@/lib/enlaces";
 import { clienteServidor } from "@/lib/supabase/servidor";
 import { nombreCompleto } from "@/lib/etiquetas";
 import type { DatosFiltro } from "@/components/vistas/filtro";
@@ -233,7 +234,7 @@ export async function leerFiltro(id: string): Promise<DatosFiltro | null> {
   const { data: c } = await supabase
     .from("candidaturas")
     .select(
-      "id, filtro, filtro_motivo, sector, sector_otro, socios, liderazgo_femenino_pct, recomendacion, filtro_decision_motivo, prueba:candidatura_documentos!candidaturas_prueba_documento_id_fkey(id, nombre), recomienda:profiles!candidaturas_recomendada_por_fkey(id, full_name, last_name), decide:profiles!candidaturas_filtro_decidido_por_fkey(full_name, last_name)",
+      "id, filtro, filtro_motivo, sector, sector_otro, socios, liderazgo_femenino_pct, recomendacion, filtro_decision_motivo, prueba:candidatura_documentos!candidaturas_prueba_documento_id_fkey(id, nombre), demo:candidatura_enlaces!candidaturas_prueba_enlace_id_fkey(id, url), recomienda:profiles!candidaturas_recomendada_por_fkey(id, full_name, last_name), decide:profiles!candidaturas_filtro_decidido_por_fkey(full_name, last_name)",
     )
     .eq("id", id)
     .maybeSingle();
@@ -250,6 +251,7 @@ export async function leerFiltro(id: string): Promise<DatosFiltro | null> {
     mujeresPct: c.liderazgo_femenino_pct === null ? null : Number(c.liderazgo_femenino_pct),
     prueba: (c.prueba as unknown as { nombre: string } | null)?.nombre ?? null,
     pruebaId: (c.prueba as unknown as { id: string } | null)?.id ?? null,
+    demo: c.demo ? { id: c.demo.id, dominio: dominioDe(c.demo.url) } : null,
     recomendadaPor: recomienda ? { id: recomienda.id, nombre: nombreCompleto(recomienda.full_name, recomienda.last_name) } : null,
     recomendacion: c.recomendacion,
     decision: c.filtro_decision_motivo

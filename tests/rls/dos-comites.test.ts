@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { USUARIOS, clienteServicio, entrarComo } from "./clientes";
+import { USUARIOS, clienteServicio, entrarComo, ponerHoja } from "./clientes";
 
 /**
  * El proceso de los dos comités, de punta a punta (REVISION, 23 y 24 dic):
@@ -192,6 +192,7 @@ describe("de la candidatura al Acuerdo, por los dos comités", () => {
       .eq("titulo", "Acta del comité de selección firmada · entra");
     expect(ev).toHaveLength(1);
 
+    await ponerHoja(compania);
     expect((await proponer()).error).toBeNull();
   });
 

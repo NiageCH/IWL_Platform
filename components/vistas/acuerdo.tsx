@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { clienteServidor } from "@/lib/supabase/servidor";
 import { nombreCompleto } from "@/lib/etiquetas";
 import {
@@ -11,6 +12,7 @@ import {
   VolverABorrador,
 } from "@/components/formularios/acuerdo";
 import { EnviarAcceso } from "@/components/formularios/candidatura";
+import { Boton } from "@/components/ui/formulario";
 import { Metadato } from "@/components/ui/primitivas";
 import type { Situacion } from "@/lib/societario";
 import { fecha } from "@/lib/utils";
@@ -70,6 +72,7 @@ export async function PropuestaAcuerdo({
   esFundadora,
   versiones,
   bloqueo,
+  faltaHoja = null,
 }: {
   anexo: AnexoLeido;
   compania: Compania;
@@ -79,6 +82,8 @@ export async function PropuestaAcuerdo({
   versiones: VersionLeida[];
   /** Por qué todavía no se puede proponer, si hay algo que lo impide */
   bloqueo?: string | null;
+  /** Sin hoja de ruta no se propone (REVISION, 26 dic): qué hacer, y dónde */
+  faltaHoja?: { texto: string; accion: string; href: string } | null;
 }) {
   const supabase = await clienteServidor();
   const enEntrada = compania.tramo === "entrada";
@@ -170,7 +175,21 @@ export async function PropuestaAcuerdo({
         </p>
       ) : null}
 
-      {borrador && !bloqueo && (fundadoras.data ?? []).length ? (
+      {borrador && !bloqueo && faltaHoja && (fundadoras.data ?? []).length ? (
+        <div className="flex flex-col items-start gap-2">
+          <Boton type="button" disabled aria-describedby="falta-hoja">
+            Proponerle el Acuerdo
+          </Boton>
+          <p id="falta-hoja" className="text-sm text-cuerpo" role="status">
+            {faltaHoja.texto}{" "}
+            <Link href={faltaHoja.href} className="enlace text-acento-texto">
+              {faltaHoja.accion}
+            </Link>
+          </p>
+        </div>
+      ) : null}
+
+      {borrador && !bloqueo && !faltaHoja && (fundadoras.data ?? []).length ? (
         <div className="-mx-4 -mb-4">
           <ProponerAnexo
             id={anexo.id}
@@ -305,7 +324,24 @@ export async function BloqueEstadio({
   esAdmin: boolean;
 }) {
   const estadio = compania.entry_state as Estadio | null;
-  if (!estadio) return null;
+  /*
+   * Una ficha antigua puede no tener estadio, y sin él no hay hoja de ruta
+   * ni, por tanto, propuesta. Dirección lo fija aquí.
+   */
+  if (!estadio) {
+    return (
+      <div className="flex flex-col gap-2 border-t border-filete px-4 py-3">
+        <p className="text-sm text-secundario">
+          Sin estadio todavía. De él salen el programa, el plazo y la hoja de ruta.
+        </p>
+        {esAdmin ? (
+          <div className="-mx-4 -mb-3">
+            <CambiarEstadio companyId={compania.id} slug={compania.slug} opciones={estadiosPorEncima(null)} fijar />
+          </div>
+        ) : null}
+      </div>
+    );
+  }
   const supabase = await clienteServidor();
   const { data: cambio } = await supabase
     .from("activity_log")

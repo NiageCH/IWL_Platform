@@ -152,6 +152,34 @@ describe("abrir lo que adjunta una candidata", () => {
     expect(ficha.adjuntos.map((a) => [a.id, a.tipo])).toEqual([[docs.otro, "otro"]]);
   });
 
+  it("la mentora abre la demo que mandó como prueba, y ningún otro enlace", async () => {
+    const poner = async (titulo: string) =>
+      (await servicio
+        .from("candidatura_enlaces")
+        .insert({ candidatura_id: candidatura, titulo, url: `https://${titulo}.ejemplo.test/v` })
+        .select("id")
+        .single()).data!.id as string;
+    const demo = await poner("demo");
+    const otro = await poner("otro");
+    await servicio.from("candidaturas").update({ prueba_enlace_id: demo }).eq("id", candidatura);
+
+    const mentora = await entrarComo(USUARIOS.mentorProducto);
+    const { data: ficha } = await mentora.rpc("ficha_entrada", { p_company: COMPANIAS.marea });
+    // De dónde es, no la dirección: abrirla queda apuntado
+    expect((ficha as { demo: unknown }).demo).toEqual({ id: demo, dominio: "demo.ejemplo.test" });
+    const antes = (await eventos()).length;
+    expect((await mentora.rpc("abrir_enlace_candidatura", { p_enlace: demo }).single()).data).toMatchObject({
+      url: "https://demo.ejemplo.test/v",
+    });
+    expect(await eventos()).toHaveLength(antes + 1);
+    expect((await mentora.rpc("abrir_enlace_candidatura", { p_enlace: otro })).error?.code).toBe("42501");
+    for (const quien of [USUARIOS.revisorMareaRaiz, LECTOR]) {
+      const cliente = await entrarComo(quien);
+      expect((await cliente.rpc("abrir_enlace_candidatura", { p_enlace: demo })).error?.code, quien).toBe("42501");
+    }
+    expect((await clienteAnonimo().rpc("abrir_enlace_candidatura", { p_enlace: demo })).error).not.toBeNull();
+  });
+
   it("el revisor de Niage y el lector externo no abren nada, aunque lean la compañía", async () => {
     for (const quien of [USUARIOS.revisorMareaRaiz, LECTOR]) {
       const cliente = await entrarComo(quien);

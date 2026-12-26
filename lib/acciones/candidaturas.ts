@@ -618,6 +618,26 @@ export async function abrirDocumentoCandidata(
   return { ok: true, url: data.signedUrl };
 }
 
+/**
+ * Abrir el enlace a la demo de una candidatura. Quién puede lo decide la
+ * base, que también deja constancia, como con los documentos (REVISION, 26 dic).
+ */
+export async function abrirEnlaceCandidata(formData: FormData): Promise<Resultado & { url?: string }> {
+  const persona = await personaActual();
+  if (!persona) return error("Tu sesión ha caducado. Vuelve a entrar.");
+
+  const id = String(formData.get("enlace_id") ?? "");
+  if (!uuid.safeParse(id).success) return error("Falta saber cuál.");
+
+  const supabase = await clienteServidor();
+  const { data, error: fallo } = await supabase.rpc("abrir_enlace_candidatura", { p_enlace: id }).maybeSingle();
+  if (fallo || !data) {
+    return error(fallo?.code === "42501" ? "Ese enlace no lo puedes abrir." : "No se ha podido abrir el enlace.");
+  }
+  revalidatePath(`/embudo/${data.candidatura_id}`);
+  return { ok: true, url: data.url };
+}
+
 /** IWL pide algo que no está en la plantilla */
 const esquemaPeticion = z.object({
   candidatura_id: uuid,

@@ -235,3 +235,15 @@ export async function quitarSesiones(ids: Array<string | null | undefined>): Pro
     await sql.end();
   }
 }
+
+/**
+ * Una hoja de ruta mínima: sin ella no se propone el Acuerdo (REVISION, 26
+ * dic). La de verdad, con sus tramos e hitos, se prueba en ruta.test.ts.
+ * Se va con la compañía.
+ */
+export async function ponerHoja(company: string): Promise<void> {
+  const { error } = await clienteServicio()
+    .from("roadmap_stages")
+    .insert({ company_id: company, name: "Tramo de prueba", objective: "Probar", order_index: 9 });
+  if (error) throw new Error(error.message);
+}

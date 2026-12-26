@@ -163,6 +163,40 @@ describe("enviar la candidatura y el filtro", () => {
     expect((await enviar(data!.token, { p_prueba: doc })).error?.message).toMatch(/ya está enviada/);
   });
 
+  it("el enlace a una demo vale como prueba, sin documento; tiene que ser https", async () => {
+    const { data } = await aceptar(`rls.demo.${SELLO}@ejemplo.test`);
+    for (const malo of ["http://ejemplo.test/v", "javascript:alert(1)", "https://"]) {
+      expect((await enviar(data!.token, { p_demo: malo })).error?.message, malo).toMatch(/empezar por https/);
+    }
+    const { data: r, error } = await enviar(data!.token, { p_demo: "https://www.youtube.com/watch?v=abc" });
+    expect(error).toBeNull();
+    expect(r).toEqual({ filtro: "pasa", motivo: null });
+    const { data: c } = await servicio
+      .from("candidaturas")
+      .select("prueba_documento_id, enlace:candidatura_enlaces!candidaturas_prueba_enlace_id_fkey(id, url)")
+      .eq("id", data!.candidatura_id)
+      .single();
+    expect(c!.prueba_documento_id).toBeNull();
+    const enlace = c!.enlace as unknown as { id: string; url: string };
+    expect(enlace.url).toBe("https://www.youtube.com/watch?v=abc");
+
+    // IWL lo abre y queda apuntado, y con eso empieza la revisión; una fundadora ajena, no
+    const ajena = await entrarComo(USUARIOS.fundadoraVega);
+    expect((await ajena.rpc("abrir_enlace_candidatura", { p_enlace: enlace.id })).error?.code).toBe("42501");
+    const equipo = await entrarComo(USUARIOS.equipoIwl);
+    const { data: abierto } = await equipo.rpc("abrir_enlace_candidatura", { p_enlace: enlace.id }).single();
+    expect(abierto).toEqual({ url: enlace.url, candidatura_id: data!.candidatura_id });
+    const { data: ev } = await servicio
+      .from("candidatura_eventos")
+      .select("titulo")
+      .eq("candidatura_id", data!.candidatura_id)
+      .eq("tipo", "documento");
+    expect(ev).toHaveLength(1);
+    expect(ev![0].titulo).toMatch(/abrió «Enlace a una demo · www\.youtube\.com»$/);
+    const { data: despues } = await servicio.from("candidaturas").select("estado").eq("id", data!.candidatura_id).single();
+    expect(despues!.estado).toBe("en_revision");
+  });
+
   it("los socios tienen que sumar el 100 %", async () => {
     const { data } = await aceptar(`rls.suma.${SELLO}@ejemplo.test`);
     const doc = await prueba(data!.candidatura_id);
@@ -271,7 +305,7 @@ describe("«Otro» no se salta las demás reglas", () => {
         select filtro from app.filtro_candidatura(
           'Otro', ${estadio}::estado_entrada, '[{"nombre":"Ana","pct":100,"mujer":true}]'::jsonb,
           ${prueba ? "00000000-0000-0000-0000-000000000001" : null}::uuid,
-          ${recomendada ? "00000000-0000-0000-0000-000000000002" : null}::uuid)`;
+          ${recomendada ? "00000000-0000-0000-0000-000000000002" : null}::uuid, null)`;
       return fila.filtro as string;
     } finally {
       await sql.end();

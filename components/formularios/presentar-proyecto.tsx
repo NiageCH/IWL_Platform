@@ -43,6 +43,7 @@ export function PresentarProyecto({
   const [estadio, setEstadio] = useState<Estadio | "">("");
   const [filas, setFilas] = useState<FilaSocio[]>([{ clave: 1, nombre: "", pct: "", mujer: true }]);
   const [adjuntos, setAdjuntos] = useState<Record<TipoAdjunto, File[]>>({ prueba: [], deck: [], business_plan: [], otro: [] });
+  const [demo, setDemo] = useState("");
   const { progreso, conSubidas } = useSubidas();
   // Los que ha cambiado desde el último envío: su aviso de entonces ya no vale
   const [cambiados, setCambiados] = useState<TipoAdjunto[]>([]);
@@ -74,8 +75,8 @@ export function PresentarProyecto({
       accion={async (formData) => {
         setCambiados([]);
         // Antes de subir nada, lo que se puede saber aquí: subir para que luego lo rechacen es tiempo perdido
-        if (estadio !== "idea" && !adjuntos.prueba.length) {
-          const falta = "Adjunta la prueba del estadio.";
+        if (estadio !== "idea" && !adjuntos.prueba.length && !demo.trim()) {
+          const falta = "Adjunta la prueba del estadio o pon el enlace a una demo.";
           return { ok: false, error: falta, campos: { prueba: falta } };
         }
         if (socios.length && !sumaCuadra(socios)) {
@@ -161,16 +162,25 @@ export function PresentarProyecto({
               </Seleccion>
             </Campo>
           ) : estadio ? (
-            <ListaArchivos
-              name="prueba"
-              etiqueta={ADJUNTO.prueba}
-              ayuda={`Algo que muestre el MVP, el piloto o la facturación: capturas, el acuerdo de piloto, una factura. ${textoLimite("presentacion")}`}
-              obligatorio
-              clase="presentacion"
-              ficheros={adjuntos.prueba}
-              alCambiar={poner("prueba")}
-              error={r.ok || cambiados.includes("prueba") ? undefined : r.campos?.prueba}
-            />
+            <div className="flex flex-col gap-4">
+              <ListaArchivos
+                name="prueba"
+                etiqueta={ADJUNTO.prueba}
+                ayuda={`Algo que muestre el MVP, el piloto o la facturación: capturas, el acuerdo de piloto, una factura. ${textoLimite("presentacion")} Con un documento o un enlace a una demo basta.`}
+                obligatorio={!demo.trim()}
+                clase="presentacion"
+                ficheros={adjuntos.prueba}
+                alCambiar={poner("prueba")}
+                error={r.ok || cambiados.includes("prueba") || demo.trim() ? undefined : r.campos?.prueba}
+              />
+              <Campo
+                etiqueta="Enlace a una demo"
+                ayuda="Si lo que tienes es un vídeo, mejor así: YouTube, Vimeo, Loom, Drive o cualquier dirección https://. Comprueba que se abre sin pedir permiso"
+                error={r.ok ? undefined : r.campos?.demo}
+              >
+                <Texto name="demo" inputMode="url" placeholder="https://" value={demo} onChange={(e) => setDemo(e.currentTarget.value)} />
+              </Campo>
+            </div>
           ) : null}
 
           <fieldset className="flex flex-col gap-3" aria-describedby="suma-socios">

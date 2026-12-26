@@ -370,6 +370,11 @@ describe("la hoja de ruta en cuatro tramos", () => {
         evidence_path: `${COMPANIAS.vega}/evidencia/x.pdf`,
         evidence_name: "x.pdf",
       });
+      // Con su hoja de ruta: sin ella se queda en lo primero que falta
+      const hoja = await servicio
+        .from("roadmap_stages")
+        .insert({ company_id: COMPANIAS.vega, name: "Tramo de prueba", objective: "Probar", order_index: 9 });
+      expect(hoja.error).toBeNull();
       expect((await admin.from("annexes").update({ status: "propuesto" }).eq("id", anexo!.id)).error?.message).toMatch(
         /Faltan 1 por verificar/,
       );

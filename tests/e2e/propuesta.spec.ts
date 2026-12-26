@@ -59,6 +59,16 @@ test("la propuesta cambia: ella ve la última, qué ha cambiado, y acepta solo l
     await insertar("company_members", { company_id: compania, profile_id: cuenta, member_role: "fundadora" });
     await actualizar("milestones", { company_id: `eq.${compania}`, origin: "eq.societario" }, { due_date: "2027-03-01" });
 
+    await insertar("roadmap_stages", {
+      company_id: compania,
+      name: "De idea a MVP",
+      objective: "Validar",
+      order_index: 1,
+      tramo: 1,
+      starts_on: "2027-01-01",
+      ends_on: "2027-06-30",
+    });
+
     // La primera propuesta, puesta por fuera: proponer tiene su prueba en acuerdo.spec.ts
     const anexo = await insertar<{ id: string }>("annexes", {
       company_id: compania,
@@ -83,11 +93,11 @@ test("la propuesta cambia: ella ve la última, qué ha cambiado, y acepta solo l
 
     // Dirección la devuelve a borrador
     await entrarComo(page, USUARIOS.admin, `/cartera/${nacida.slug}/programa`);
-    // Con la propuesta enviada no se genera la hoja de ruta: la base lo rechazaría
-    await expect(page.getByText(/se envió sin hoja de ruta/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Generar la hoja de ruta" })).toHaveCount(0);
+    // Con la propuesta enviada la hoja de ruta no se cambia, y se dice cómo
+    await page.goto(`/cartera/${nacida.slug}/ruta`);
+    await expect(page.getByText(/va en la propuesta de Acuerdo que ya tiene ella/)).toBeVisible();
+    await page.getByRole("link", { name: "devuelve la propuesta a borrador" }).click();
     await page.getByRole("button", { name: "Volver a borrador para cambiarlo" }).click();
-    await expect(page.getByRole("button", { name: "Generar la hoja de ruta" })).toBeVisible();
     const cifras = page.locator("form", { has: page.locator('input[name="duration_months"]') });
     await expect(cifras).toBeVisible();
 

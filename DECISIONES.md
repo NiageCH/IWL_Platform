@@ -2239,3 +2239,11 @@ Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguí
 - **Los archivos elegidos viven en la pantalla, no en el `<input>`** (`ListaArchivos`). El navegador vacía ese control cuando el envío falla y no deja reponerlo.
 - **Si el envío falla, lo subido se quita.** Si no, al reintentar saldría todo dos veces.
 - **El tipo es lo que autoriza a la mentora.** Lo que genera la plataforma —NDA, actas— no lo lleva, y por eso no le sale.
+
+## 2026-12-26 · Hoja de ruta para proponer, y demo como prueba
+
+- **Sin hoja de ruta no se propone el Acuerdo.** Lo impide `guard_estado_anexo`, también sin sesión. Se mira al pasar de borrador a propuesto: lo que ya estaba enviado sigue su curso.
+- **Cuenta cualquier hoja, no solo la de cuatro tramos.** A las compañías con etapas de antes el asistente no les genera otra; pedir tramos las dejaría sin poder renovar.
+- **El vídeo entra como enlace, no como archivo.** Un documento o un enlace, con uno basta. `candidaturas.prueba_enlace_id` apunta al enlace igual que `prueba_documento_id` al documento. No se mira el tipo del enlace, porque ese campo lo escribe IWL a mano.
+- **La demo se abre por su id y deja constancia**, como un adjunto. La mentora ve de qué web es, no la dirección. Los demás enlaces de la candidatura siguen siendo solo de IWL.
+- **Solo `https://`**, y lo comprueba la base. No se comprueba que el enlace funcione.

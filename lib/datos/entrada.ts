@@ -106,6 +106,8 @@ export interface FichaEntrada {
    * firmaba la ruta al pintar la ficha, sin rastro.
    */
   prueba_id: string | null;
+  /** El enlace a una demo, si lo mandó como prueba */
+  demo: { id: string; dominio: string } | null;
   /** Lo demás que adjuntó ella: deck, business plan y otros */
   adjuntos: Array<{ id: string; nombre: string; tipo: TipoAdjunto }>;
   comite: { fecha: string; decision: string; estadio: Estadio | null; estadio_propuesto: Estadio | null } | null;

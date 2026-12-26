@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalizarEnlace } from "./enlaces";
+import { dominioDe, normalizarEnlace } from "./enlaces";
 
 describe("un enlace pegado", () => {
   it("sin esquema, se le pone https", () => {
@@ -30,5 +30,12 @@ O marca: (ES) +34 900 000 000 PIN: 123`;
     expect(normalizarEnlace("meet")).toBeNull();
     expect(normalizarEnlace("javascript:alert(1)")).toBeNull();
     expect(normalizarEnlace("ftp://ejemplo.es/x")).toBeNull();
+  });
+});
+
+describe("de dónde es un enlace", () => {
+  it("el dominio, sin el www", () => {
+    expect(dominioDe("https://www.youtube.com/watch?v=abc")).toBe("youtube.com");
+    expect(dominioDe("https://drive.google.com/file/d/1")).toBe("drive.google.com");
   });
 });

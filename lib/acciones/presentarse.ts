@@ -231,6 +231,12 @@ export async function prepararSubidaAdjunto(
   return { ok: true, bucket: "candidaturas", ruta, url: data.signedUrl };
 }
 
+/** El enlace a la demo, completo; nulo si no es una dirección https */
+function enlaceDemo(texto: string): string | null {
+  const url = normalizarEnlace(texto);
+  return url && url.startsWith("https://") ? url : null;
+}
+
 const esquemaEnvio = z
   .object({
     token: z.string().trim().min(10),
@@ -241,6 +247,7 @@ const esquemaEnvio = z
     estadio: z.enum(ORDEN_ESTADIOS_TUPLA, { message: "Dinos en qué estadio estáis." }),
     recomendada_por: z.string().optional().transform((v) => (v ? v : null)),
     prueba: z.string().optional(),
+    demo: texto(500),
   })
   .superRefine((d, ctx) => {
     if (d.sector === "Otro" && !d.sector_otro) {
@@ -249,8 +256,12 @@ const esquemaEnvio = z
     if (d.estadio === "idea" && !d.recomendada_por) {
       ctx.addIssue({ code: "custom", path: ["recomendada_por"], message: "En idea, ¿quién de IWL os recomienda?" });
     }
-    if (d.estadio !== "idea" && !d.prueba) {
-      ctx.addIssue({ code: "custom", path: ["prueba"], message: "Adjunta la prueba del estadio." });
+    // Un documento o un enlace a una demo: con uno basta (REVISION, 26 dic)
+    if (d.estadio !== "idea" && !d.prueba && !d.demo) {
+      ctx.addIssue({ code: "custom", path: ["prueba"], message: "Adjunta la prueba del estadio o pon el enlace a una demo." });
+    }
+    if (d.estadio !== "idea" && d.demo && !enlaceDemo(d.demo)) {
+      ctx.addIssue({ code: "custom", path: ["demo"], message: "Ese enlace no vale. Pégalo entero, empezando por https://." });
     }
   });
 
@@ -376,6 +387,7 @@ export async function enviarCandidatura(formData: FormData): Promise<Resultado> 
       p_estadio: datos.estadio,
       p_socios: socios as unknown as Json,
       p_prueba: prueba as string,
+      ...(datos.estadio !== "idea" && datos.demo ? { p_demo: enlaceDemo(datos.demo)! } : {}),
       p_recomendada: (datos.estadio === "idea" ? datos.recomendada_por : null) as string,
     })
     .single<{ filtro: string; motivo: string | null }>();

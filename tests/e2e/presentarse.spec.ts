@@ -119,7 +119,7 @@ test("adjunta deck, business plan y otros, y cada uno llega con su tipo", async 
       await page.getByRole("button", { name: "Quitar prueba-mvp.pdf" }).click();
       await page.getByRole("button", { name: "Enviar la candidatura" }).click();
       const prueba = page.getByRole("group", { name: "Prueba del estadio" });
-      await expect(prueba.getByRole("alert")).toHaveText("Adjunta la prueba del estadio.");
+      await expect(prueba.getByRole("alert")).toHaveText("Adjunta la prueba del estadio o pon el enlace a una demo.");
       await page.locator('input[name="prueba"]').setInputFiles(pdf("piloto.pdf"));
       // Con el archivo ya puesto, el aviso se va
       await expect(prueba.getByRole("alert")).toHaveCount(0);
@@ -138,7 +138,6 @@ test("adjunta deck, business plan y otros, y cada uno llega con su tipo", async 
       await page.locator('input[name="otro"]').setInputFiles(["a", "b", "c", "d"].map((n) => pdf(`${n}.pdf`)));
       await expect(otros.getByRole("alert")).toContainText("Como mucho, 5: ya hay 2 y has elegido 4 más.");
       await expect(otros.getByRole("listitem")).toHaveCount(2);
-      await page.screenshot({ path: test.info().outputPath("formulario.png"), fullPage: true });
 
       await page.getByRole("button", { name: "Enviar la candidatura" }).click();
       await expect(page.getByRole("heading", { name: startup, exact: true })).toBeVisible({ timeout: 20_000 });
@@ -170,6 +169,47 @@ test("adjunta deck, business plan y otros, y cada uno llega con su tipo", async 
       await expect(adjuntos.getByRole("listitem")).toHaveCount(5);
       await expect(adjuntos.getByRole("listitem").filter({ hasText: "ronda.pdf" })).toContainText("Deck · PDF");
       await expect(adjuntos.getByRole("listitem").filter({ hasText: "premio.pdf" })).toContainText("Otro documento · PDF");
+    } finally {
+      await limpiar(correo);
+    }
+  });
+});
+
+test("el enlace a una demo vale como prueba, y abrirlo queda apuntado", async ({ page, context }) => {
+  const correo = `e2e.presenta.demo.${Date.now()}.${test.info().project.name}@ejemplo.test`;
+  const startup = `Demo Prueba ${Date.now()}`;
+  const demo = "https://demo.ejemplo.test/video";
+  await context.route("https://demo.ejemplo.test/**", (r) => r.fulfill({ body: "El vídeo", contentType: "text/html" }));
+  await conConvocatoria(async () => {
+    try {
+      await aceptarNda(page, startup, correo);
+      await presentar(page, { estadio: "mvp_sin_piloto", socios: [["Alba", "100", true]] });
+      await page.getByRole("button", { name: "Quitar prueba-mvp.pdf" }).click();
+
+      // Lo que no es https se dice, y lo escrito se queda
+      await page.getByLabel(/Enlace a una demo/).fill("http://demo.ejemplo.test/video");
+      await page.getByRole("button", { name: "Enviar la candidatura" }).click();
+      await expect(page.getByText("Ese enlace no vale. Pégalo entero, empezando por https://.").first()).toBeVisible();
+      await expect(page.getByLabel(/Enlace a una demo/)).toHaveValue("http://demo.ejemplo.test/video");
+
+      await page.getByLabel(/Enlace a una demo/).fill(demo);
+      await page.getByRole("button", { name: "Enviar la candidatura" }).click();
+      await expect(page.getByRole("heading", { name: startup, exact: true })).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator("[data-filtro]")).toHaveCount(0);
+      await expect(page.getByRole("link", { name: "Enlace a una demo" })).toBeVisible();
+
+      const [c] = await consultar<{ id: string }>("candidaturas", { contacto_email: `eq.${correo}` }, "id");
+      await context.clearCookies();
+      await entrarComo(page, USUARIOS.admin, `/embudo/${c.id}`);
+      await expect(page.locator("#filtro").getByRole("button", { name: "Demo en demo.ejemplo.test" })).toBeVisible();
+      const fila = page.locator("#adjuntos").getByRole("listitem").filter({ hasText: demo });
+      await expect(fila).toContainText("Prueba del estadio, demo · Enlace");
+      const [pestana] = await Promise.all([context.waitForEvent("page"), fila.getByRole("button", { name: "Abrir" }).click()]);
+      await expect(pestana).toHaveURL(demo);
+      await pestana.close();
+      await expect(
+        page.locator("li").filter({ hasText: "Documento abierto" }).filter({ hasText: "abrió «Enlace a una demo · demo.ejemplo.test»" }),
+      ).toHaveCount(1, { timeout: 15_000 });
     } finally {
       await limpiar(correo);
     }

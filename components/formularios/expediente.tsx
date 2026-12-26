@@ -5,6 +5,7 @@ import { ExternalLink } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   abrirDocumentoCandidata,
+  abrirEnlaceCandidata,
   pedirDocumento,
 } from "@/lib/acciones/candidaturas";
 import {
@@ -31,10 +32,10 @@ import {
  */
 export function BotonAbrir({
   documentoId,
+  enlaceId,
   children,
   className,
-}: {
-  documentoId: string;
+}: ({ documentoId: string; enlaceId?: never } | { enlaceId: string; documentoId?: never }) & {
   children: ReactNode;
   className?: string;
 }) {
@@ -51,8 +52,9 @@ export function BotonAbrir({
           setFallo(null);
           const pestana = window.open("", "_blank");
           const datos = new FormData();
-          datos.set("documento_id", documentoId);
-          const r = await abrirDocumentoCandidata(datos);
+          // Un enlace a una demo se abre igual, y también queda apuntado (REVISION, 26 dic)
+          datos.set(enlaceId ? "enlace_id" : "documento_id", (enlaceId ?? documentoId)!);
+          const r = enlaceId ? await abrirEnlaceCandidata(datos) : await abrirDocumentoCandidata(datos);
           setAbriendo(false);
           if (r.ok && r.url) {
             if (pestana) {
