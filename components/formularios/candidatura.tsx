@@ -15,6 +15,7 @@ import {
   editarCandidatura,
   guardarAcuerdo,
   guardarSituacionCandidatura,
+  sacarEnlaceAcceso,
   volverAEnviarAcceso,
   quitarEnlace,
   reabrirCandidatura,
@@ -352,6 +353,66 @@ export function EnviarAcceso({ id, tieneCuenta }: { id: string; tieneCuenta: boo
               {tieneCuenta ? "Volver a enviar el acceso" : "Crear su cuenta y enviar el acceso"}
             </Boton>
           </div>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
+/**
+ * El enlace de un acceso retenido. En dos pasos, sacarlo y copiarlo, porque
+ * Safari no deja copiar al portapapeles después de esperar al servidor. No
+ * se cierra solo: no se vuelve a enseñar.
+ */
+export function EnlaceAcceso({ id }: { id: string }) {
+  const [url, setUrl] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <Formulario
+      accion={async (datos) => {
+        const r = await sacarEnlaceAcceso(datos);
+        if (r.ok && r.url) {
+          setUrl(r.url);
+          setCopiado(false);
+        }
+        return r;
+      }}
+      className="gap-2"
+    >
+      {() => (
+        <>
+          <input type="hidden" name="id" value={id} />
+          <div>
+            <button type="submit" className="accion text-xs">
+              {url ? "Sacar otro enlace" : "Sacar el enlace para copiarlo"}
+            </button>
+          </div>
+          {url ? (
+            <>
+              <div className="flex items-center gap-2">
+                <code
+                  aria-label="Su enlace de acceso"
+                  className="min-w-0 flex-1 truncate rounded-md border border-filete bg-hundido px-3 py-2 text-xs text-secundario"
+                >
+                  {url}
+                </code>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await navigator.clipboard.writeText(url);
+                    setCopiado(true);
+                  }}
+                  className="boton-marca shrink-0 px-4 py-2 text-xs"
+                >
+                  {copiado ? "Copiado" : "Copiar"}
+                </button>
+              </div>
+              <p className="text-xs text-metadato">
+                Dáselo solo a ella: quien lo abra elige la contraseña de su cuenta. Vale una vez y caduca en una
+                hora. Si sacas otro, este deja de valer.
+              </p>
+            </>
+          ) : null}
         </>
       )}
     </Formulario>

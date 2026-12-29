@@ -54,19 +54,23 @@ export async function leerModoPruebas(): Promise<ModoPruebas> {
  * Lo que solo se puede preparar al enviar y no se guarda: el enlace para
  * fijar la contraseña. Se genera en cada intento, nuevo.
  */
-async function preparar(evento: Evento, datos: DatosCorreo, para: Destinatario): Promise<DatosCorreo> {
-  if (evento !== "acceso_dado" && evento !== "recuperar_contrasena") return datos;
-  // Quien la olvidó ve «Elige tu nueva contraseña»; quien estrena cuenta, la de siempre
-  const siguiente = evento === "recuperar_contrasena" ? "/cambiar-contrasena?recuperar=1" : "/cambiar-contrasena";
+export async function enlaceDeAcceso(correo: string, siguiente = "/cambiar-contrasena"): Promise<string> {
   const { data, error } = await clienteServicio().auth.admin.generateLink({
     type: "recovery",
-    email: para.correo,
+    email: correo,
     options: { redirectTo: `${direccionBase()}/auth/confirmar?siguiente=${encodeURIComponent(siguiente)}` },
   });
   if (error || !data.properties?.action_link) {
     throw new Error(`no se ha podido preparar su enlace de acceso: ${error?.message ?? "sin enlace"}`);
   }
-  return { ...datos, enlace: data.properties.action_link, correo: para.correo };
+  return data.properties.action_link;
+}
+
+async function preparar(evento: Evento, datos: DatosCorreo, para: Destinatario): Promise<DatosCorreo> {
+  if (evento !== "acceso_dado" && evento !== "recuperar_contrasena") return datos;
+  // Quien la olvidó ve «Elige tu nueva contraseña»; quien estrena cuenta, la de siempre
+  const siguiente = evento === "recuperar_contrasena" ? "/cambiar-contrasena?recuperar=1" : "/cambiar-contrasena";
+  return { ...datos, enlace: await enlaceDeAcceso(para.correo, siguiente), correo: para.correo };
 }
 
 /**

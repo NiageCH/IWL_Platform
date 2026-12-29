@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { clienteServidor } from "@/lib/supabase/servidor";
+import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
 import { nombreCompleto } from "@/lib/etiquetas";
 import {
   AceptarAnexo,
@@ -12,6 +12,8 @@ import {
   VolverABorrador,
 } from "@/components/formularios/acuerdo";
 import { EnviarAcceso } from "@/components/formularios/candidatura";
+import { LineaAcceso } from "@/components/vistas/acceso";
+import { leerAcceso } from "@/lib/datos/acceso-candidata";
 import { Boton } from "@/components/ui/formulario";
 import { Metadato } from "@/components/ui/primitivas";
 import type { Situacion } from "@/lib/societario";
@@ -110,6 +112,10 @@ export async function PropuestaAcuerdo({
       : Promise.resolve({ data: null }),
   ]);
 
+  const sinCuenta = !(fundadoras.data ?? []).length;
+  const acceso = candidatura.data ? await leerAcceso(candidatura.data.id) : null;
+  const esDireccion = borrador && (await personaActual())?.role === "admin_iwl";
+
   const firmantes = (Array.isArray(anexo.firmantes) ? anexo.firmantes : []) as Firmante[];
 
   return (
@@ -156,16 +162,26 @@ export async function PropuestaAcuerdo({
         </>
       ) : null}
 
-      {borrador && !(fundadoras.data ?? []).length ? (
+      {/*
+        El acceso se queda puesto mientras es un borrador, y no solo mientras
+        ella no tiene cuenta: crearla volvía falsa la condición y se llevaba
+        el formulario con su mensaje. Tampoco se quita si ya eligió su
+        contraseña: con una cuenta de antes, enlazarla pasa por las dos cosas
+        a la vez y no quedaba ni la línea (REVISION, 28 dic).
+      */}
+      {borrador && (sinCuenta || acceso) ? (
         <div className="flex flex-col gap-3">
-          <p className="text-sm text-cuerpo">
-            Para proponerle el Acuerdo, ella tiene que tener cuenta: es donde lo lee, lo comenta y
-            lo acepta.{" "}
-            {candidatura.data
-              ? "Todavía no la tiene."
-              : "Esta compañía no viene del Embudo: dale de alta a la fundadora en Administración → Personas, con el papel «Equipo fundador»."}
-          </p>
-          {candidatura.data ? <EnviarAcceso id={candidatura.data.id} tieneCuenta={false} /> : null}
+          {sinCuenta ? (
+            <p className="text-sm text-cuerpo">
+              Para proponerle el Acuerdo, ella tiene que tener cuenta: es donde lo lee, lo comenta y
+              lo acepta.{" "}
+              {candidatura.data
+                ? "Todavía no la tiene."
+                : "Esta compañía no viene del Embudo: dale de alta a la fundadora en Administración → Personas, con el papel «Equipo fundador»."}
+            </p>
+          ) : null}
+          {acceso ? <LineaAcceso acceso={acceso} esDireccion={esDireccion} /> : null}
+          {acceso?.candidaturaId && !acceso.cuenta?.contrasenaCambiada ? <EnviarAcceso id={acceso.candidaturaId} tieneCuenta={Boolean(acceso.cuenta)} /> : null}
         </div>
       ) : null}
 

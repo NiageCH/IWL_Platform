@@ -15,7 +15,8 @@ import { notificar, type ResultadoCorreo } from "@/lib/correo";
  */
 
 export type ResultadoAcceso =
-  | { ok: true; correo: string; envio: ResultadoCorreo["estado"] }
+  /** `apuntado`: si el correo quedó en `correos`. Si no, no hay nada que reintentar */
+  | { ok: true; correo: string; envio: ResultadoCorreo["estado"]; apuntado: boolean; error?: string }
   | { ok: false; motivo: string };
 
 /**
@@ -77,7 +78,14 @@ export async function enviarAcceso(candidaturaId: string, autor: string): Promis
     if (falloAcceso) {
       // La recién creada no se queda huérfana: sin acceso no sirve para nada
       if (nueva) await servicio.auth.admin.deleteUser(profileId);
-      return { ok: false, motivo: falloAcceso.message };
+      return {
+        ok: false,
+        // Una cuenta, una candidatura: lo dice la base, con su nombre de índice
+        motivo:
+          falloAcceso.code === "23505"
+            ? "la cuenta de ese correo ya está en otra candidatura. Cambia el correo de contacto de esta"
+            : falloAcceso.message.replace(/\.$/, ""),
+      };
     }
   }
 
@@ -87,7 +95,7 @@ export async function enviarAcceso(candidaturaId: string, autor: string): Promis
     { nombre: c.contacto_nombre, startup: c.nombre },
     { candidaturaId, companyId: c.company_id, autor },
   );
-  return { ok: true, correo, envio: envio.estado };
+  return { ok: true, correo, envio: envio.estado, apuntado: envio.id !== null, error: envio.error };
 }
 
 /** El mensaje de un descarte. `null` si no hay a quién o no hay mensaje */
@@ -135,9 +143,14 @@ export async function trasCerrarActa(actaId: string, autor: string): Promise<voi
   if (a.decision !== "preseleccionada" || !conFicha) return;
 
   let motivo: string | null = null;
+  let titulo = "No se ha podido crear su cuenta";
   try {
     const r = await enviarAcceso(a.candidatura_id, autor);
     if (!r.ok) motivo = r.motivo;
+    else if (!r.apuntado) {
+      titulo = "Tiene cuenta, pero su correo no se ha podido preparar";
+      motivo = r.error ?? "sin motivo";
+    }
   } catch (e) {
     motivo = e instanceof Error ? e.message : String(e);
   }
@@ -145,7 +158,7 @@ export async function trasCerrarActa(actaId: string, autor: string): Promise<voi
     await supabase.from("candidatura_eventos").insert({
       candidatura_id: a.candidatura_id,
       tipo: "nota",
-      titulo: "No se ha podido crear su cuenta",
+      titulo,
       detalle: `${motivo}. Se repite en «Qué ve ella».`,
       created_by: autor,
     });

@@ -211,6 +211,9 @@ add(M, "/embudo", "admin@iwl.test", "«Preseleccionadas», en el Embudo",
 add(M, "/cartera", "mentor@iwl.test", "«Preseleccionadas que mentorizas»",
     "Entrar como la mentora de una preseleccionada.",
     "Sale el bloque aparte, que no cuenta en nada. Desde la ficha abre todo lo que adjuntó ella (prueba, deck…), no el NDA ni las actas, y lo que abre queda en «Qué ha pasado».")
+add(M, "/embudo/<id>", "admin@iwl.test", "Cómo quedó su acceso",
+    "En «Qué ve ella», crear la cuenta o volver a enviar el acceso. Repetirlo con el modo pruebas puesto, y desde el bloque del Acuerdo de la compañía.",
+    "Sin recargar: cuándo salió y a quién, «Enviado», «Retenido por el modo pruebas» o «No ha salido» con «Reintentar», y si ya entró. Retenido, «Ver el correo» y, solo dirección, «Sacar el enlace para copiarlo».")
 add(M, "/embudo/<id>", "admin@iwl.test", "Comité de selección",
     "En la ficha de una preseleccionada, «Convocar el comité de selección», con lo obligatorio sin validar.",
     "Avisa «Faltan N documentos sin validar» y pide por qué se celebra igual; al equipo no le deja. Los miembros salen marcados como en el de preselección. Firmada con «Entra», a dirección le sale «Proponerle el Acuerdo»; con «No entra», pide el motivo y el mensaje.")

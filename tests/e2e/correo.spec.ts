@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
 import {
   USUARIOS,
-  actualizar,
   borrar,
   borrarCuenta,
+  conModoPruebas,
   consultar,
   correosRecibidos,
   crearCuenta,
@@ -112,25 +112,6 @@ test("darle cuenta para el due diligence le manda el enlace para elegir contrase
     if (cand?.profile_id) await borrarCuenta(correo);
   }
 });
-
-/**
- * El modo pruebas (REVISION, 21 nov). En local está apagado, para que las
- * demás pruebas lean sus correos; aquí se enciende y se deja como estaba,
- * por fuera del camino que se prueba.
- */
-async function conModoPruebas<T>(hacer: () => Promise<T>): Promise<T> {
-  const [antes] = await consultar<{ value: unknown }>("platform_settings", { key: "eq.correo_modo_pruebas" }, "value");
-  await actualizar(
-    "platform_settings",
-    { key: "eq.correo_modo_pruebas" },
-    { value: { activo: true, dominios: ["inceptionwlab.es", "niage.es"] } },
-  );
-  try {
-    return await hacer();
-  } finally {
-    await actualizar("platform_settings", { key: "eq.correo_modo_pruebas" }, { value: antes.value });
-  }
-}
 
 test("en modo pruebas, un correo de fuera queda retenido y se lee en Correos", async ({ page }) => {
   const correo = `e2e.retenido.${Date.now()}.${test.info().project.name}@ejemplo.test`;

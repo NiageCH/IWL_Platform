@@ -2247,3 +2247,11 @@ Desde el 22 de noviembre el NDA se acepta con una casilla al presentarse. Seguí
 - **El vídeo entra como enlace, no como archivo.** Un documento o un enlace, con uno basta. `candidaturas.prueba_enlace_id` apunta al enlace igual que `prueba_documento_id` al documento. No se mira el tipo del enlace, porque ese campo lo escribe IWL a mano.
 - **La demo se abre por su id y deja constancia**, como un adjunto. La mentora ve de qué web es, no la dirección. Los demás enlaces de la candidatura siguen siendo solo de IWL.
 - **Solo `https://`**, y lo comprueba la base. No se comprueba que el enlace funcione.
+
+## 2026-12-28 · El estado del acceso se lee del correo, y el enlace retenido lo saca dirección
+
+Luciana creó una cuenta desde el bloque del Acuerdo y no vio nada: tener cuenta volvía falsa la condición que envolvía el formulario, y el mensaje se iba con él.
+
+- **La línea sale del último `acceso_dado` en `correos`**, no de la respuesta del botón. Sigue ahí al recargar y la ve quien no pulsó. La frase está en `lib/acceso.ts`, y la usan la ficha, el Acuerdo y el alta paso a paso.
+- **«Acceso enviado» solo se dice de uno que salió.** De un retenido o un fallo se dice «Acceso del … para …», con su estado al lado.
+- **El enlace de un retenido se genera al pedirlo y no se guarda.** Quien lo tiene elige la contraseña de esa cuenta: por eso es solo de dirección, solo mientras ella no haya elegido la suya, y queda en «Qué ha pasado» antes de generarse.

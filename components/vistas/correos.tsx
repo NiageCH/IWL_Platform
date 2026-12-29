@@ -18,7 +18,7 @@ function EstadoCorreo({ estado }: { estado: FilaCorreo["estado"] }) {
 }
 
 /** El correo como le habría llegado: para leer un retenido, o comprobar uno enviado */
-function VerCorreo({ c }: { c: FilaCorreo }) {
+export function VerCorreo({ c }: { c: FilaCorreo }) {
   return (
     <details className="text-xs">
       <summary className="accion inline-flex cursor-pointer">Ver el correo</summary>

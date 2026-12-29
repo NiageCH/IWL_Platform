@@ -1,5 +1,6 @@
 import { nombreCompleto, nombrePersona } from "@/lib/etiquetas";
 import type { DatosAviso } from "@/lib/avisos";
+import type { EstadoEnvio } from "@/lib/acceso";
 import { describirSituacion, type DatosSocietarios } from "@/lib/societario";
 import { cache } from "react";
 import { revisionDe, type Estadio } from "@/lib/estadios";
@@ -77,7 +78,7 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
         .order("created_at", { ascending: false }),
       supabase
         .from("correos")
-        .select("candidatura_id, estado, created_at, enviado_at, destinatario")
+        .select("candidatura_id, estado, error, created_at, enviado_at, destinatario")
         .in("candidatura_id", ids)
         .eq("evento", "acceso_dado")
         .order("created_at", { ascending: false }),
@@ -133,7 +134,12 @@ async function datosDeCandidaturas(supabase: Cliente, ids: string[]) {
         candidaturaId: id,
       },
       acceso: acceso
-        ? { estado: acceso.estado, cuando: acceso.enviado_at ?? acceso.created_at, correo: acceso.destinatario }
+        ? {
+            estado: acceso.estado as EstadoEnvio,
+            cuando: acceso.enviado_at ?? acceso.created_at,
+            correo: acceso.destinatario,
+            error: acceso.error,
+          }
         : null,
       ndaElla: firma?.firmado_at ?? null,
       revision: revisionDe(

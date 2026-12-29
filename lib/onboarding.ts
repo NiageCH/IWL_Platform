@@ -1,6 +1,6 @@
 import type { Revision } from "@/lib/estadios";
 import type { EstadoVisual } from "@/lib/estados";
-import { fecha as decirFecha } from "@/lib/utils";
+import { SIN_CORREO, fraseEnvio, rotuloEnvio, type EnvioAcceso } from "@/lib/acceso";
 
 /**
  * El alta de una persona, paso a paso.
@@ -42,7 +42,7 @@ export interface DatosOnboarding {
     /** Cómo va el acta de preselección, que es la que le crea la cuenta */
     preseleccion?: Preseleccion;
     /** El último correo con su acceso */
-    acceso?: { estado: string; cuando: string; correo: string } | null;
+    acceso?: EnvioAcceso | null;
   };
 }
 
@@ -113,7 +113,12 @@ function enumerar(nombres: string[]): string {
  * dic). Rodrigo veía «Cuenta creada · Por hacer» sin saber que antes tenía
  * que cerrarse el acta, ni quién la tenía sin firmar.
  */
-function comoVa(clave: ClavePaso, hecho: boolean, c: DatosOnboarding["candidatura"]): Pick<Paso, "nota" | "accion"> {
+function comoVa(
+  clave: ClavePaso,
+  hecho: boolean,
+  c: DatosOnboarding["candidatura"],
+  yaEntro: boolean,
+): Pick<Paso, "nota" | "accion"> {
   const p = c?.preseleccion;
   if (!c || !p) return {};
   const comite = `/embudo/${p.candidaturaId}#comite`;
@@ -134,11 +139,11 @@ function comoVa(clave: ClavePaso, hecho: boolean, c: DatosOnboarding["candidatur
       ? { nota: "Falta crear su cuenta", accion: { texto: "Crear su cuenta", href: `/embudo/${p.candidaturaId}#acceso` } }
       : { nota: "Se crea sola cuando el acta la firman todos, y le llega el correo" };
   }
-  if (!c.acceso) return {};
-  const { estado, cuando, correo } = c.acceso;
-  if (estado === "enviado") return { nota: `Acceso enviado el ${decirFecha(cuando)} a ${correo}` };
-  if (estado === "retenido") return { nota: `El correo a ${correo} está retenido: modo pruebas` };
-  return { nota: `El correo a ${correo} no ha salido: se reintenta en «Correos»` };
+  const acceso = `/embudo/${p.candidaturaId}#acceso`;
+  if (!c.acceso) return yaEntro ? {} : { nota: SIN_CORREO, accion: { texto: "Ver su acceso", href: acceso } };
+  const nota = `${fraseEnvio(c.acceso)} · ${rotuloEnvio(c.acceso)}`;
+  // Verlo, copiarlo o reintentarlo se hace en su ficha: aquí, el camino
+  return c.acceso.estado === "enviado" || yaEntro ? { nota } : { nota, accion: { texto: "Ver su acceso", href: acceso } };
 }
 
 function hoyISO(): string {
@@ -209,7 +214,7 @@ export function pasosDeOnboarding(
       fecha: p.fecha,
       dias: null,
       detalle: p.detalle,
-      ...(aplica && c ? comoVa(p.clave, Boolean(p.fecha), c) : {}),
+      ...(aplica && c ? comoVa(p.clave, Boolean(p.fecha), c, Boolean(d.contrasenaCambiada)) : {}),
     };
 
     if (p.fecha) {

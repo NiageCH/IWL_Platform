@@ -7,6 +7,40 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-29 · El estado del acceso, siempre a la vista · commit (este)
+
+**Lo que hay en producción** (leído el 28 dic, sin tocar nada)
+- Hay **una sola preseleccionada**, del 23 dic. **No tiene cuenta enlazada**, su compañía no tiene ninguna fundadora, y **no hay ningún correo de acceso** para ella en `correos`, ni enviado ni fallido.
+- **Su correo ya es el de una cuenta de fundadora**, creada el 13 nov. No había cuenta que crear, solo que enlazar, y no se enlazó.
+- **Brevo está rechazando los envíos.** Los tres últimos que intentó, del 23 dic, dicen «unrecognised IP address», con direcciones distintas. Uno era de recuperar contraseña.
+- **El modo pruebas está encendido** y el dominio de ella no está en la lista. Aunque el botón hubiera funcionado, su correo se habría quedado retenido.
+- El último resumen diario de avisos es del 23 nov. No sé si es que no había avisos o que el cron no corre.
+
+**Qué pasaba**
+- **El mensaje se perdía en el bloque del Acuerdo**, por dos caminos. Al crear la cuenta, la condición que envolvía el formulario se volvía falsa. Y si su correo ya tenía cuenta con contraseña, como aquí, desaparecía el bloque entero. En la ficha del Embudo sí se veía.
+- **Eso no explica todo lo de Luciana.** En los dos casos la cuenta queda enlazada y el correo apuntado, y en producción no hay ni lo uno ni lo otro: el intento falló antes, o no llegó. Con una cuenta igual, en local funciona. **No sé qué falló**, porque un intento fallido no dejaba rastro. Ahora sí.
+
+**Qué cambió**
+- **Una línea fija con el último correo de acceso**: enviado, retenido o no ha salido, con «Ver el correo», el enlace para copiarlo o «Reintentar». Y si tiene cuenta, si entró y si eligió su contraseña. En la ficha, en el bloque del Acuerdo y en el alta paso a paso.
+- **Un intento que falla queda en «Qué ha pasado»**, con su porqué.
+- **Si la cuenta de ese correo ya está en otra candidatura**, lo dice así. Antes salía el error de la base, en inglés.
+
+**Qué decidí yo**
+- **El enlace de un retenido lo saca solo dirección**, al pedirlo, y queda apuntado. Quien lo tiene elige la contraseña de esa cuenta.
+- **«Acceso enviado» solo se dice si salió.** De los demás, «Acceso del … para …».
+
+**Qué necesito que decidas**
+1. En Brevo, **quitar la restricción por IP** (Security → Authorised IPs). Vercel sale cada vez por una dirección distinta, así que autorizar las de una en una no sirve. Mientras siga puesta, se rechaza lo que salga por una dirección sin autorizar.
+2. ¿El correo de esa preseleccionada es el bueno? Si es real, hay que apagar el modo pruebas o añadir su dominio.
+3. Desplegado esto, pulsar otra vez el botón. Si vuelve a fallar, el motivo estará en «Qué ha pasado».
+
+**Estado**
+- Pasadas junto con el alta de mentores: unitarias 393, RLS 414, tsc y eslint limpios. Interfaz entera, 524 en verde, 6 saltadas, ningún fallo.
+- **Sin desplegar.** No lleva migración.
+
+**Siguiente**
+- El alta de mentores, en el commit siguiente.
+
 ## 2026-12-26 · Sin hoja de ruta no se propone, y demo como prueba · commit (este)
 
 **Qué cambió**

@@ -216,11 +216,24 @@ describe("el alta con el NDA al principio (REVISION, 22 nov)", () => {
     it("cerrada y sin cuenta, el botón para crearla; con cuenta, cuándo se le envió y adónde", () => {
       const cerrada = { acta: "cerrada" as const, cerradaAt: "2026-11-03T10:00:00Z" };
       expect(paso("cuenta", cerrada).accion).toEqual({ texto: "Crear su cuenta", href: "/embudo/c1#acceso" });
-      const conCuenta = (estado: string) =>
-        paso("cuenta", cerrada, { cuentaCreada: "2026-11-03T10:00:00Z", acceso: { estado, cuando: "2026-11-03T10:00:00Z", correo: "ella@ejemplo.test" } }).nota;
-      expect(conCuenta("enviado")).toMatch(/^Acceso enviado el 03 nov 2026 a ella@ejemplo\.test$/);
-      expect(conCuenta("retenido")).toMatch(/modo pruebas/);
-      expect(conCuenta("sin_enviar")).toMatch(/no ha salido/);
+      const conCuenta = (estado: "enviado" | "retenido" | "sin_enviar") =>
+        paso("cuenta", cerrada, { cuentaCreada: "2026-11-03T10:00:00Z", acceso: { estado, cuando: "2026-11-03T10:00:00Z", correo: "ella@ejemplo.test", error: "el proveedor no responde." } });
+      const suFicha = { texto: "Ver su acceso", href: "/embudo/c1#acceso" };
+      expect(conCuenta("enviado").nota).toBe("Acceso enviado el 3 nov a las 11:00 a ella@ejemplo.test · Enviado");
+      expect(conCuenta("enviado").accion).toBeUndefined();
+      expect(conCuenta("retenido")).toMatchObject({
+        nota: "Acceso del 3 nov a las 11:00 para ella@ejemplo.test · Retenido por el modo pruebas",
+        accion: suFicha,
+      });
+      expect(conCuenta("sin_enviar")).toMatchObject({
+        nota: "Acceso del 3 nov a las 11:00 para ella@ejemplo.test · No ha salido: el proveedor no responde",
+        accion: suFicha,
+      });
+      // Con cuenta y sin ningún correo: no le ha llegado nada, y se dice
+      expect(paso("cuenta", cerrada, { cuentaCreada: "2026-11-03T10:00:00Z", acceso: null })).toMatchObject({
+        nota: expect.stringMatching(/No consta ningún correo/),
+        accion: suFicha,
+      });
     });
   });
 });

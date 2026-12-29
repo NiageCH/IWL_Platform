@@ -4,6 +4,67 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-28 · Alta de mentores: cuenta, Acuerdo de colaboración firmado en la plataforma y sus documentos
+
+IWL da de alta al mentor, y el mentor firma en la plataforma su **Acuerdo de Colaboración de Mentor/a**. El Acuerdo queda en su sección, visible para él y para dirección.
+
+**Plantilla:** `Drive › 11- INCEPTION WOMAN LAB › PLANTILLAS › IWL_AcuerdoMentor_PlantillaPlataforma_ES_v1_20261228.md`. Está en el mismo formato de marcas que el NDA y sale del docx v12 con tres correcciones:
+· NIF B27646355 (el docx traía el erróneo B27646559);
+· la comparecencia de IWL, la misma del NDA;
+· protección de datos a iwl@inceptionwlab.es.
+Sin «por duplicado», y la fecha va en el registro de firmas. Lleva el Acuerdo y su **Anexo I** (perfil del mentor). **El texto lo valida Luciana.**
+
+Marcas: `{{lugar}}`, `{{nombre_apellidos}}`, `{{documento}}`, `{{domicilio}}`, `{{correo}}`, `{{telefono}}`, `{{trayectoria}}`, `{{areas}}`, `{{sectores}}`, `{{disponibilidad}}`, `{{relaciones}}`, `{{perfil_publico}}`.
+
+### Primera fase: el Acuerdo marco y el Anexo I
+
+1. **Plantilla en Administración → Programa**: «Plantilla del Acuerdo de mentor», con el mismo editor, las mismas versiones y la misma validación que el NDA (corchetes que bloquean el envío, marcas desconocidas). Cárgala desde el fichero de Drive en la semilla local. En producción la carga Rodrigo desde la pantalla.
+2. **Alta**: en Personas y accesos → Internos, **«Dar de alta a un mentor»**, con nombre, apellidos y correo. Se crea la cuenta y le llega el correo para elegir contraseña, con el modo pruebas como siempre. Estado: **«Invitado · Acuerdo pendiente»**.
+3. **Al entrar por primera vez**, el mentor solo ve una cosa: **«Tu Acuerdo de colaboración con IWL»**.
+   · Completa los datos del Anexo I: documento, domicilio, teléfono, trayectoria, áreas de especialización, sectores (las cuatro líneas de la tesis más «Otros»), disponibilidad, relaciones de la cláusula 10.1 (puede decir «Ninguna») y LinkedIn u otro perfil público. Con foto si quiere, como el resto de cuentas.
+   · Ve el Acuerdo y el Anexo I completados con sus datos, y una línea para dudas: iwl@inceptionwlab.es.
+   · **Firma** con el mismo mecanismo que el Acuerdo de una compañía: registro de firma con nombre, documento, fecha y hora, versión de la plantilla y hash.
+4. **Contrafirma de IWL**: aviso a dirección, «Contrafirma el Acuerdo de mentor de X», que lleva al botón. Firma IWL como «María Luciana Patiño, Administradora», que es quien aparece en el texto. Decide tú si solo puede contrafirmar Luciana o cualquiera de dirección en su nombre, y explícalo en la bitácora.
+5. **Hasta que firmen las dos partes, el mentor no tiene acceso a nada de ninguna compañía.** No se le puede asignar como mentor (principal ni secundario) ni ve fichas ni adjuntos. Lo impone la base. Es la confidencialidad de la cláusula 9. En el alta paso a paso: «Cuenta creada · Acuerdo firmado por él · Contrafirmado por IWL».
+6. **Documentos**:
+   · **El mentor**, en Mi cuenta → «Mis documentos»: su Acuerdo y su Anexo I en PDF, con el registro de firmas.
+   · **Dirección**, en Personas → la ficha del mentor: los mismos documentos, el estado y la fecha de cada firma.
+   · Mismo formato de PDF que el NDA y el Anexo de las compañías.
+7. **Cambiar el perfil después de firmar**: si edita datos del Anexo I, se genera un **Anexo I sustitutivo** que firman los dos. Mientras tanto vale el firmado. El historial se conserva.
+8. **Mentores que ya existen** (con cuenta y sin Acuerdo en la plataforma): la próxima vez que entren, el mismo flujo. Si ya tienen compañías asignadas, no se les corta el acceso de golpe: aviso a dirección con la lista, y una semana de margen. Dilo en la bitácora antes de hacerlo.
+
+### Segunda fase: el Anexo II por proyecto (solo el plan, sin código)
+
+El Anexo II se firma por cada proyecto asignado: proyecto, sociedad, condición (Principal o Especialista), dedicación por periodos, tarifa (60 €/h por defecto), modalidad que elige el mentor (en metálico, en participación o mixta) y porcentaje. El texto está en el docx v12, en Drive › PLANTILLAS. Pon en la bitácora un plan para:
+· generarlo al asignar un mentor a una compañía y firmarlo los dos;
+· enlazar la dedicación con las horas de sus sesiones, para su factura mensual en metálico;
+· usar la columna reservada para el equity de mentores con el porcentaje del Anexo II. **Ojo:** el contrato dice que el derecho se reconoce **íntegro desde la firma del Anexo II, sin consolidación** (5.10), con prorrata solo si cesa (7.3). No va ligado a hitos.
+· **Nombres:** la plataforma dice «mentor principal / secundario» y el contrato dice «Mentor Principal / Mentor Especialista». Propón cómo casarlos. Rodrigo decide.
+
+Capturas del flujo del mentor (datos, vista previa, firma), de la contrafirma y de «Mis documentos», en escritorio y móvil. Va **antes** que la entrada del 28 dic sobre el acceso de la fundadora; después, esa.
+
+---
+
+## 2026-12-28 · «Crear su cuenta y enviar el acceso» no dice nada: el estado del acceso tiene que quedarse a la vista
+
+Luciana, desde su cuenta de dirección, pulsó «Crear su cuenta y enviar el acceso» en una preseleccionada. **No salió ningún mensaje**, y a la fundadora no le llegó nada.
+
+`volverAEnviarAcceso` devuelve un mensaje para cada caso (enviado, retenido, sin enviar), pero llama a `refrescar(id)` y `revalidatePath`. Lo más probable es que, al refrescar, el bloque cambie (ya `tieneCuenta`) y el formulario se desmonte con su mensaje, que es lo que el comentario de `EnviarAcceso` intentaba evitar. Compruébalo con la prueba e2e en la compilación de producción, no en `next dev`.
+
+Arreglo:
+1. **El estado del acceso no puede depender de un mensaje efímero.** En el bloque de acceso de la ficha (y en el alta paso a paso), una línea fija que se lee del último correo de acceso en `correos`:
+   · «Acceso enviado el 28 dic a las 11:02 a fundadora@… · **Enviado**»;
+   · «… · **Retenido por el modo pruebas**», con «Ver el correo», que lo abre como habría llegado, y el enlace para copiarlo;
+   · «… · **No ha salido**: {error}», con «Reintentar».
+   Y si tiene cuenta, si ya entró y si cambió la contraseña.
+2. Además, que el mensaje de la acción se vea; si el árbol cambia, como aviso que no se desmonta.
+3. **Si no hay ningún correo de acceso en `correos`** para esa candidatura después de pulsar, es un fallo: compruébalo y dime en la bitácora qué pasaba.
+4. Lee producción sin tocar nada: la última preseleccionada, si tiene cuenta, y qué hay en `correos` para ella (estado y error). Ponlo en la bitácora.
+
+Prueba e2e sobre la compilación de producción: crear la cuenta y ver la línea de estado sin recargar.
+
+---
+
 ## 2026-12-26 · Versiones y adjuntos: bien. Tus dos preguntas
 
 1. **Proponer el Acuerdo sin hoja de ruta: no.** La propuesta lleva las tres cosas: Acuerdo, Anexo y hoja de ruta. El botón de proponer queda desactivado con «Falta generar la hoja de ruta» y enlace al asistente, y la base tampoco lo deja.

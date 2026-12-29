@@ -93,6 +93,17 @@ export function hora(valor: string | Date | null | undefined): string {
 }
 
 /**
+ * «28 dic a las 11:02», en Madrid. El día va también en su hora: el servidor
+ * está en UTC, y lo enviado pasada la medianoche saldría con el día de antes.
+ */
+export function diaYHora(valor: string | Date | null | undefined): string {
+  if (!valor) return "—";
+  const d = typeof valor === "string" ? new Date(valor) : valor;
+  const dia = new Intl.DateTimeFormat("es-ES", { day: "numeric", month: "short", timeZone: "Europe/Madrid" }).format(d);
+  return `${dia} a las ${hora(d)}`;
+}
+
+/**
  * Hoy en Madrid, como `AAAA-MM-DD`. Es el día que cuenta para el programa:
  * una convocatoria que cierra hoy admite hasta las 23:59 de hoy en Madrid.
  * El servidor va en UTC, que en la primera hora del día de Madrid (dos en

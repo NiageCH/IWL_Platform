@@ -9,7 +9,9 @@ import { ChipCompania } from "@/components/chip-compania";
 import { DistintivoDemo } from "@/components/ui/distintivo-demo";
 import { direccionBase } from "@/lib/direccion";
 import { leerAltaCandidatura } from "@/lib/datos/onboarding";
+import { leerAcceso } from "@/lib/datos/acceso-candidata";
 import { BloqueAlta } from "@/components/vistas/alta";
+import { LineaAcceso } from "@/components/vistas/acceso";
 import { BloqueNda } from "@/components/vistas/nda";
 import { AperturaEnlace, BloqueReuniones } from "@/components/vistas/reuniones";
 import { leerReuniones } from "@/lib/datos/reuniones";
@@ -74,7 +76,7 @@ export default async function FichaCandidatura({
   const estado = c.estado ?? "presentada";
 
   const supabase = await clienteServidor();
-  const [alta, nda, reuniones, actas, personasIwl, comiteDefecto, correos, filtro, mentores] = await Promise.all([
+  const [alta, nda, reuniones, actas, personasIwl, comiteDefecto, correos, filtro, mentores, acceso] = await Promise.all([
     leerAltaCandidatura(id),
     leerNda(id),
     leerReuniones(id),
@@ -84,6 +86,7 @@ export default async function FichaCandidatura({
     leerCorreos({ candidaturaId: id }),
     leerFiltro(id),
     leerMentores(),
+    leerAcceso(id),
   ]);
 
   /*
@@ -571,6 +574,11 @@ export default async function FichaCandidatura({
                 <AperturaEnlace abierto={c.enlace_abierto_at} visto={c.enlace_visto_at} />
               </div>
             ) : null}
+            {acceso.cuenta || acceso.correo ? (
+              <div className="px-5 pt-4">
+                <LineaAcceso acceso={acceso} esDireccion={persona.role === "admin_iwl"} />
+              </div>
+            ) : null}
             <AccesoCandidata
               id={c.id!}
               token={c.token}
@@ -578,7 +586,7 @@ export default async function FichaCandidatura({
               correo={c.contacto_email ?? ""}
               base={base}
               estado={estado}
-              yaEntro={Boolean(alta.pasos.find((p) => p.clave === "contrasena")?.fecha)}
+              yaEntro={Boolean(acceso.cuenta?.contrasenaCambiada)}
             />
           </Bloque>
 

@@ -35,7 +35,7 @@ Lo que decide dirección no te toca, pero lo ves: el comité de selección, las 
 
 1. En su ficha, abre **Redactar el acta del comité de preselección** y pulsa **Guardar el acta para firmar**.
 2. Cada miembro la firma desde su aviso, con **Firmar el acta**. El alta paso a paso dice quién falta.
-3. Con la última firma se crea su cuenta y le llega el correo para elegir contraseña. Si no le llegó, en **Qué ve ella** pulsa **Volver a enviar el acceso**.
+3. Con la última firma se crea su cuenta y le llega el correo para elegir contraseña. En **Qué ve ella** se queda a la vista cómo fue: **Enviado**, **Retenido por el modo pruebas** o **No ha salido**, con su porqué y **Reintentar**. También dice si ya entró. Si no le llegó, pulsa **Volver a enviar el acceso**. Si está retenido, el enlace para dárselo a mano lo saca dirección.
 
 ### Descartar una candidatura
 

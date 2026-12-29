@@ -644,3 +644,22 @@ export async function accionPersona(page: Page, correo: string, accion: string):
   await fila.getByRole("menuitem", { name: accion }).click();
   return page.getByRole("dialog");
 }
+
+/**
+ * El modo pruebas (REVISION, 21 nov). En local está apagado, para que las
+ * demás pruebas lean sus correos; aquí se enciende y se deja como estaba,
+ * por fuera del camino que se prueba.
+ */
+export async function conModoPruebas<T>(hacer: () => Promise<T>): Promise<T> {
+  const [antes] = await consultar<{ value: unknown }>("platform_settings", { key: "eq.correo_modo_pruebas" }, "value");
+  await actualizar(
+    "platform_settings",
+    { key: "eq.correo_modo_pruebas" },
+    { value: { activo: true, dominios: ["inceptionwlab.es", "niage.es"] } },
+  );
+  try {
+    return await hacer();
+  } finally {
+    await actualizar("platform_settings", { key: "eq.correo_modo_pruebas" }, { value: antes.value });
+  }
+}

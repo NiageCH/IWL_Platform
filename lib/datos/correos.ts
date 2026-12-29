@@ -21,9 +21,11 @@ export interface FilaCorreo {
  * de los que lo llevan se genera al enviar y no se guarda, así que aquí va
  * dicho en vez de inventarlo.
  */
-function textoDe(evento: Evento, datos: unknown): string {
+function textoDe(evento: Evento, datos: unknown, destinatario: string): string {
   try {
     const d = { ...((datos ?? {}) as DatosCorreo) };
+    // Su usuario se añade al enviar; sin esto, un retenido se leía «Tu usuario es .»
+    if (!d.correo) d.correo = destinatario;
     if (!d.enlace) d.enlace = "(el enlace se genera al enviarlo)";
     return escribirCorreo(evento, d).texto;
   } catch {
@@ -31,12 +33,17 @@ function textoDe(evento: Evento, datos: unknown): string {
   }
 }
 
-function conTexto<T extends { evento: Evento; datos?: unknown }>(c: T): Omit<T, "datos"> & { texto: string } {
+function conTexto<T extends { evento: Evento; destinatario: string; datos?: unknown }>(c: T): Omit<T, "datos"> & { texto: string } {
   const { datos, ...resto } = c;
-  return { ...resto, texto: textoDe(c.evento, datos) };
+  return { ...resto, texto: textoDe(c.evento, datos, c.destinatario) };
 }
 
-export async function leerCorreos(de: { candidaturaId?: string; companyId?: string }): Promise<FilaCorreo[]> {
+export async function leerCorreos(de: {
+  candidaturaId?: string;
+  companyId?: string;
+  /** Solo los de un evento */
+  evento?: Evento;
+}): Promise<FilaCorreo[]> {
   const supabase = await clienteServidor();
   let q = supabase
     .from("correos")
@@ -46,6 +53,7 @@ export async function leerCorreos(de: { candidaturaId?: string; companyId?: stri
   if (de.candidaturaId) q = q.eq("candidatura_id", de.candidaturaId);
   else if (de.companyId) q = q.eq("company_id", de.companyId);
   else return [];
+  if (de.evento) q = q.eq("evento", de.evento);
   const { data } = await q;
   return (data ?? []).map((c) => conTexto(c as unknown as FilaCorreo & { datos: unknown })) as FilaCorreo[];
 }

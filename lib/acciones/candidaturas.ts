@@ -2,6 +2,7 @@
 
 import { ORDEN_ESTADIOS_TUPLA } from "@/lib/estadios";
 import { conCompania } from "@/lib/embudo";
+import { enlaceDeAcceso } from "@/lib/correo";
 import { enviarAcceso, enviarDescarte } from "@/lib/avisar-candidata";
 import { problemaMensaje } from "@/lib/comite";
 import { revalidatePath } from "next/cache";
@@ -504,16 +505,92 @@ export async function volverAEnviarAcceso(formData: FormData): Promise<Resultado
   if (["borrador", "presentada", "en_revision", "reunion", "comite", "descartada"].includes(candidatura.estado)) {
     return error("La cuenta se crea sola cuando se cierra el acta que la preselecciona.");
   }
-  const r = await enviarAcceso(id, persona!.id);
+  let r: Awaited<ReturnType<typeof enviarAcceso>>;
+  try {
+    r = await enviarAcceso(id, persona!.id);
+  } catch (e) {
+    r = { ok: false, motivo: e instanceof Error ? e.message : String(e) };
+  }
+  // Sin cuenta no hay correo que lo cuente: el intento fallido queda en su historia
+  if (!r.ok) {
+    await supabase.from("candidatura_eventos").insert({
+      candidatura_id: id,
+      tipo: "nota",
+      titulo: "No se le ha podido enviar el acceso",
+      detalle: `${r.motivo}.`,
+      created_by: persona!.id,
+    });
+  }
   refrescar(id);
   revalidatePath("/cartera", "layout");
   if (!r.ok) return error(`No se le ha enviado: ${r.motivo}.`);
   if (r.envio === "enviado") return ok(`Acceso enviado a ${r.correo}, con un enlace para elegir su contraseña.`);
-  return ok(
-    r.envio === "retenido"
-      ? `Tiene cuenta, pero el correo a ${r.correo} queda retenido: está el modo pruebas.`
-      : `Tiene cuenta, pero el correo a ${r.correo} no ha salido. Reinténtalo en «Correos».`,
+  if (r.envio === "retenido") {
+    return ok(`Tiene cuenta, pero el correo a ${r.correo} queda retenido: está el modo pruebas.`);
+  }
+  const porque = (r.error ?? "sin motivo").replace(/\.$/, "");
+  return error(
+    r.apuntado
+      ? `Tiene cuenta, pero el correo a ${r.correo} no ha salido: ${porque}. Pulsa «Reintentar».`
+      : `Tiene cuenta, pero su correo no se ha podido preparar: ${porque}. Vuelve a enviárselo.`,
   );
+}
+
+/**
+ * El enlace de un acceso retenido, para dárselo a mano (REVISION, 28 dic).
+ *
+ * Quien lo tiene elige la contraseña de esa cuenta, así que es de dirección,
+ * se saca al pedirlo —no se guarda— y queda en «Qué ha pasado» quién lo
+ * sacó. Solo con el último correo retenido y mientras ella no haya elegido
+ * su contraseña: después sería la llave de una cuenta en uso.
+ */
+export async function sacarEnlaceAcceso(formData: FormData): Promise<Resultado & { url?: string }> {
+  const { fallo, persona } = await soloIwl();
+  if (fallo) return fallo;
+  if (persona!.role !== "admin_iwl") return error("Sacar su enlace de acceso es de dirección.");
+
+  const id = String(formData.get("id") ?? "");
+  if (!uuid.safeParse(id).success) return error("Falta saber cuál.");
+
+  const supabase = await clienteServidor();
+  const { data: c } = await supabase
+    .from("candidaturas")
+    .select("estado, profiles!candidaturas_profile_id_fkey(email, contrasena_cambiada_at)")
+    .eq("id", id)
+    .maybeSingle();
+  const perfil = c?.profiles as unknown as { email: string | null; contrasena_cambiada_at: string | null } | null;
+  if (!c || !perfil?.email) return error("Todavía no tiene cuenta.");
+  if (c.estado === "descartada") return error("Está descartada: no se le da acceso.");
+  if (perfil.contrasena_cambiada_at) return error("Ya entró y eligió su contraseña: no le hace falta.");
+
+  const { data: ultimo } = await supabase
+    .from("correos")
+    .select("estado")
+    .eq("candidatura_id", id)
+    .eq("evento", "acceso_dado")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (ultimo?.estado !== "retenido") return error("Su último correo no está retenido. Recarga la página.");
+
+  // Primero el rastro: un enlace que nadie sabe quién sacó no se da
+  const { error: falloRastro } = await supabase.from("candidatura_eventos").insert({
+    candidatura_id: id,
+    tipo: "nota",
+    titulo: "Se sacó su enlace de acceso",
+    detalle: "Para dárselo a mano: su correo está retenido por el modo pruebas.",
+    created_by: persona!.id,
+  });
+  if (falloRastro) return traducirError(falloRastro);
+
+  let url: string;
+  try {
+    url = await enlaceDeAcceso(perfil.email);
+  } catch (e) {
+    return error(`No ha salido: ${e instanceof Error ? e.message : String(e)}.`);
+  }
+  refrescar(id);
+  return { ok: true, url };
 }
 
 /**
