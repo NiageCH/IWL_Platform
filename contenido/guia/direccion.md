@@ -77,14 +77,23 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 2. Pulsa **Decidir y cerrar**, ajusta las horas de cada persona si hace falta y escribe **Qué se decide y por qué**.
 3. Pulsa **Decidir y cerrar**. A ella le llega un correo con la decisión.
 
+### Dar de alta a un mentor
+
+1. En [Personas y accesos](/admin/personas), pulsa **Dar de alta a un mentor**: nombre, apellidos y correo. Le llega un correo para elegir su contraseña y sale como **Invitado · Acuerdo pendiente**.
+2. Al entrar completa sus datos y firma su Acuerdo de colaboración con el Anexo I. Es lo único que ve.
+3. Te llega el aviso **Contrafirma el Acuerdo de mentor**. Lo firma la persona elegida en **Programa y umbrales**, desde su propia cuenta, con **Contrafirmar**.
+4. Con las dos firmas ya se le puede asignar una compañía. En su ficha están los pasos, las fechas de cada firma y los PDF.
+
+Si cambia sus datos firma un Anexo I nuevo, que también se contrafirma; mientras tanto vale el anterior. Quien ya acompañaba a compañías tiene una semana desde que se carga la plantilla: salen en **Mentores con compañías y sin su Acuerdo**.
+
 ### Configurar el programa
 
 En [Administración](/admin):
 
 - **Compañías y cohortes**: dar de alta compañías y cohortes.
-- **Personas y accesos**: dos pestañas. En **Internos**, dirección, equipo, Niage y mentores; ahí está **Dar de alta a una persona**. En **Fundadoras**, las cuentas agrupadas por proyecto; se abre en las que están en curso, y al final salen las que se han quedado sin proyecto. Lo que se hace con cada persona está en su menú **⋯**: sus datos, su rol, sus proyectos, su contraseña y su acceso.
+- **Personas y accesos**: dos pestañas. En **Internos**, dirección, equipo, Niage y mentores; ahí están **Dar de alta a una persona** y **Dar de alta a un mentor**. En **Fundadoras**, las cuentas agrupadas por proyecto; se abre en las que están en curso, y al final salen las que se han quedado sin proyecto. Lo que se hace con cada persona está en su menú **⋯**: sus datos, su rol, sus proyectos, su contraseña y su acceso.
 - **Hoja de ruta**: los hitos fundamentales de los cuatro tramos. Se añaden, se retiran, se ordenan con **Subir** y **Bajar** y se cambian sus textos. Nada de esto toca las hojas de ruta ya hechas ni las firmadas. Retirar un hito no lo borra: deja de salir en las nuevas, y se puede volver a usar. En **Editar** marcas si **condiciona invertible**: una compañía solo se gradúa con todos los suyos validados. Por defecto lo llevan los cuatro del tramo 4.
 - **Evaluación técnica**: los criterios del due diligence técnico.
-- **Programa y umbrales**: el NDA, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.
+- **Programa y umbrales**: el NDA, la plantilla del Acuerdo de mentor y quién lo contrafirma, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.
 - **Correos**: los que no salieron, con **Reintentar**.
 - **Histórico**: las compañías cerradas, en solo lectura, con **Reabrir la compañía** por si se cerró una por error.

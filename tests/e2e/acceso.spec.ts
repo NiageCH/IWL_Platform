@@ -84,7 +84,7 @@ test("la dirección pone la contraseña al dar de alta y se enseña una vez", as
   const alta = page.locator("form", { has: page.locator('input[name="email"]') });
   await alta.locator('input[name="email"]').fill(correo);
   await alta.locator('input[name="full_name"]').fill("Alta con contraseña");
-  await alta.locator('select[name="role"]').selectOption("mentor");
+  await alta.locator('select[name="role"]').selectOption("revisor_niage");
   await alta.locator('input[name="password"]').fill("tres-palabras-y-42");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
 
@@ -119,7 +119,7 @@ test("sin contraseña se genera una y se enseña", async ({ page }) => {
   const alta = page.locator("form", { has: page.locator('input[name="email"]') });
   await alta.locator('input[name="email"]').fill(correo);
   await alta.locator('input[name="full_name"]').fill("Alta sin contraseña");
-  await alta.locator('select[name="role"]').selectOption("mentor");
+  await alta.locator('select[name="role"]').selectOption("revisor_niage");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
 
   // Tres palabras y un número, para poder dictarla por teléfono
@@ -147,7 +147,7 @@ test("la dirección restablece la contraseña de alguien que ya entró", async (
   const alta = page.locator("form", { has: page.locator('input[name="email"]') });
   await alta.locator('input[name="email"]').fill(correo);
   await alta.locator('input[name="full_name"]').fill("Se queda fuera");
-  await alta.locator('select[name="role"]').selectOption("mentor");
+  await alta.locator('select[name="role"]').selectOption("revisor_niage");
   await alta.locator('input[name="password"]').fill("la-de-siempre-77");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
   await expect(page.getByText(/la-de-siempre-77/)).toBeVisible();
@@ -253,7 +253,7 @@ test("la contraseña que pone la dirección se cambia al entrar", async ({ page 
   const alta = page.locator("form", { has: page.locator('input[name="email"]') });
   await alta.locator('input[name="email"]').fill(correo);
   await alta.locator('input[name="full_name"]').fill("Cambia su clave");
-  await alta.locator('select[name="role"]').selectOption("mentor");
+  await alta.locator('select[name="role"]').selectOption("revisor_niage");
   await alta.locator('input[name="password"]').fill("la-primera-clave-9");
   await alta.getByRole("button", { name: "Dar de alta" }).click();
   await expect(page.getByText(/la-primera-clave-9/)).toBeVisible();

@@ -41,7 +41,7 @@ export function LineaAcceso({ acceso, esDireccion }: { acceso: AccesoLeido; esDi
       {correo?.estado === "retenido" ? (
         <>
           <VerCorreo c={correo} />
-          {!yaEntro && esDireccion ? <EnlaceAcceso id={acceso.candidaturaId} /> : null}
+          {!yaEntro && esDireccion && acceso.candidaturaId ? <EnlaceAcceso id={acceso.candidaturaId} /> : null}
         </>
       ) : null}
     </div>

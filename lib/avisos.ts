@@ -41,6 +41,8 @@ export type TipoAviso =
   | "sesion_por_confirmar"
   | "sesion_no_cuadra"
   | "sesion_en_direccion"
+  | "mentor_por_contrafirmar"
+  | "mentores_sin_acuerdo"
   // Ya no se crean (no piden nada); pueden quedar en el historial
   | "nda_firmado"
   | "primer_acceso"
@@ -69,6 +71,10 @@ export interface DatosAviso {
   punto?: { id: string; titulo: string } | null;
   /** Cuántos correos siguen sin enviar */
   cuantos?: number;
+  /** Lo que ha firmado un mentor y espera a IWL */
+  mentor?: { id: string; documentoId: string; tipo: "acuerdo" | "anexo_i" } | null;
+  /** Los que ya acompañaban a una compañía y no tienen Acuerdo, y hasta cuándo */
+  sinAcuerdo?: { cuantos: number; hasta: string | null };
   /** La sesión de la que hablan sus horas */
   sesion?: { id: string; fecha: string; tipo: "sesion" | "trabajo"; titulo: string; horas: number } | null;
 }
@@ -358,6 +364,30 @@ export function presentarAviso(a: DatosAviso): AvisoPresentado {
         href: ficha("/sesiones", ancla),
         ancla,
         hasVenidoA: `decidir las horas de «${ses?.titulo ?? "la sesión"}» con ${sitio}`,
+      };
+    }
+    case "mentor_por_contrafirmar": {
+      const que = a.mentor?.tipo === "anexo_i" ? "el Anexo I nuevo" : "el Acuerdo de mentor";
+      return {
+        ...base,
+        paso: `Contrafirma ${que} de ${quien}: lo firmó el ${dia(a.created_at)}`,
+        toca: "Contrafirmarlo",
+        verbo: "Contrafirmar",
+        href: conAviso(`/admin/personas/${a.mentor?.id ?? ""}`, "acuerdo-mentor"),
+        ancla: "acuerdo-mentor",
+        hasVenidoA: `contrafirmar ${que} de ${quien}`,
+      };
+    }
+    case "mentores_sin_acuerdo": {
+      const n = a.sinAcuerdo?.cuantos ?? 0;
+      return {
+        ...base,
+        paso: `${n === 1 ? "1 mentor con compañías no tiene" : `${n} mentores con compañías no tienen`} su Acuerdo firmado por las dos partes`,
+        toca: a.sinAcuerdo?.hasta ? `Que esté firmado antes del ${fecha(a.sinAcuerdo.hasta)}` : "Que se firme",
+        verbo: "Ver quiénes",
+        href: conAviso("/admin/personas", "mentores-sin-acuerdo"),
+        ancla: "mentores-sin-acuerdo",
+        hasVenidoA: "ver qué mentores tienen el Acuerdo pendiente",
       };
     }
     case "nda_firmado":

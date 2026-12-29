@@ -332,7 +332,7 @@ export const leerAltasEnCurso = cache(async (): Promise<AltaEnCurso[]> => {
 export type Aviso = DatosAviso;
 
 export const CAMPOS_AVISO =
-  "id, tipo, created_at, candidatura_id, profiles!avisos_profile_id_fkey(full_name, last_name, email), candidaturas(nombre, contacto_nombre, contacto_apellidos), companies(name, slug, situacion_societaria, constitucion_prevista, forma_juridica, denominacion_social), milestones(id, title), candidatura_reuniones(elegida, franjas), acta_id, comite_actas(tipo), dd_items(id, title), work_sessions(id, held_on, kind, title, contribution_hours(hours))";
+  "id, tipo, created_at, candidatura_id, profiles!avisos_profile_id_fkey(full_name, last_name, email), candidaturas(nombre, contacto_nombre, contacto_apellidos), companies(name, slug, situacion_societaria, constitucion_prevista, forma_juridica, denominacion_social), milestones(id, title), candidatura_reuniones(elegida, franjas), acta_id, comite_actas(tipo), dd_items(id, title), work_sessions(id, held_on, kind, title, contribution_hours(hours)), mentor_documentos(id, tipo, profile_id)";
 
 export type FilaAviso = {
   id: string;
@@ -348,6 +348,7 @@ export type FilaAviso = {
   comite_actas?: unknown;
   dd_items?: unknown;
   work_sessions?: unknown;
+  mentor_documentos?: unknown;
 };
 
 export function comoAviso(a: FilaAviso): Aviso {
@@ -360,6 +361,7 @@ export function comoAviso(a: FilaAviso): Aviso {
   const ses = a.work_sessions as
     | { id: string; held_on: string; kind: "sesion" | "trabajo"; title: string; contribution_hours: { hours: number }[] | null }
     | null;
+  const md = a.mentor_documentos as { id: string; tipo: "acuerdo" | "anexo_i"; profile_id: string } | null;
   return {
     id: a.id,
     tipo: a.tipo as Aviso["tipo"],
@@ -374,6 +376,7 @@ export function comoAviso(a: FilaAviso): Aviso {
     reunion: r ? { inicio: r.elegida?.inicio ?? null, franjas: Array.isArray(r.franjas) ? r.franjas.length : 0 } : null,
     actaId: a.acta_id ?? null,
     actaTipo: (a.comite_actas as { tipo: TipoActa } | null)?.tipo ?? null,
+    mentor: md ? { id: md.profile_id, documentoId: md.id, tipo: md.tipo } : null,
     punto: d ? { id: d.id, titulo: d.title } : null,
     sesion: ses
       ? {
@@ -395,9 +398,26 @@ export async function conCuantosCorreos<T extends Aviso>(
   avisos: T[],
   cliente: { from: Awaited<ReturnType<typeof clienteServidor>>["from"] },
 ): Promise<T[]> {
+  if (avisos.some((a) => a.tipo === "mentores_sin_acuerdo")) {
+    const sinAcuerdo = await contarMentoresSinAcuerdo(cliente);
+    avisos = avisos.map((a) => (a.tipo === "mentores_sin_acuerdo" ? { ...a, sinAcuerdo } : a));
+  }
   if (!avisos.some((a) => a.tipo === "correos_sin_enviar")) return avisos;
   const { count } = await cliente.from("correos").select("id", { count: "exact", head: true }).eq("estado", "sin_enviar");
   return avisos.map((a) => (a.tipo === "correos_sin_enviar" ? { ...a, cuantos: count ?? 0 } : a));
+}
+
+/** Los del margen a los que todavía les falta una firma, y el plazo que antes vence */
+async function contarMentoresSinAcuerdo(cliente: {
+  from: Awaited<ReturnType<typeof clienteServidor>>["from"];
+}): Promise<{ cuantos: number; hasta: string | null }> {
+  const [{ data: margenes }, { data: firmados }] = await Promise.all([
+    cliente.from("mentor_margenes").select("profile_id, hasta, profiles!inner(role, is_active)").eq("profiles.role", "mentor").eq("profiles.is_active", true),
+    cliente.from("mentor_documentos").select("profile_id").eq("tipo", "acuerdo").not("contrafirmado_at", "is", null),
+  ]);
+  const con = new Set((firmados ?? []).map((f) => f.profile_id));
+  const faltan = (margenes ?? []).filter((m) => !con.has(m.profile_id));
+  return { cuantos: faltan.length, hasta: faltan.map((m) => m.hasta).filter(Boolean).sort()[0] ?? null };
 }
 
 /**

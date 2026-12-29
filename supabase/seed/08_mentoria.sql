@@ -58,6 +58,112 @@ set organization_id = '00000000-0000-0000-0001-000000000001',
 where email = 'mentor2@iwl.test';
 
 /*
+ * Su Acuerdo de colaboración, firmado por las dos partes (REVISION, 28 dic):
+ * sin él la base no deja asignarles ninguna compañía. Va antes de las
+ * asignaciones por eso.
+ *
+ * La plantilla es de prueba y lo dice. La de verdad se carga desde la
+ * semilla local, que no está en el repositorio, y en la nube la pega
+ * dirección en Programa.
+ */
+insert into mentor_plantillas (version, texto, hash)
+select 0, $acuerdo$# Acuerdo de mentor de prueba
+
+TEXTO DE PRUEBA. NO ES UN ACUERDO.
+
+En {{lugar}}, en la fecha de la última de las firmas del registro.
+
+### REUNIDOS
+
+De una parte, Inception Woman Lab. Y de otra, {{nombre_apellidos}}, con documento {{documento}} y domicilio en {{domicilio}}, en adelante «el Mentor».
+
+### CLÁUSULAS
+
+## 01 OBJETO DE LA PRUEBA
+
+Las partes de la prueba se comprometen a **no tomar este texto por un acuerdo de verdad**.
+
+## 09 CONFIDENCIALIDAD
+
+Hasta que firmen las dos partes, el Mentor no ve nada de ninguna compañía.
+
+### FIRMAS
+
+::: firma
+POR
+**Inception Woman Lab, S.L.**
+Nombre: la dirección de IWL
+:::
+
+::: firma
+EL MENTOR
+**{{nombre_apellidos}}**
+Documento de identidad: {{documento}}
+:::
+
+### ANEXO I · PERFIL DEL MENTOR
+
+**Nombre y apellidos:** {{nombre_apellidos}}
+
+**Documento:** {{documento}}
+
+**Domicilio:** {{domicilio}}
+
+**Correo electrónico y teléfono:** {{correo}} · {{telefono}}
+
+**Trayectoria profesional:** {{trayectoria}}
+
+**Áreas de especialización:** {{areas}}
+
+**Sectores en que puede intervenir:** {{sectores}}
+
+**Disponibilidad general:** {{disponibilidad}}
+
+**Relaciones declaradas:** {{relaciones}}
+
+**Perfil profesional público:** {{perfil_publico}}
+
+::: firma
+POR
+**Inception Woman Lab, S.L.**
+Nombre: la dirección de IWL
+:::
+
+::: firma
+EL MENTOR
+**{{nombre_apellidos}}**
+Documento de identidad: {{documento}}
+:::
+$acuerdo$, ''
+where not exists (select 1 from mentor_plantillas);
+
+-- En local contrafirma la dirección de prueba
+update platform_settings
+set value = jsonb_build_object('profile_id', p.id, 'nombre', 'Administradora de prueba', 'cargo', 'Administradora')
+from profiles p
+where key = 'mentor_contrafirmante' and p.email = 'admin@iwl.test';
+
+insert into mentor_documentos (
+  profile_id, tipo, numero, plantilla_id, plantilla_version, datos, texto, texto_hash,
+  firmado_at, firmante_nombre, firmante_documento, firmante_correo,
+  contrafirmado_at, contrafirmante_id, contrafirmante_nombre, contrafirmante_cargo, contrafirmante_correo
+)
+select p.id, 'acuerdo', 0, t.id, t.version,
+       jsonb_build_object(
+         'documento', '00000000T', 'domicilio', 'Calle de Prueba 1, 29001 Málaga', 'telefono', '600 000 000',
+         'trayectoria', 'Trayectoria de prueba en desarrollo de producto.', 'areas', 'Producto, Ventas',
+         'sectores', jsonb_build_array('HealthTech', 'AgroTech'), 'otros_sectores', '',
+         'disponibilidad', 'Dos tardes por semana', 'relaciones', 'Ninguna', 'perfil_publico', ''),
+       'Acuerdo de prueba de ' || p.full_name || ', firmado en la semilla.', '',
+       now() - interval '30 days', p.full_name, '00000000T', p.email,
+       now() - interval '29 days', a.id, 'Administradora de prueba', 'Administradora', a.email
+from profiles p
+cross join lateral (select id, version from mentor_plantillas order by version limit 1) t
+cross join lateral (select id, email from profiles where email = 'admin@iwl.test') a
+where p.email in ('mentor@iwl.test', 'mentor2@iwl.test')
+  and not exists (select 1 from mentor_documentos d where d.profile_id = p.id);
+
+/*
  * Las asignaciones.
  *
  * «Mentoría producto» coordina Marea y apoya en Raíz; «Mentoría comercial»

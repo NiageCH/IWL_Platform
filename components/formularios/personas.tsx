@@ -104,8 +104,9 @@ export function FormularioPersona({
               </Campo>
 
               <Campo etiqueta="Rol en la plataforma">
-                <Seleccion name="role" required defaultValue="mentor">
-                  {ROLES.map((r) => (
+                <Seleccion name="role" required defaultValue="equipo_iwl">
+                  {/* Los mentores tienen su propia alta, con su Acuerdo */}
+                  {ROLES.filter((r) => r.valor !== "mentor").map((r) => (
                     <option key={r.valor} value={r.valor}>
                       {r.texto}
                     </option>

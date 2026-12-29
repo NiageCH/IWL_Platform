@@ -580,6 +580,15 @@ add(M, "/admin/personas", "admin@iwl.test", "La propia NO se cambia desde el pan
 add(M, "/admin/personas", "admin@iwl.test", "Internos, por papel",
     "Abrir Personas y accesos y pulsar los chips de papel.",
     "Dirección, Equipo, Niage y Mentores, cada uno con su número. Por persona: nombre, correo, papel, proyectos, último acceso y estado.")
+add(M, "/admin/personas", "admin@iwl.test", "Dar de alta a un mentor",
+    "Pulsar «Dar de alta a un mentor», con un correo tuyo. Entrar con ese correo, completar los datos y firmar.",
+    "En la lista sale «Invitado · Acuerdo pendiente». Al entrar solo ve su Acuerdo, vaya donde vaya. Al firmar, a dirección le sale «Contrafirma el Acuerdo de mentor de …».")
+add(M, "/admin/personas/<id>#acuerdo-mentor", "admin@iwl.test", "Contrafirmar y ver sus documentos",
+    "Desde el aviso, pulsar «Contrafirmar». Abrir el PDF. Entrar después como el mentor y mirar Mi cuenta.",
+    "Los tres pasos quedan en Hecho, con su fecha. El PDF lleva las dos firmas y la huella. El mentor lo tiene en «Mis documentos» y ya se le puede asignar una compañía.")
+add(M, "/perfil#documentos", "mentor@iwl.test", "Un Anexo I nuevo",
+    "«Cambiar los datos de mi Anexo I», cambiar la disponibilidad y firmar.",
+    "Queda «falta la firma de IWL», y el firmado sigue valiendo y visible hasta que se contrafirma.")
 add(M, "/admin/personas#fundadoras", "admin@iwl.test", "Fundadoras, por proyecto",
     "Abrir la pestaña, cambiar de chip y recargar la página.",
     "Un grupo por proyecto con su estado; se abre en «En curso». Al recargar sigue en Fundadoras. Quien se quedó sin proyecto sale al final.")

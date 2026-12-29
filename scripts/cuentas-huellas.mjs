@@ -11,6 +11,7 @@
 export const SE_BORRAN = [
   ["avisos", "para"], ["avisos", "profile_id"], ["comments", "author_id"],
   ["company_members", "profile_id"], ["digest_computed_notices", "profile_id"],
+  ["mentor_documentos", "profile_id"], ["mentor_margenes", "profile_id"],
   ["objections", "raised_by"],
 ];
 
@@ -52,6 +53,7 @@ export const SIN_AUTOR = [
   ["evidence_links", "created_by"], ["findings", "created_by"], ["hypotheses", "created_by"],
   ["introductions", "created_by"], ["introductions", "introduced_by"],
   ["kpi_value_history", "changed_by"], ["kpi_values", "created_by"],
+  ["mentor_documentos", "contrafirmante_id"], ["mentor_plantillas", "created_by"],
   ["milestone_reviews", "author_id"], ["milestones", "confirmed_by"], ["milestones", "created_by"],
   ["milestones", "delivered_by"], ["milestones", "reviewer_id"], ["monthly_updates", "reviewed_by"],
   ["monthly_updates", "submitted_by"], ["nda_firmas", "contrafirmante_id"],

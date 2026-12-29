@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { MarcoConMenu } from "@/components/marco-con-menu";
+import { exigirAcuerdoMentor } from "@/lib/acuerdo-mentor";
 
 /*
  * La consola de IWL: columna oscura a la izquierda, trabajo sobre papel.
@@ -17,6 +18,7 @@ import { MarcoConMenu } from "@/components/marco-con-menu";
  * dos menús: las dos salen de la misma lista.
  */
 export default async function LayoutIwl({ children }: { children: ReactNode }) {
+  await exigirAcuerdoMentor();
   return (
     <MarcoConMenu franjaPruebas primeraVez>
       {children}

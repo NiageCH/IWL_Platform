@@ -2255,3 +2255,13 @@ Luciana creó una cuenta desde el bloque del Acuerdo y no vio nada: tener cuenta
 - **La línea sale del último `acceso_dado` en `correos`**, no de la respuesta del botón. Sigue ahí al recargar y la ve quien no pulsó. La frase está en `lib/acceso.ts`, y la usan la ficha, el Acuerdo y el alta paso a paso.
 - **«Acceso enviado» solo se dice de uno que salió.** De un retenido o un fallo se dice «Acceso del … para …», con su estado al lado.
 - **El enlace de un retenido se genera al pedirlo y no se guarda.** Quien lo tiene elige la contraseña de esa cuenta: por eso es solo de dirección, solo mientras ella no haya elegido la suya, y queda en «Qué ha pasado» antes de generarse.
+
+## 2026-12-28 · El Acuerdo de mentor es la puerta, y la cierra la base
+
+- **Sin las dos firmas, un mentor no ve ni toca ninguna compañía.** Lo dicen las funciones por las que ya pasaban las políticas (`can_read_company`, `coordina_company` y las demás), no una política nueva en cada tabla. Asignarle lo impide un disparador, también con la clave de servicio.
+- **Contrafirma una sola persona, la elegida en Programa, desde su cuenta.** El texto nombra a quien tiene poderes; que lo pulsara otra persona de dirección dejaría una firma que no es de quien dice. Por eso las funciones de firma solo las llama el servidor, con la IP y el navegador de verdad.
+- **El Acuerdo y su Anexo I son un texto, una huella y un PDF.** El Anexo I que lo sustituye es la misma sección de la plantilla de su propio Acuerdo, no la última: es parte de lo que firmó.
+- **Mientras el Anexo I nuevo espera a IWL, vale el anterior.** Y si corrige antes de la contrafirma, el que había firmado se queda como retirado: no se borra nada.
+- **La semana de los mentores que ya estaban empieza al guardar la primera plantilla que se puede firmar.** Contarla desde el despliegue les quitaba días en los que no había nada que firmar.
+- **Un acta redactada antes de esta regla se cierra igual.** Si su mentor no ha firmado, la compañía nace sin él y queda en «Qué ha pasado». La decisión del comité no se para por eso.
+- **Quien es de IWL o de Niage no lo firma**, aunque acompañe a una compañía: su relación con IWL es otra.

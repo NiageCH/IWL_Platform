@@ -265,6 +265,10 @@ export async function borrarCuenta(correo: string): Promise<void> {
   const filas = (await respuesta.json()) as { id: string }[];
 
   for (const { id } of filas) {
+    // Lo que firmó un mentor se va con su cuenta, pero su rastro en la actividad no
+    for (const d of await consultar<{ id: string }>("mentor_documentos", { profile_id: `eq.${id}` }, "id")) {
+      await borrar("activity_log", { entity: "mentor_documentos", entity_id: d.id });
+    }
     await fetch(`${url}/auth/v1/admin/users/${id}`, {
       method: "DELETE",
       headers: { apikey: clave, Authorization: `Bearer ${clave}` },
@@ -662,4 +666,28 @@ export async function conModoPruebas<T>(hacer: () => Promise<T>): Promise<T> {
   } finally {
     await actualizar("platform_settings", { key: "eq.correo_modo_pruebas" }, { value: antes.value });
   }
+}
+
+/**
+ * El Acuerdo de un mentor, firmado por las dos partes. Sin él solo ve
+ * `/tu-acuerdo` (REVISION, 28 dic), así que lo necesita cualquier prueba
+ * que cree un mentor para mirar otra cosa.
+ */
+export async function conAcuerdoDeMentor(id: string): Promise<void> {
+  const [[plantilla], [quien]] = await Promise.all([
+    consultar<{ id: string }>("mentor_plantillas", { order: "version.desc", limit: "1" }, "id"),
+    consultar<{ value: { profile_id: string } }>("platform_settings", { key: "eq.mentor_contrafirmante" }, "value"),
+  ]);
+  const documento = await llamar("firmar_documento_mentor", {
+    p_profile: id,
+    p_tipo: "acuerdo",
+    p_plantilla: plantilla.id,
+    p_texto: "Acuerdo de prueba",
+    p_datos: { documento: "00000000T" },
+    p_nombre: "Mentora",
+    p_apellidos: "De Prueba",
+    p_ip: "",
+    p_ua: "playwright",
+  });
+  await llamar("contrafirmar_documento_mentor", { p_documento: documento, p_profile: quien.value.profile_id, p_ip: "", p_ua: "playwright" });
 }

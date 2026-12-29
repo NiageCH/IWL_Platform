@@ -25,12 +25,15 @@ const ROLES: Record<string, string> = {
  * marca, y separarla del área de trabajo es lo que evita que la pantalla sea
  * una sola masa. Dentro de `<Oscuro>` los tokens cambian de valor, así que
  * ni esta barra ni lo que cuelga de ella necesita saberlo.
+ *
+ * `sinMenu`, para quien todavía no tiene a dónde ir: un mentor sin su
+ * Acuerdo firmado. Quedan la marca y salir.
  */
-export async function BarraSuperior() {
+export async function BarraSuperior({ sinMenu = false }: { sinMenu?: boolean }) {
   const persona = await personaActual();
 
   // El mismo contador de dirección que la barra lateral, para el móvil
-  const secciones = persona ? menuDe(persona.role) : [];
+  const secciones = persona && !sinMenu ? menuDe(persona.role) : [];
   if (persona?.role === "admin_iwl") {
     const pendientes = await contarPendientesDireccion();
     const cartera = secciones.find((s) => s.href === "/cartera");
@@ -70,7 +73,7 @@ export async function BarraSuperior() {
             tocar las dos. Ahora las dos leen `lib/navegacion.ts`, y quién
             ve qué se decide por capacidad en un solo sitio.
           */}
-          {persona ? (
+          {persona && !sinMenu ? (
             <>
               <NavSecciones className="mb-0 hidden lg:flex" secciones={secciones} />
               <span className="lg:hidden">
@@ -79,7 +82,7 @@ export async function BarraSuperior() {
             </>
           ) : null}
           {/* Quién eres, y la puerta a cambiar tu contraseña */}
-          {persona ? (
+          {persona && !sinMenu ? (
             <Link
               href="/perfil"
               className="enlace hidden text-xs text-metadato sm:inline"

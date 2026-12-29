@@ -71,7 +71,12 @@ for (const cuenta of CUENTAS) {
   const id = await crearOActualizar(correo, contrasena, cuenta.nombre);
   await fijarPerfil(id, cuenta.rol, cuenta.nombre);
 
-  if (cuenta.vinculo?.papel) {
+  /*
+   * Un mentor sin su Acuerdo firmado no se puede asignar (28 dic). En local
+   * se da por firmado; en la nube no: sería un contrato que no ha firmado
+   * nadie, así que se queda sin compañía hasta que lo firme de verdad.
+   */
+  if (cuenta.vinculo?.papel && (cuenta.rol !== "mentor" || (await acuerdoDeMentor(id, cuenta.nombre)))) {
     await asignar(demo.id, id, cuenta.vinculo.papel);
   }
 
@@ -292,6 +297,35 @@ async function asignar(companyId, profileId, papel) {
     console.error("No se ha podido asignar:", await respuesta.text());
     process.exit(1);
   }
+}
+
+/** Si tiene su Acuerdo por las dos partes. En local, y solo ahí, se le pone uno de prueba */
+async function acuerdoDeMentor(id, nombre) {
+  const [ya] = await consultar(`mentor_documentos?profile_id=eq.${id}&tipo=eq.acuerdo&contrafirmado_at=not.is.null&select=id`);
+  if (ya) return true;
+  if (process.argv.includes("--nube")) {
+    console.log(`  (${nombre}: sin asignar, le falta su Acuerdo de mentor firmado por las dos partes)`);
+    return false;
+  }
+  const [plantilla] = await consultar("mentor_plantillas?select=id,version&order=version&limit=1");
+  if (!plantilla) return false;
+  const ahora = new Date().toISOString();
+  const respuesta = await fetch(`${url}/rest/v1/mentor_documentos`, {
+    method: "POST",
+    headers: { ...cabeceras(), Prefer: "return=minimal" },
+    body: JSON.stringify({
+      profile_id: id, tipo: "acuerdo", numero: 0, plantilla_id: plantilla.id, plantilla_version: plantilla.version,
+      datos: { documento: "00000000T", relaciones: "Ninguna", sectores: ["HealthTech"] },
+      texto: `Acuerdo de prueba de ${nombre}, sin valor.`, texto_hash: "",
+      firmante_nombre: nombre, firmante_documento: "00000000T",
+      contrafirmado_at: ahora, contrafirmante_nombre: "Administradora de prueba", contrafirmante_cargo: "Administradora",
+    }),
+  });
+  if (!respuesta.ok) {
+    console.error("No se ha podido preparar su Acuerdo de prueba:", await respuesta.text());
+    process.exit(1);
+  }
+  return true;
 }
 
 async function darAccesoCandidatura(candidaturaId, profileId) {

@@ -1,6 +1,10 @@
 import { clienteServidor } from "@/lib/supabase/servidor";
 import { FormularioUmbralesAlta } from "@/components/formularios/umbrales-alta";
 import { LugarNda, MarcadoresNda, PlantillaNda } from "@/components/formularios/nda-iwl";
+import { PlantillaMentorEditor, QuienContrafirma } from "@/components/formularios/mentor-plantilla";
+import { comoContrafirmante, leerPlantillaMentor } from "@/lib/datos/mentor";
+import { MARCADORES_MENTOR, problemaMentorParaEnviar } from "@/lib/mentor-texto";
+import { nombrePersona } from "@/lib/etiquetas";
 import { ModoPruebasCorreo } from "@/components/formularios/correo";
 import { leerModoPruebasPantalla } from "@/lib/datos/modo-pruebas";
 import { DiasAvance, HorquillaEquity, PlazosSinActaCampos, TarifaAnexo, TopeEntrada } from "@/components/formularios/entrada";
@@ -81,11 +85,15 @@ export default async function AdminPrograma() {
 
   const pesosMadurez = (ajuste("pesos_madurez") ?? {}) as Record<string, number>;
   const objetivos = (ajuste("objetivos_traccion") ?? {}) as Record<string, number>;
-  const [plantillaNda, personasIwl, comiteDefecto] = await Promise.all([
+  const [plantillaNda, personasIwl, comiteDefecto, plantillaMentor, direccion] = await Promise.all([
     leerPlantillaVigente(),
     leerPersonasIwl(),
     leerComiteDefecto(),
+    leerPlantillaMentor(),
+    supabase.from("profiles").select("id, full_name, last_name, email").eq("role", "admin_iwl").eq("is_active", true).order("full_name"),
   ]);
+  const contrafirmante = comoContrafirmante(ajuste("mentor_contrafirmante"));
+  const problemaMentor = plantillaMentor ? problemaMentorParaEnviar(plantillaMentor.texto) : null;
   const umbralesAlta = (ajuste("onboarding_umbrales") ?? {}) as {
     atencion_dias?: number;
     vencido_dias?: number;
@@ -208,6 +216,63 @@ export default async function AdminPrograma() {
         <PlantillaNda vigente={plantillaNda?.texto ?? ""} />
         <div className="border-t border-filete">
           <LugarNda lugar={typeof ajuste("nda_lugar") === "string" ? (ajuste("nda_lugar") as string) : "Málaga"} />
+        </div>
+      </Bloque>
+
+      <Bloque id="acuerdo-mentor" className="scroll-mt-48">
+        <TituloBloque
+          accion={
+            <Metadato>
+              {plantillaMentor
+                ? `Versión ${plantillaMentor.version} · ${fecha(plantillaMentor.created_at)}`
+                : "Sin texto todavía"}
+            </Metadato>
+          }
+        >
+          Plantilla del Acuerdo de mentor
+        </TituloBloque>
+        <div className="flex flex-col gap-2 border-b border-filete px-4 py-3 text-sm text-secundario">
+          <p>
+            Es lo que firma cada mentor al entrar por primera vez, con su Anexo I. Hasta que firmen las dos partes no ve
+            ninguna compañía ni se le puede asignar. Mientras esté vacía, ningún mentor nuevo puede empezar.
+          </p>
+          <p>
+            La plataforma no redacta el texto: pega aquí el que valide Luciana (en Drive,
+            «IWL_AcuerdoMentor_PlantillaPlataforma_ES_v1_20261228»).
+          </p>
+          {plantillaMentor ? (
+            problemaMentor ? (
+              <p className="text-cuerpo" role="status">
+                <strong className="text-titular">No se puede firmar todavía.</strong> {problemaMentor}
+              </p>
+            ) : (
+              <p className="text-cuerpo">Lista: no le queda ningún hueco sin marcador.</p>
+            )
+          ) : (
+            <p className="text-cuerpo">
+              Al guardar la primera, los mentores que ya tienen compañías reciben una semana para firmarla, y te sale un
+              aviso con la lista.
+            </p>
+          )}
+          {plantillaMentor && contrafirmante && !plantillaMentor.texto.includes(contrafirmante.nombre) ? (
+            <p className="text-cuerpo" role="status">
+              <strong className="text-titular">El texto no nombra a {contrafirmante.nombre}.</strong> Quien contrafirma
+              tiene que ser quien sale en el Acuerdo: revisa el nombre de abajo o el texto.
+            </p>
+          ) : null}
+          {plantillaMentor ? (
+            <p className="cifra text-xs text-metadato [overflow-wrap:anywhere]">
+              Hash SHA-256 de la versión vigente: {plantillaMentor.hash}
+            </p>
+          ) : null}
+          <MarcadoresNda marcadores={MARCADORES_MENTOR} bloques={{}} />
+        </div>
+        <PlantillaMentorEditor vigente={plantillaMentor?.texto ?? ""} />
+        <div className="border-t border-filete">
+          <QuienContrafirma
+            personas={(direccion.data ?? []).map((p) => ({ id: p.id, nombre: nombrePersona(p) }))}
+            actual={contrafirmante}
+          />
         </div>
       </Bloque>
 

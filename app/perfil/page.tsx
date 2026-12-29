@@ -2,10 +2,16 @@ import { redirect } from "next/navigation";
 import { MarcoDeRol } from "@/components/marco-con-menu";
 import { CambiarContrasena, MisDatos, ResumenAvisos } from "@/components/formularios/perfil";
 import { MiFoto } from "@/components/formularios/foto";
+import { FirmarDocumentoMentor } from "@/components/formularios/mentor";
+import { DocumentosMentor, SinDocumentos } from "@/components/vistas/mentor";
+import { exigirAcuerdoMentor } from "@/lib/acuerdo-mentor";
+import { leerMiSituacionMentor, leerPlantillaMentor } from "@/lib/datos/mentor";
+import { lugarDelNda } from "@/lib/nda-servidor";
 import { firmarFotos } from "@/lib/datos/logos";
 import { leerModoPruebasPantalla } from "@/lib/datos/modo-pruebas";
 import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { Bloque, Metadato, TituloBloque } from "@/components/ui/primitivas";
+import { fecha } from "@/lib/utils";
 
 export const metadata = { title: "Mi cuenta · Plataforma IWL" };
 
@@ -22,6 +28,11 @@ export const metadata = { title: "Mi cuenta · Plataforma IWL" };
 export default async function Perfil() {
   const persona = await personaActual();
   if (!persona) redirect("/entrar?siguiente=/perfil");
+  await exigirAcuerdoMentor();
+  const mentor = await leerMiSituacionMentor();
+  // Un Anexo I nuevo sale de la versión de su propio Acuerdo: es parte de él
+  const plantillaAnexo = mentor?.acuerdo ? await leerPlantillaMentor(mentor.acuerdo.plantilla_id) : null;
+  const lugar = plantillaAnexo ? await lugarDelNda() : "";
   const { data: preferencias } = await (await clienteServidor())
     .from("profiles")
     .select("resumen_avisos, linkedin_url, resumen_elegido_at")
@@ -69,6 +80,37 @@ export default async function Perfil() {
             </div>
           </div>
         </Bloque>
+
+        {mentor ? (
+          <Bloque id="documentos" className="mb-6 scroll-mt-24">
+            <TituloBloque>Mis documentos</TituloBloque>
+            {mentor.documentos.length ? <DocumentosMentor situacion={mentor} /> : <SinDocumentos />}
+            {mentor.acuerdo && plantillaAnexo ? (
+              <div className="flex flex-col gap-3 border-t border-filete px-4 py-4">
+                <p className="text-sm text-secundario">
+                  {mentor.pendiente
+                    ? `Has firmado un Anexo I nuevo y falta la firma de IWL. Mientras tanto vale el del ${fecha(mentor.perfil?.contrafirmado_at)}.`
+                    : "¿Ha cambiado tu perfil, tu domicilio o tu disponibilidad? Firma un Anexo I nuevo. El que tienes vale hasta que IWL firme el nuevo."}
+                </p>
+                {/* Al firmarse uno se cierra, y el formulario empieza con lo último */}
+                <details key={mentor.documentos[0]?.id}>
+                  <summary className="accion cursor-pointer text-sm text-titular">Cambiar los datos de mi Anexo I</summary>
+                  <div className="mt-4">
+                    <FirmarDocumentoMentor
+                      tipo="anexo_i"
+                      plantilla={plantillaAnexo}
+                      lugar={lugar}
+                      correo={persona.email ?? ""}
+                      nombre={persona.full_name ?? ""}
+                      apellidos={persona.last_name ?? ""}
+                      perfil={(mentor.pendiente ?? mentor.perfil)?.datos ?? null}
+                    />
+                  </div>
+                </details>
+              </div>
+            ) : null}
+          </Bloque>
+        ) : null}
 
         {esIwl(persona.role) || persona.role === "mentor" || persona.role === "fundadora" ? (
           <Bloque className="mb-6">

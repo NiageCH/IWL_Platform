@@ -10,6 +10,7 @@ Todo se mide contra el tramo y la etapa de inversión de cada compañía, no con
 
 Acompañas a las compañías que tienes asignadas. Tu inicio es la [Cartera](/cartera), solo con las tuyas, y arriba están **Avisos para ti** y **Hitos por revisar**.
 
+- **Lo primero, tu Acuerdo de colaboración**: al entrar por primera vez completas tus datos, lo lees y lo firmas. Hasta que lo firma también IWL no ves ninguna compañía. Después lo tienes, en PDF, en [Mi cuenta](/perfil).
 - **Desde la preselección, si eres mentor principal**: el comité te asigna al preseleccionar. La tienes en la Cartera, en **Preseleccionadas que mentorizas**, hasta que firma. Abres lo que presentó ella, y queda apuntado, verificas su lista (**Diagnóstico** en idea, **Lo que ya tenéis** en el resto) y preparas la hoja de ruta. El due diligence de documentos es de dirección.
 - **Después de cada sesión**: regístrala con su acta y las horas de cada persona. El acta la levantas siempre tú, como mentor; el equipo de IWL no. Lo mismo con el trabajo fuera de sesión, con su entregable.
 - **Cuando ella entregue un hito**: revísalo, valídalo o pide cambios. Te sale en **Hitos por revisar**.
@@ -25,6 +26,12 @@ Acompañas a las compañías que tienes asignadas. Tu inicio es la [Cartera](/ca
 - **Dependes de ella** para el avance del mes y las entregas. Si no llegan, díselo en la sesión: es lo que mira dirección.
 
 ## Cómo se hace
+
+### Cambiar los datos de tu Anexo I
+
+1. En [Mi cuenta](/perfil), en **Mis documentos**, abre **Cambiar los datos de mi Anexo I**.
+2. Cambia lo que haga falta, léelo y pulsa **Firmar el Anexo I nuevo**.
+3. Lo firma IWL. Hasta entonces vale el que ya tenías, y los dos se quedan en **Mis documentos**.
 
 ### Registrar una sesión
 

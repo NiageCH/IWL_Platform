@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { USUARIOS, actualizar, borrarCuenta, crearCuenta, entrarComo } from "./entrada";
+import { USUARIOS, actualizar, borrarCuenta, conAcuerdoDeMentor, crearCuenta, entrarComo } from "./entrada";
 
 /**
  * La guía de cada rol (REVISION, 13 nov): la primera vez que alguien llega
@@ -15,6 +15,7 @@ test("la primera vez se abre sola, y luego está en el menú", async ({ page }) 
   try {
     const id = await crearCuenta(correo);
     await actualizar("profiles", { id: `eq.${id}` }, { role: "mentor", full_name: "Mentora de prueba" });
+    await conAcuerdoDeMentor(id);
     await entrarComo(page, correo, "/", { guiaVista: false });
     await expect(page).toHaveURL(/\/guia\?primera=1$/);
     await expect(page.getByRole("heading", { name: "Tu guía · Mentoría" })).toBeVisible();
@@ -47,6 +48,7 @@ test("entrando por un aviso, una línea lleva a la guía y se cierra", async ({ 
   try {
     const id = await crearCuenta(correo);
     await actualizar("profiles", { id: `eq.${id}` }, { role: "mentor", full_name: "Mentora de prueba" });
+    await conAcuerdoDeMentor(id);
     await entrarComo(page, correo, "/cartera", { guiaVista: false });
     await expect(page).toHaveURL(/\/cartera$/);
     const linea = page.locator("[data-primera-vez]");
@@ -93,6 +95,7 @@ for (const [rol, titulo] of Object.entries(TITULOS)) {
     try {
       const id = await crearCuenta(correo);
       await actualizar("profiles", { id: `eq.${id}` }, { role: rol, full_name: "Persona de prueba" });
+      if (rol === "mentor") await conAcuerdoDeMentor(id);
       await entrarComo(page, correo, "/guia");
       await expect(page.getByRole("heading", { name: titulo, level: 1 })).toBeVisible();
       await expect(page.getByText("No hemos podido cargar la guía")).toHaveCount(0);

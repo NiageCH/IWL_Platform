@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
 import { inicioDe } from "@/lib/permisos";
 import { hayGuia } from "@/lib/datos/guia";
+import { leerMiSituacionMentor } from "@/lib/datos/mentor";
 
 /**
  * Raíz. Lleva a cada persona a su vista.
@@ -18,6 +19,17 @@ export default async function Inicio() {
   const persona = await personaActual();
 
   if (!persona) redirect("/entrar");
+
+  /*
+   * Un mentor sin su Acuerdo firmado, a firmarlo (REVISION, 28 dic). También
+   * el que ya acompañaba a compañías y conserva el acceso unos días: desde
+   * ahí puede seguir a lo suyo. Firmado y a la espera de IWL, si conserva el
+   * acceso no se le para otra vez.
+   */
+  const mentor = await leerMiSituacionMentor();
+  if (mentor && !mentor.acuerdo && (!mentor.acceso || (!mentor.pendiente && mentor.margen?.hasta))) {
+    redirect("/tu-acuerdo");
+  }
 
   /*
    * La primera vez, la guía de su rol (REVISION, 13 nov). Aquí, que es a

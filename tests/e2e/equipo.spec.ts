@@ -103,7 +103,7 @@ test("el cargo y las áreas se cargan al dar de alta y se ven después", async (
   const alta = page.locator("form", { has: page.locator('input[name="email"]') });
   await alta.locator('input[name="email"]').fill(CORREO);
   await alta.locator('input[name="full_name"]').fill("Persona de prueba");
-  await alta.locator('select[name="role"]').selectOption("mentor");
+  await alta.locator('select[name="role"]').selectOption("revisor_niage");
   await alta.locator('input[name="job_title"]').fill("Directora de algo");
   await alta.locator('input[name="expertise"]').fill("Fondeo, Legal, Impacto social");
   await alta.getByRole("button", { name: "Dar de alta" }).click();

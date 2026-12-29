@@ -28,6 +28,8 @@ export const EVENTOS = [
   "recuperar_contrasena",
   "nda_aceptado",
   "filtro_no_pasa",
+  "acceso_mentor",
+  "mentor_firmado",
 ] as const;
 export type Evento = (typeof EVENTOS)[number];
 
@@ -51,6 +53,8 @@ export const NOMBRE_EVENTO: Record<Evento, string> = {
   recuperar_contrasena: "Contraseña olvidada",
   nda_aceptado: "NDA aceptado, con su PDF",
   filtro_no_pasa: "No pasa el filtro",
+  acceso_mentor: "Cuenta de mentor",
+  mentor_firmado: "Acuerdo de mentor, firmado por IWL",
 };
 
 export type DatosCorreo = Record<string, string | number | null | undefined>;
@@ -267,6 +271,28 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
       `Entra con este enlace y elige tu contraseña. Tu usuario es ${s(d.correo)}. El enlace vale una vez; si caduca, pídelo en la entrada, en «¿Has olvidado tu contraseña?».`,
     ],
     boton: { texto: "Entrar y elegir mi contraseña", url: s(d.enlace) },
+  }),
+  // Al darlo de alta como mentor, y cada vez que se le vuelve a enviar el acceso
+  acceso_mentor: (d) => ({
+    asunto: "Tu cuenta de mentor en Inception Woman Lab",
+    parrafos: [
+      saludo(d),
+      "Ya tienes cuenta en la plataforma de Inception Woman Lab, desde donde se acompaña a los proyectos de la cohorte.",
+      "Lo primero es tu Acuerdo de colaboración: completas tus datos, lo lees y lo firmas ahí mismo. Cuando lo firme también IWL, se te podrán asignar proyectos.",
+      `Entra con este enlace y elige tu contraseña. Tu usuario es ${s(d.correo)}. El enlace vale una vez; si caduca, pídelo en la entrada, en «¿Has olvidado tu contraseña?».`,
+    ],
+    boton: { texto: "Entrar y elegir mi contraseña", url: s(d.enlace) },
+  }),
+  mentor_firmado: (d) => ({
+    asunto: d.tipo === "anexo_i" ? "Tu nuevo Anexo I está firmado" : "Tu Acuerdo de colaboración con IWL está firmado",
+    parrafos: [
+      saludo(d),
+      d.tipo === "anexo_i"
+        ? "IWL ha firmado tu nuevo Anexo I. Desde ahora es el que vale, y sustituye al anterior."
+        : "IWL ha firmado tu Acuerdo de colaboración: ya lo tenéis firmado las dos partes. Cuando se te asigne un proyecto, lo verás en tu Cartera.",
+      "Lo tienes en PDF, con el registro de las firmas, en Mi cuenta → Mis documentos.",
+    ],
+    boton: { texto: "Ver mis documentos", url: s(d.enlace) },
   }),
   /*
    * La de Supabase Auth, con su texto (`supabase/templates/recovery.html`):

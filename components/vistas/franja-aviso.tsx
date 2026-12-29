@@ -10,6 +10,8 @@ import { personaActual, esIwl } from "@/lib/supabase/servidor";
 import { fecha } from "@/lib/utils";
 import type { QuienMueve } from "@/lib/entrada";
 import { ConfirmarSituacion } from "@/components/formularios/entrada";
+import { Contrafirmar } from "@/components/formularios/mentor";
+import { leerContrafirmante } from "@/lib/datos/mentor";
 import { CerrarAviso } from "@/components/formularios/cerrar-aviso";
 import { FirmarActa } from "@/components/formularios/comite";
 import { RevisarPunto } from "@/components/formularios/diligencia";
@@ -170,6 +172,17 @@ async function acciones(
       const slug = contexto.slug ?? a.companiaSlug;
       return slug && a.punto ? <RevisarPunto slug={slug} id={a.punto.id} /> : null;
     }
+    case "mentor_por_contrafirmar": {
+      const [quien, yo] = await Promise.all([leerContrafirmante(), personaActual()]);
+      // A quien no le toca firmar, el bloque le dice a quién
+      return a.mentor && quien && quien.profile_id === yo?.id ? (
+        <Contrafirmar id={a.mentor.documentoId} como={[quien.nombre, quien.cargo].filter(Boolean).join(", ")} />
+      ) : (
+        <IrA ancla={ancla} verbo="Ver cómo va" />
+      );
+    }
+    case "mentores_sin_acuerdo":
+      return <IrA ancla={ancla} verbo={verbo} />;
     case "correos_sin_enviar":
       return <ReintentarTodos cuantos={a.cuantos ?? 0} />;
     case "cambio_estadio":

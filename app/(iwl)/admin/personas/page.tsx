@@ -1,4 +1,8 @@
 import { PersonasYAccesos } from "@/components/personas-accesos";
+import { FranjaAviso } from "@/components/vistas/franja-aviso";
+import { MentoresSinAcuerdo } from "@/components/vistas/mentor";
+import { leerSituacionesMentor } from "@/lib/datos/mentor";
+import { situacionMentor } from "@/lib/mentor";
 import { firmarFotos } from "@/lib/datos/logos";
 import { nombrePersona } from "@/lib/etiquetas";
 import type { AsignacionPersona, PersonaLista } from "@/lib/personas";
@@ -10,12 +14,14 @@ export const metadata = { title: "Personas · Administración" };
  * Personas y accesos. Aquí se lee; las pestañas, los filtros y el buscador
  * van en `PersonasYAccesos`, y quién cae en cada grupo, en `lib/personas.ts`.
  */
-export default async function AdminPersonas() {
+export default async function AdminPersonas({ searchParams }: PageProps<"/admin/personas">) {
+  const { aviso } = await searchParams;
   const supabase = await clienteServidor();
-  const [yo, personas, companias] = await Promise.all([
+  const [yo, personas, companias, mentores] = await Promise.all([
     personaActual(),
     supabase.from("admin_personas").select("*").order("is_active", { ascending: false }).order("full_name").order("email"),
     supabase.from("companies").select("id, name, slug, tramo, cierre, archived_at").order("name"),
+    leerSituacionesMentor(),
   ]);
 
   const fotos = await firmarFotos((personas.data ?? []).map((p) => p.photo_path));
@@ -38,6 +44,7 @@ export default async function AdminPersonas() {
     tieneActividad: p.tiene_actividad ?? true,
     esMia: p.id === yo?.id,
     asignaciones: (p.asignaciones ?? []) as unknown as AsignacionPersona[],
+    mentor: p.role === "mentor" ? (mentores.get(p.id!) ?? situacionMentor([], null)) : null,
   }));
 
   const proyectos = (companias.data ?? []).map((c) => ({
@@ -49,11 +56,21 @@ export default async function AdminPersonas() {
     archivada: c.archived_at !== null,
   }));
 
+  const sinAcuerdo = lista.flatMap((p) =>
+    p.activa && p.mentor?.margen && !p.mentor.acuerdo
+      ? [{ id: p.id, nombre: p.nombre, companias: p.asignaciones.map((a) => a.company_name), situacion: p.mentor }]
+      : [],
+  );
+
   return (
-    <PersonasYAccesos
-      personas={lista}
-      proyectos={proyectos}
-      asignables={proyectos.filter((p) => !p.archivada).map(({ id, name }) => ({ id, name }))}
-    />
+    <>
+      <FranjaAviso aviso={aviso} />
+      <MentoresSinAcuerdo mentores={sinAcuerdo} />
+      <PersonasYAccesos
+        personas={lista}
+        proyectos={proyectos}
+        asignables={proyectos.filter((p) => !p.archivada).map(({ id, name }) => ({ id, name }))}
+      />
+    </>
   );
 }

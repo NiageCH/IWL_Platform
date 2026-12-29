@@ -22,10 +22,13 @@ export const leerPersonasIwl = cache(async () => {
 /** Los mentores, para elegir el principal al preseleccionar (REVISION, 23 nov) */
 export const leerMentores = cache(async () => {
   const supabase = await clienteServidor();
+  // Sin su Acuerdo firmado por las dos partes, la base no deja asignarlos
+  const { data: con } = await supabase.rpc("mentores_con_acuerdo");
   const { data } = await supabase
     .from("profiles")
     .select("id, full_name, last_name, email")
     .eq("role", "mentor")
+    .in("id", con ?? [])
     .is("archived_at", null)
     .order("full_name");
   return (data ?? []).map((p) => ({ id: p.id, nombre: nombrePersona(p) }));

@@ -102,15 +102,10 @@ function altoMinimo(doc: DocumentoIwl, piezas: Pieza[], i: number): number {
   }
 }
 
-export async function generarPdfNda(d: DatosNda): Promise<Uint8Array> {
-  const piezas = interpretarNda(d.texto);
-  const titulo = tituloDe(piezas) ?? "Acuerdo de confidencialidad";
-  const doc = await DocumentoIwl.crear({
-    titulo: `${titulo} · ${d.candidatura}`,
-    cabecera: `${titulo} · versión ${d.version}`,
-  });
-
+/** El texto entero, pieza a pieza. Lo comparten el NDA y el Acuerdo de mentor */
+export function pintarPiezas(doc: DocumentoIwl, piezas: Pieza[], enPaginaNueva: (p: Pieza) => boolean = () => false) {
   piezas.forEach((p, i) => {
+    if (enPaginaNueva(p)) doc.saltoDePagina();
     switch (p.tipo) {
       case "titulo":
         doc.titulo(p.texto);
@@ -138,7 +133,16 @@ export async function generarPdfNda(d: DatosNda): Promise<Uint8Array> {
         return;
     }
   });
+}
 
+export async function generarPdfNda(d: DatosNda): Promise<Uint8Array> {
+  const piezas = interpretarNda(d.texto);
+  const titulo = tituloDe(piezas) ?? "Acuerdo de confidencialidad";
+  const doc = await DocumentoIwl.crear({
+    titulo: `${titulo} · ${d.candidatura}`,
+    cabecera: `${titulo} · versión ${d.version}`,
+  });
+  pintarPiezas(doc, piezas);
   doc.registro("Registro de la aceptación", registro(d));
   return doc.terminar();
 }

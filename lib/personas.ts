@@ -1,5 +1,6 @@
 import { nombreCierre } from "@/lib/cierre";
 import type { EstadoVisual } from "@/lib/estados";
+import { estadoAcuerdo, type SituacionMentor } from "@/lib/mentor";
 
 /**
  * Personas y accesos: quién va en cada pestaña y en qué grupo (REVISION,
@@ -32,6 +33,8 @@ export interface PersonaLista {
   tieneActividad: boolean;
   esMia: boolean;
   asignaciones: AsignacionPersona[];
+  /** En qué está su Acuerdo. Solo en los mentores */
+  mentor?: SituacionMentor | null;
 }
 
 export interface ProyectoLista {
@@ -91,8 +94,11 @@ export function estadoProyecto(p: ProyectoLista): { valor: EstadoVisual; rotulo:
   }
 }
 
-export function estadoPersona(p: Pick<PersonaLista, "activa" | "haEntrado">): { valor: EstadoVisual; rotulo: string } {
+export function estadoPersona(p: Pick<PersonaLista, "activa" | "haEntrado" | "mentor">): { valor: EstadoVisual; rotulo: string } {
   if (!p.activa) return { valor: "no_aplica", rotulo: "Sin acceso" };
+  // De un mentor, lo que importa es si ha firmado: hasta entonces no ve nada
+  const acuerdo = p.mentor ? estadoAcuerdo(p.mentor) : null;
+  if (acuerdo) return acuerdo;
   return p.haEntrado ? { valor: "hecho", rotulo: "Activa" } : { valor: "pendiente", rotulo: "Sin entrar todavía" };
 }
 

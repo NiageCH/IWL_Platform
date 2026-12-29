@@ -64,6 +64,15 @@ export function VistaPreviaPlantilla({ texto }: { texto: string }) {
           ))}
         </div>
       </div>
+      <VistaPrevia problemas={problemas} texto={completado} />
+    </section>
+  );
+}
+
+/** Lo que impide guardarla y cómo sale. La comparten el NDA y el Acuerdo de mentor */
+export function VistaPrevia({ problemas, texto }: { problemas: string[]; texto: string }) {
+  return (
+    <>
       {problemas.length ? (
         <ul className="flex flex-col gap-1 text-sm text-mal" role="status">
           {problemas.map((p) => (
@@ -72,9 +81,9 @@ export function VistaPreviaPlantilla({ texto }: { texto: string }) {
         </ul>
       ) : null}
       <div className="max-h-[32rem] overflow-y-auto rounded-lg border border-filete bg-hundido py-5 pr-5 pl-2">
-        <TextoNda texto={completado} />
+        <TextoNda texto={texto} />
       </div>
-    </section>
+    </>
   );
 }
 
@@ -120,7 +129,13 @@ export function LugarNda({ lugar }: { lugar: string }) {
 }
 
 /** Los marcadores que valen, con qué pone cada uno: lista cerrada */
-export function MarcadoresNda() {
+export function MarcadoresNda({
+  marcadores = MARCADORES,
+  bloques = BLOQUES,
+}: {
+  marcadores?: Record<string, string>;
+  bloques?: Record<string, string>;
+}) {
   return (
     <details className="text-sm">
       <summary className="accion cursor-pointer text-xs text-secundario">Marcadores y marcas de formato</summary>
@@ -130,13 +145,13 @@ export function MarcadoresNda() {
           hueco entre corchetes no deja enviarla.
         </p>
         <dl className="grid gap-x-4 gap-y-1 text-xs sm:grid-cols-[auto_1fr]">
-          {Object.entries(MARCADORES).map(([m, que]) => (
+          {Object.entries(marcadores).map(([m, que]) => (
             <div key={m} className="contents">
               <dt className="cifra text-titular">{`{{${m}}}`}</dt>
               <dd className="text-secundario">{que}</dd>
             </div>
           ))}
-          {Object.entries(BLOQUES).map(([b, que]) => (
+          {Object.entries(bloques).map(([b, que]) => (
             <div key={b} className="contents">
               <dt className="cifra text-titular">{`{{#${b}}}…{{/${b}}}`}</dt>
               <dd className="text-secundario">{que}</dd>

@@ -3,7 +3,8 @@ import { leerCorreos, type FilaCorreo } from "@/lib/datos/correos";
 import { clienteServidor } from "@/lib/supabase/servidor";
 
 export interface AccesoLeido {
-  candidaturaId: string;
+  /** Nulo en un mentor, que no viene de una candidatura */
+  candidaturaId: string | null;
   cuenta: CuentaAcceso | null;
   /** El último correo con su acceso, salga o no */
   correo: FilaCorreo | null;

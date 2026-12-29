@@ -2,7 +2,8 @@
 
 import { useCallback, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
-import { Search, UserPlus } from "lucide-react";
+import { Handshake, Search, UserPlus } from "lucide-react";
+import { AltaMentor } from "@/components/formularios/mentor";
 import { MenuAcciones, type AccionMenu } from "@/components/menu-acciones";
 import { QuitarAsignacion } from "@/components/formularios/admin";
 import {
@@ -76,13 +77,14 @@ export function PersonasYAccesos({
 }) {
   const pestana = useSyncExternalStore(alCambiar, laDeLaDireccion, () => "internos" as const);
   const [busqueda, setBusqueda] = useState("");
-  const [abierto, setAbierto] = useState<{ id: string; accion: Accion } | "alta" | null>(null);
+  const [abierto, setAbierto] = useState<{ id: string; accion: Accion } | "alta" | "mentor" | null>(null);
   const cerrar = useCallback(() => setAbierto(null), []);
 
   const internas = personas.filter((p) => esInterna(p.role));
   const fundadoras = personas.filter((p) => !esInterna(p.role));
-  const elegida = abierto && abierto !== "alta" ? personas.find((p) => p.id === abierto.id) : undefined;
-  const accion = abierto && abierto !== "alta" ? abierto.accion : null;
+  const conPersona = typeof abierto === "object" ? abierto : null;
+  const elegida = conPersona ? personas.find((p) => p.id === conPersona.id) : undefined;
+  const accion = conPersona?.accion ?? null;
   const abrir = (id: string, a: Accion) => setAbierto({ id, accion: a });
 
   return (
@@ -124,13 +126,17 @@ export function PersonasYAccesos({
       </div>
 
       {pestana === "internos" ? (
-        <Internos personas={internas} busqueda={busqueda} limpiar={() => setBusqueda("")} abrir={abrir} alta={() => setAbierto("alta")} />
+        <Internos personas={internas} busqueda={busqueda} limpiar={() => setBusqueda("")} abrir={abrir} alta={() => setAbierto("alta")} altaMentor={() => setAbierto("mentor")} />
       ) : (
         <Fundadoras personas={fundadoras} proyectos={proyectos} busqueda={busqueda} limpiar={() => setBusqueda("")} abrir={abrir} />
       )}
 
       <PanelLateral abierto={abierto === "alta"} titulo="Dar de alta a una persona" onCerrar={cerrar} fijo>
         <FormularioPersona companias={asignables} />
+      </PanelLateral>
+
+      <PanelLateral abierto={abierto === "mentor"} titulo="Dar de alta a un mentor" onCerrar={cerrar} fijo>
+        <AltaMentor />
       </PanelLateral>
 
       <PanelLateral
@@ -189,7 +195,14 @@ function FormularioDe({
               ))}
             </ul>
           )}
-          {p.activa ? (
+          {p.mentor && !p.mentor.acuerdo ? (
+            <p className="text-sm text-secundario">
+              No se le puede asignar ninguna compañía hasta que su Acuerdo de mentor esté firmado por las dos partes.{" "}
+              <Link href={`/admin/personas/${p.id}#acuerdo-mentor`} className="enlace text-acento-texto">
+                Ver cómo va
+              </Link>
+            </p>
+          ) : p.activa ? (
             <Asignar profileId={p.id} companias={asignables} />
           ) : (
             <p className="text-sm text-secundario">Para asignarle otro proyecto, devuélvele antes el acceso.</p>
@@ -239,12 +252,14 @@ function Internos({
   limpiar,
   abrir,
   alta,
+  altaMentor,
 }: {
   personas: PersonaLista[];
   busqueda: string;
   limpiar: () => void;
   abrir: (id: string, a: Accion) => void;
   alta: () => void;
+  altaMentor: () => void;
 }) {
   const [rol, setRol] = useState<string>("todos");
   const buscando = busqueda.trim() !== "";
@@ -271,10 +286,16 @@ function Internos({
             })),
           ]}
         />
-        <button type="button" onClick={alta} className="accion text-sm font-medium text-titular">
-          <UserPlus aria-hidden="true" className="size-4 text-acento-texto" />
-          Dar de alta a una persona
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={altaMentor} className="accion text-sm font-medium text-titular">
+            <Handshake aria-hidden="true" className="size-4 text-acento-texto" />
+            Dar de alta a un mentor
+          </button>
+          <button type="button" onClick={alta} className="accion text-sm font-medium text-titular">
+            <UserPlus aria-hidden="true" className="size-4 text-acento-texto" />
+            Dar de alta a una persona
+          </button>
+        </div>
       </div>
 
       <p className="text-sm text-secundario">
@@ -402,7 +423,7 @@ function Vacio({ buscando, otra }: { buscando: boolean; otra: string }) {
       <SinDatos>
         {buscando
           ? `Nadie con ese nombre o correo en esta pestaña. Prueba en ${otra}.`
-          : "Nadie con este papel. Se añade con «Dar de alta a una persona»."}
+          : "Nadie con este papel. Se añade con «Dar de alta», arriba."}
       </SinDatos>
     </Bloque>
   );

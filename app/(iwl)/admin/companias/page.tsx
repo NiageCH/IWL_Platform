@@ -53,7 +53,7 @@ interface Miembro {
 export default async function AdminCompanias() {
   const supabase = await clienteServidor();
 
-  const [companias, cohortes, plantillas, asignables] = await Promise.all([
+  const [companias, cohortes, plantillas, asignables, conAcuerdo] = await Promise.all([
     supabase.from("admin_companias").select("*").order("name"),
     supabase
       .from("cohorts")
@@ -63,12 +63,16 @@ export default async function AdminCompanias() {
     supabase
       .from("personas_asignables")
       .select(
-        "id, full_name, last_name, email, job_title, expertise, proyectos, horas_comprometidas",
+        "id, role, full_name, last_name, email, job_title, expertise, proyectos, horas_comprometidas",
       )
       .order("full_name"),
+    supabase.rpc("mentores_con_acuerdo"),
   ]);
 
-  const equipoDisponible: Asignable[] = (asignables.data ?? []).map((p) => ({
+  // Un mentor sin su Acuerdo firmado por las dos partes no se puede asignar: ni sale
+  const equipoDisponible: Asignable[] = (asignables.data ?? [])
+    .filter((p) => p.role !== "mentor" || (conAcuerdo.data ?? []).includes(p.id!))
+    .map((p) => ({
     id: p.id!,
     full_name: p.full_name,
     last_name: p.last_name,

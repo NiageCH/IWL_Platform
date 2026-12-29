@@ -27,7 +27,8 @@ test("la vista previa enseña el formato, y una plantilla sin marcas no se guard
   await campo.fill(pintada);
   const aviso = /no lleva las marcas de formato \(# título, ## cláusulas\)/;
   await expect(previa.getByText(aviso)).toBeVisible();
-  await page.getByRole("button", { name: "Guardar como versión nueva" }).click();
+  // La del Acuerdo de mentor, en la misma página, tiene un botón igual
+  await page.locator("form", { has: campo }).getByRole("button", { name: "Guardar como versión nueva" }).click();
   await expect(page.getByText(aviso)).toHaveCount(2);
 
   const despues = await consultar("nda_plantillas", { candidatura_id: "is.null" }, "id");

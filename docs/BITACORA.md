@@ -7,6 +7,65 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-29 · Alta de mentores: cuenta, Acuerdo firmado por los dos y sus documentos · commit (este)
+
+**Qué va a pasar con los mentores que ya existen** (antes de hacerlo)
+- **Desplegar no cambia nada para ellos.** Siguen viendo sus compañías. La semana empieza cuando guardes en Programa la primera plantilla que se pueda firmar.
+- **Ese día**: a dirección le sale un aviso con la lista de quiénes son y qué compañías llevan. A ellos, al entrar, se les pide el Acuerdo; pueden seguir a lo suyo, con una franja que dice hasta cuándo.
+- **A los siete días**, quien no tenga las dos firmas deja de ver sus compañías. No pierde la asignación: al firmarse, vuelve todo como estaba.
+- **Lo que sí cambia desde el despliegue**: a un mentor sin Acuerdo no se le puede asignar una compañía más, ni ponerlo en un acta. Conviene cargar la plantilla y elegir quién contrafirma el mismo día.
+
+**Qué cambió**
+- **«Dar de alta a un mentor»** en Internos: nombre, apellidos y correo. Le llega el correo para elegir contraseña y sale como «Invitado · Acuerdo pendiente».
+- **Al entrar solo ve «Tu Acuerdo de colaboración con IWL»**, vaya donde vaya: sus datos, el Acuerdo y el Anexo I completados mientras escribe, la línea de dudas y la firma.
+- **La contrafirma**: aviso «Contrafirma el Acuerdo de mentor de X», que lleva al botón, en su ficha. Ahí están también los tres pasos y la fecha de cada firma.
+- **Hasta las dos firmas no ve nada, y lo impone la base.** Probado entrando como él: ni una fila en ninguna tabla con compañía, ni asignándolo con la clave de servicio.
+- **«Mis documentos»** en Mi cuenta, y lo mismo en la ficha: cada documento en PDF con su registro de firmas.
+- **Anexo I sustitutivo** al cambiar sus datos, con las dos firmas. Mientras tanto vale el anterior, y el historial se queda.
+- **La plantilla, en Programa**, con el editor, las versiones y la validación del NDA. En local está cargada la de Drive.
+- Una migración: `20261231120000_acuerdo_mentor.sql`. Guías, `docs/AVISOS.md`, `DECISIONES.md` y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **Solo contrafirma la persona elegida en Programa, desde su cuenta.** No cualquiera de dirección en su nombre: el texto nombra a Luciana como Administradora, y el registro guarda la cuenta, la IP y el navegador de quien pulsa. Si pulsara otra persona, el registro contradiría al texto. Quién es se cambia en Programa. A la vuelta: si Luciana no está, el alta espera.
+- **El Acuerdo y su Anexo I son un solo PDF**, con una huella para los dos, porque se firman a la vez. El Anexo I aparte solo existe cuando se sustituye.
+- **Puede corregir y volver a firmar mientras IWL no haya firmado.** La primera firma se queda en el historial, retirada.
+- **Los mentores ya no se dan de alta con «Dar de alta a una persona».** Ese camino se saltaba el correo.
+- **A quien es de IWL o de Niage no se le pide el Acuerdo**, aunque acompañe a una compañía.
+- **Un mentor con algo firmado no se borra**, solo se archiva.
+- **Un acta redactada antes del despliegue se cierra igual.** Si su mentor no ha firmado, la compañía nace sin él y queda dicho en «Qué ha pasado».
+
+**Segunda fase, el Anexo II por proyecto: el plan, sin código**
+1. **Generarlo.** Asignar un mentor a una compañía abre un borrador de Anexo II, uno por mentor y compañía, numerado. La plataforma pone lo que ya sabe: proyecto, sociedad, NIF, porcentaje de IWL, inicio y duración. Dirección pone las horas al mes por periodos, la tarifa (60 €/h por defecto), si se ofrece metálico (5.6) y el porcentaje. **El mentor elige la modalidad**, como dice la 5.4, y firman los dos con lo mismo que el Acuerdo: versión, huella y PDF.
+2. **Cuándo ve la compañía.** Propongo que siga viéndola desde la asignación, porque la confidencialidad ya la cubre el Acuerdo marco. El Anexo II pendiente saldría como aviso.
+3. **Horas y factura.** El metálico se paga por horas prestadas en el mes (6.1). Saldría de las horas suyas en sesiones confirmadas, con la tarifa copiada en cada línea: un resumen mensual por compañía, comparado con lo comprometido, que el mentor usa para su factura. Las que no están confirmadas se enseñan aparte y no suman. En mixta, se paga la fracción pactada.
+4. **La tarifa del mentor va aparte de la del Anexo de la compañía.** Son dos cuentas distintas: lo que IWL aporta a la startup y lo que IWL paga al mentor. Compartir la columna mezclaría las dos.
+5. **El equity.** La columna reservada es `milestones.accrues_equity_pct`, y está **en los hitos**. El contrato reconoce el derecho íntegro desde la firma (5.10), así que ahí no encaja: habría que repartirlo entre hitos, que es justo lo que no es. Propongo guardar el porcentaje en el propio Anexo II y retirar esa columna.
+6. **Cómo se enseña.** «X % reconocido desde el <fecha de la firma>». Es un derecho de cobro frente a IWL y sale de la parte de IWL (5.8 y 5.9): no entra en el reparto de socios de la compañía, y la fundadora no lo ve.
+7. **Si cesa.** Dirección anota fecha y causa. Si no es imputable al mentor, conserva todo (7.4). Si no hay acuerdo en 30 días, meses completos entre la duración prevista (7.3). La cuenta se propone; lo que se conserva lo confirma dirección.
+8. **Cambiar dedicación o modalidad** es un Anexo II nuevo, que vale para los periodos siguientes (5.7 y 7.1).
+9. **Los nombres.** Propongo decir **«Mentor Principal»** y **«Mentor Especialista»** en pantalla, como el contrato, y dejar los valores de la base como están. Encajan en que solo hay un Principal por proyecto. No encajan en una cosa: el secundario de hoy acompaña de forma continuada, y el Especialista del contrato hace encargos delimitados, con entregable, y cobra solo en metálico (8.2). Los secundarios actuales habría que mirarlos uno a uno.
+
+**Qué necesito que decidas**
+1. ¿Contrafirma solo Luciana, como está, o quieres que pueda hacerlo otra persona con poderes?
+2. ¿«Mentor Principal» y «Mentor Especialista» en pantalla?
+3. ¿Un mentor asignado puede trabajar mientras su Anexo II está sin firmar, o tampoco?
+4. ¿Retiro `accrues_equity_pct` de los hitos al hacer la segunda fase?
+5. Para Luciana: el Acuerdo no lleva cláusula de no competencia, y el Anexo II pide sociedad y NIF, que un proyecto en idea todavía no tiene. ¿Se añade una variante?
+
+**Estado**
+- Unitarias 393, RLS 414, tsc y eslint limpios. Interfaz entera, 524 en verde, 6 saltadas, ningún fallo.
+- Una pasada anterior salió con fallos porque el portátil se durmió a mitad. Se repitió entera con la base recién reiniciada.
+- Capturas de escritorio y móvil en `docs/constancia/IWL_AcuerdoMentor_*`, que no se versiona.
+- **Sin desplegar.**
+
+**Al desplegar**, en este orden
+1. La migración, y después el código.
+2. En Programa, elegir quién contrafirma.
+3. En Programa, pegar la plantilla validada por Luciana. Con eso empieza la semana.
+
+**Siguiente**
+- La entrada del 28 dic sobre el acceso de la fundadora, que va en el commit anterior.
+
 ## 2026-12-29 · El estado del acceso, siempre a la vista · commit (este)
 
 **Lo que hay en producción** (leído el 28 dic, sin tocar nada)

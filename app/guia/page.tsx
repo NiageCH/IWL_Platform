@@ -4,6 +4,7 @@ import { MarcoDeRol } from "@/components/marco-con-menu";
 import { Bloque } from "@/components/ui/primitivas";
 import { TextoGuia } from "@/components/vistas/guia";
 import { leerGuiaDe } from "@/lib/datos/guia";
+import { exigirAcuerdoMentor } from "@/lib/acuerdo-mentor";
 import { inicioDe } from "@/lib/permisos";
 import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
 
@@ -18,6 +19,7 @@ export const metadata = { title: "Guía · Plataforma IWL" };
 export default async function Guia({ searchParams }: { searchParams: Promise<{ primera?: string }> }) {
   const persona = await personaActual();
   if (!persona) redirect("/entrar?siguiente=/guia");
+  await exigirAcuerdoMentor();
   const { primera } = await searchParams;
   const guia = leerGuiaDe(persona.role);
   const bloques = guia.estado === "ok" ? guia.bloques : null;

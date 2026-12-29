@@ -41,6 +41,7 @@ function conTexto<T extends { evento: Evento; destinatario: string; datos?: unkn
 export async function leerCorreos(de: {
   candidaturaId?: string;
   companyId?: string;
+  profileId?: string;
   /** Solo los de un evento */
   evento?: Evento;
 }): Promise<FilaCorreo[]> {
@@ -52,6 +53,7 @@ export async function leerCorreos(de: {
     .limit(30);
   if (de.candidaturaId) q = q.eq("candidatura_id", de.candidaturaId);
   else if (de.companyId) q = q.eq("company_id", de.companyId);
+  else if (de.profileId) q = q.eq("profile_id", de.profileId);
   else return [];
   if (de.evento) q = q.eq("evento", de.evento);
   const { data } = await q;

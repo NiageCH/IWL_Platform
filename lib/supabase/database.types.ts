@@ -391,13 +391,13 @@ isOneToOne: false
                   ]
                 },"avisos": {
                   Row: {
-                    "acta_id": string | null,"annex_id": string | null,"candidatura_id": string | null,"cerrado_at": string | null,"cerrado_por": string | null,"company_id": string | null,"created_at": string,"dd_item_id": string | null,"id": string,"milestone_id": string | null,"para": string | null,"para_iwl": boolean,"profile_id": string | null,"reunion_id": string | null,"tipo": string,"work_session_id": string | null
+                    "acta_id": string | null,"annex_id": string | null,"candidatura_id": string | null,"cerrado_at": string | null,"cerrado_por": string | null,"company_id": string | null,"created_at": string,"dd_item_id": string | null,"id": string,"mentor_documento_id": string | null,"milestone_id": string | null,"para": string | null,"para_iwl": boolean,"profile_id": string | null,"reunion_id": string | null,"tipo": string,"work_session_id": string | null
                   }
                   Insert: {
-                    "acta_id"?: string | null,"annex_id"?: string | null,"candidatura_id"?: string | null,"cerrado_at"?: string | null,"cerrado_por"?: string | null,"company_id"?: string | null,"created_at"?: string,"dd_item_id"?: string | null,"id"?: string,"milestone_id"?: string | null,"para"?: string | null,"para_iwl"?: boolean,"profile_id"?: string | null,"reunion_id"?: string | null,"tipo": string,"work_session_id"?: string | null
+                    "acta_id"?: string | null,"annex_id"?: string | null,"candidatura_id"?: string | null,"cerrado_at"?: string | null,"cerrado_por"?: string | null,"company_id"?: string | null,"created_at"?: string,"dd_item_id"?: string | null,"id"?: string,"mentor_documento_id"?: string | null,"milestone_id"?: string | null,"para"?: string | null,"para_iwl"?: boolean,"profile_id"?: string | null,"reunion_id"?: string | null,"tipo": string,"work_session_id"?: string | null
                   }
                   Update: {
-                    "acta_id"?: string | null,"annex_id"?: string | null,"candidatura_id"?: string | null,"cerrado_at"?: string | null,"cerrado_por"?: string | null,"company_id"?: string | null,"created_at"?: string,"dd_item_id"?: string | null,"id"?: string,"milestone_id"?: string | null,"para"?: string | null,"para_iwl"?: boolean,"profile_id"?: string | null,"reunion_id"?: string | null,"tipo"?: string,"work_session_id"?: string | null
+                    "acta_id"?: string | null,"annex_id"?: string | null,"candidatura_id"?: string | null,"cerrado_at"?: string | null,"cerrado_por"?: string | null,"company_id"?: string | null,"created_at"?: string,"dd_item_id"?: string | null,"id"?: string,"mentor_documento_id"?: string | null,"milestone_id"?: string | null,"para"?: string | null,"para_iwl"?: boolean,"profile_id"?: string | null,"reunion_id"?: string | null,"tipo"?: string,"work_session_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -483,6 +483,12 @@ isOneToOne: false
       columns: ["dd_item_id"]
 isOneToOne: false
       referencedRelation: "dd_items"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "avisos_mentor_documento_id_fkey"
+      columns: ["mentor_documento_id"]
+isOneToOne: false
+      referencedRelation: "mentor_documentos"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "avisos_milestone_id_fkey"
@@ -3205,6 +3211,123 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"mentor_documentos": {
+                  Row: {
+                    "contrafirmado_at": string | null,"contrafirmado_ip": string | null,"contrafirmado_ua": string | null,"contrafirmante_cargo": string | null,"contrafirmante_correo": string | null,"contrafirmante_id": string | null,"contrafirmante_nombre": string | null,"created_at": string,"datos": NonNullable<Json>,"firmado_at": string,"firmado_ip": string | null,"firmado_ua": string | null,"firmante_correo": string | null,"firmante_documento": string,"firmante_nombre": string,"id": string,"numero": number,"plantilla_id": string,"plantilla_version": number,"profile_id": string,"retirado_at": string | null,"texto": string,"texto_hash": string,"tipo": string
+                  }
+                  Insert: {
+                    "contrafirmado_at"?: string | null,"contrafirmado_ip"?: string | null,"contrafirmado_ua"?: string | null,"contrafirmante_cargo"?: string | null,"contrafirmante_correo"?: string | null,"contrafirmante_id"?: string | null,"contrafirmante_nombre"?: string | null,"created_at"?: string,"datos": NonNullable<Json>,"firmado_at"?: string,"firmado_ip"?: string | null,"firmado_ua"?: string | null,"firmante_correo"?: string | null,"firmante_documento": string,"firmante_nombre": string,"id"?: string,"numero": number,"plantilla_id": string,"plantilla_version": number,"profile_id": string,"retirado_at"?: string | null,"texto": string,"texto_hash": string,"tipo": string
+                  }
+                  Update: {
+                    "contrafirmado_at"?: string | null,"contrafirmado_ip"?: string | null,"contrafirmado_ua"?: string | null,"contrafirmante_cargo"?: string | null,"contrafirmante_correo"?: string | null,"contrafirmante_id"?: string | null,"contrafirmante_nombre"?: string | null,"created_at"?: string,"datos"?: NonNullable<Json>,"firmado_at"?: string,"firmado_ip"?: string | null,"firmado_ua"?: string | null,"firmante_correo"?: string | null,"firmante_documento"?: string,"firmante_nombre"?: string,"id"?: string,"numero"?: number,"plantilla_id"?: string,"plantilla_version"?: number,"profile_id"?: string,"retirado_at"?: string | null,"texto"?: string,"texto_hash"?: string,"tipo"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mentor_documentos_contrafirmante_id_fkey"
+      columns: ["contrafirmante_id"]
+isOneToOne: false
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_contrafirmante_id_fkey"
+      columns: ["contrafirmante_id"]
+isOneToOne: false
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_contrafirmante_id_fkey"
+      columns: ["contrafirmante_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_plantilla_id_fkey"
+      columns: ["plantilla_id"]
+isOneToOne: false
+      referencedRelation: "mentor_plantillas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_documentos_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mentor_margenes": {
+                  Row: {
+                    "created_at": string,"hasta": string | null,"profile_id": string
+                  }
+                  Insert: {
+                    "created_at"?: string,"hasta"?: string | null,"profile_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"hasta"?: string | null,"profile_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mentor_margenes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_margenes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_margenes_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"mentor_plantillas": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"hash": string,"id": string,"texto": string,"version": number
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"hash": string,"id"?: string,"texto": string,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"hash"?: string,"id"?: string,"texto"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "mentor_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "mentor_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"milestone_reviews": {
                   Row: {
                     "author_id": string | null,"author_name": string | null,"comment": string | null,"company_id": string,"created_at": string,"evidence": NonNullable<Json>,"id": string,"kind": string,"milestone_id": string
@@ -5347,6 +5470,9 @@ isOneToOne: false
 "contenido_compania":
 { Args: { "target_company": string }; Returns: Json
                            },
+"contrafirmar_documento_mentor":
+{ Args: { "p_documento": string,"p_ip": string,"p_profile": string,"p_ua": string }; Returns: undefined
+                           },
 "convocatoria_abierta":
 { Args: Record<PropertyKey, never>; Returns: {
               "cierra": string,"nombre": string,"texto": string
@@ -5414,6 +5540,9 @@ isOneToOne: false
 "firmar_acuerdo":
 { Args: { "p_company": string,"p_firmado_on"?: string,"p_roadmap_start"?: string,"p_roadmap_template"?: string,"p_stage": Database["public"]['Enums']["company_stage"],"p_tech_profile": Database["public"]['Enums']["company_tech_profile"] }; Returns: undefined
                            },
+"firmar_documento_mentor":
+{ Args: { "p_apellidos": string,"p_datos": Json,"p_ip": string,"p_nombre": string,"p_plantilla": string,"p_profile": string,"p_texto": string,"p_tipo": string,"p_ua": string }; Returns: string
+                           },
 "generar_hoja_de_ruta":
 { Args: { "p_company": string,"p_inicio"?: string }; Returns: number
                            },
@@ -5434,6 +5563,9 @@ isOneToOne: false
                            },
 "marcar_guia_vista":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"mentores_con_acuerdo":
+{ Args: Record<PropertyKey, never>; Returns: string[]
                            },
 "mi_candidatura":
 { Args: Record<PropertyKey, never>; Returns: {

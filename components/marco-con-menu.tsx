@@ -3,6 +3,7 @@ import { BarraLateral } from "@/components/barra-lateral";
 import { BarraSuperior } from "@/components/barra-superior";
 import { Marco } from "@/components/marco";
 import { FranjaModoPruebas } from "@/components/vistas/franja-modo-pruebas";
+import { FranjaAcuerdoMentor } from "@/components/vistas/mentor";
 import { PrimeraVez } from "@/components/vistas/primera-vez";
 import { capacidades } from "@/lib/permisos";
 import { personaActual } from "@/lib/supabase/servidor";
@@ -38,6 +39,7 @@ export async function MarcoConMenu({
             <BarraSuperior />
           </div>
           {franjaPruebas ? <FranjaModoPruebas rol={persona?.role} /> : null}
+          <FranjaAcuerdoMentor />
           {primeraVez ? <PrimeraVez vista={!persona || Boolean(persona.guia_vista_at)} rol={persona?.role} /> : null}
           {children}
         </div>

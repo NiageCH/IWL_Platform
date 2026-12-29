@@ -130,7 +130,7 @@ export function RedactarActa({
                   <Campo
                     etiqueta="Mentor principal"
                     error={e("mentor_principal_id")}
-                    ayuda="Entra con la compañía: verifica su lista y prepara la hoja de ruta. Se puede cambiar en la decisión"
+                    ayuda="Entra con la compañía: verifica su lista y prepara la hoja de ruta. Solo salen los que tienen su Acuerdo firmado por las dos partes"
                   >
                     <Seleccion name="mentor_principal_id" defaultValue="">
                       <option value="">Sin asignar todavía</option>

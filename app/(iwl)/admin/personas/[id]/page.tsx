@@ -12,6 +12,9 @@ import {
   TituloBloque,
 } from "@/components/ui/primitivas";
 import { CvDePersona } from "@/components/formularios/admin";
+import { FranjaAviso } from "@/components/vistas/franja-aviso";
+import { AcuerdoDeMentor } from "@/components/vistas/mentor";
+import { leerAccesoMentor, leerContrafirmante, leerSituacionMentor } from "@/lib/datos/mentor";
 import { nombrePersona, papel } from "@/lib/etiquetas";
 import { firmarFotos } from "@/lib/datos/logos";
 import { nombreRol } from "@/lib/personas";
@@ -48,12 +51,14 @@ interface Asignacion {
  */
 export default async function FichaPersona({
   params,
+  searchParams,
 }: PageProps<"/admin/personas/[id]">) {
   const persona = await personaActual();
   if (!persona) redirect("/entrar");
   if (!capacidades(persona.role).verCartera) redirect("/");
 
   const { id } = await params;
+  const { aviso } = await searchParams;
   const supabase = await clienteServidor();
 
   const { data: ficha } = await supabase
@@ -67,6 +72,11 @@ export default async function FichaPersona({
     ? (await firmarFotos([ficha.photo_path])).get(ficha.photo_path)
     : null;
 
+  const mentor =
+    ficha.role === "mentor"
+      ? await Promise.all([leerSituacionMentor(id), leerAccesoMentor(id), leerContrafirmante()])
+      : null;
+
   const asignaciones = (ficha.asignaciones ?? []) as unknown as Asignacion[];
   const horas = asignaciones.reduce((a, x) => a + x.imputadas, 0);
   const comprometidas = asignaciones.reduce(
@@ -77,6 +87,7 @@ export default async function FichaPersona({
 
   return (
     <main className="mx-auto w-full max-w-5xl px-6 py-10 lg:px-10">
+      <FranjaAviso aviso={aviso} />
       <Link
         href="/admin/personas"
         className="enlace mb-6 inline-flex items-center gap-1.5 text-sm text-secundario"
@@ -103,6 +114,16 @@ export default async function FichaPersona({
         </p>
         </div>
       </header>
+
+      {mentor ? (
+        <AcuerdoDeMentor
+          mentorId={id}
+          situacion={mentor[0]}
+          acceso={mentor[1]}
+          contrafirmante={mentor[2]}
+          yo={persona.id}
+        />
+      ) : null}
 
       <div className="mb-8 grid gap-5 sm:grid-cols-3">
         <Bloque className="p-6">

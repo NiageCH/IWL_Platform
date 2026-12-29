@@ -4,6 +4,7 @@ import { direccionBase } from "@/lib/direccion";
 import { lineaAviso } from "@/lib/avisos";
 import { CAMPOS_AVISO, comoAviso, conCuantosCorreos, type FilaAviso } from "@/lib/datos/onboarding";
 import { leerModoPruebas, notificar } from "@/lib/correo";
+import { mentoresSinAcceso } from "@/lib/datos/mentor";
 import { leerSinActaCon } from "@/lib/datos/comite";
 import { fecha } from "@/lib/utils";
 import { leerEnEntradaCon, porConvocar, porProponer } from "@/lib/datos/entrada";
@@ -59,7 +60,9 @@ export async function enviarResumenes(): Promise<{ enviados: number; sinEnviar: 
     leerSinActaCon(servicio),
   ]);
 
-  const personas = (todas ?? []).filter((p) => !modo.activo || p.resumen_elegido_at);
+  // Sin su Acuerdo, un mentor no ve nada de ninguna compañía: tampoco por correo
+  const sinAcceso = await mentoresSinAcceso(servicio);
+  const personas = (todas ?? []).filter((p) => (!modo.activo || p.resumen_elegido_at) && !sinAcceso.has(p.id));
   const enlaceDe = (ruta: string) => `${direccionBase()}${ruta}`;
   const deDireccion: Calculado[] = [
     ...sinActa.map((d) => ({
