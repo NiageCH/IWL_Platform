@@ -63,6 +63,16 @@ export function CabeceraProyecto({
     { codigo: "kpi", nombre: "KPI y updates", href: `${base}/kpi`, Icono: TrendingUp },
   ];
 
+  /*
+   * Preseleccionada, lo que tiene en esa sección es la propuesta de Acuerdo,
+   * y se llama así y va la segunda (REVISION, 30 dic). Con el nombre de
+   * siempre, la primera que la recibió no la encontró.
+   */
+  if (compania.tramo === "entrada" && permisos.esFundadora && !permisos.esIwl) {
+    const [programa] = secciones.splice(2, 1);
+    secciones.splice(1, 0, { ...programa, nombre: "Propuesta de Acuerdo" });
+  }
+
   return (
     <header className="border-b border-filete bg-lienzo/60">
       <div className="mx-auto w-full max-w-6xl px-6 pt-5">

@@ -1,3 +1,4 @@
+import type { AcuerdoDeCopia } from "@/lib/acuerdo-texto";
 import { equity, euros, fecha, numero } from "@/lib/utils";
 
 /**
@@ -32,9 +33,28 @@ export interface CopiaAnexo {
   starts_on?: string | null;
   ends_on?: string | null;
   other_commitments?: string | null;
+  /** El texto del Acuerdo, desde el 30 dic. Sin él, se firma fuera */
+  acuerdo?: AcuerdoDeCopia | null;
   firmantes?: { nombre?: string; apellidos?: string; calidad?: string }[] | null;
   hitos_economicos?: { titulo: string; fecha: string | null; equity_pct: number | string | null; financiacion: number | string | null }[] | null;
-  hoja_de_ruta?: { tramo: number; hitos?: { titulo: string; fecha: string | null; criterio?: string | null }[] | null }[] | null;
+  hoja_de_ruta?:
+    | {
+        tramo: number;
+        nombre?: string;
+        inicio?: string | null;
+        fin?: string | null;
+        hitos?:
+          | {
+              titulo: string;
+              fecha: string | null;
+              criterio?: string | null;
+              fundamental?: boolean;
+              de_tramo?: number | null;
+              al_entrar?: boolean;
+            }[]
+          | null;
+      }[]
+    | null;
 }
 
 const NADA = "—";
@@ -115,6 +135,16 @@ export function cambiosAnexo(anterior: CopiaAnexo, actual: CopiaAnexo): Cambio[]
     const antes = valor(anterior);
     const despues = valor(actual);
     if (antes !== despues) cambios.push({ campo, antes, despues });
+  }
+
+  // El contrato no se compara línea a línea: se dice que ha cambiado, y se lee entero
+  if ((anterior.acuerdo?.hash ?? null) !== (actual.acuerdo?.hash ?? null)) {
+    const cual = (c: CopiaAnexo) => (c.acuerdo ? `Texto de la versión ${c.acuerdo.plantilla_version}` : "Se firmaba aparte");
+    cambios.push({
+      campo: "Texto del Acuerdo",
+      antes: cual(anterior),
+      despues: actual.acuerdo ? `${cual(actual)}. Léelo entero antes de aceptarlo` : "Se firma aparte",
+    });
   }
 
   const economicos = (c: CopiaAnexo) => new Map((c.hitos_economicos ?? []).map((h) => [h.titulo, hitoEconomico(h)]));

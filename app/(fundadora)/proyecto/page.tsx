@@ -16,11 +16,11 @@ import { TarjetaReunion } from "@/components/vistas/reunion-candidata";
 export default async function ResumenProyecto() {
   const resumen = await companiaDeLaPersona();
   const movimiento = await leerMovimiento(resumen.compania.id);
-  // Lo que le toca: confirmar horas (13 nov), el avance del mes y los hitos que vencen (20 nov)
+  // Lo que le toca: confirmar horas (13 nov), el avance y los hitos (20 nov) y la propuesta de Acuerdo (30 dic)
   const persona = await personaActual();
   const [avisos, calculados] = await Promise.all([
     persona ? leerAvisosParaMi(persona.id) : Promise.resolve([]),
-    resumen.compania.tramo === "entrada" ? Promise.resolve([]) : leerLoQueLeToca(resumen.compania.id),
+    persona ? leerLoQueLeToca(resumen.compania.id, persona.id) : Promise.resolve([]),
   ]);
 
   const preseleccionada = resumen.compania.tramo === "entrada";

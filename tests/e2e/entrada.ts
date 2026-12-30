@@ -691,3 +691,97 @@ export async function conAcuerdoDeMentor(id: string): Promise<void> {
   });
   await llamar("contrafirmar_documento_mentor", { p_documento: documento, p_profile: quien.value.profile_id, p_ip: "", p_ua: "playwright" });
 }
+
+/**
+ * Una compañía preseleccionada con el comité de selección en «entra», su
+ * fundadora con cuenta y el hito societario con fecha: a falta de la hoja de
+ * ruta y el Anexo, que es lo que prueban quienes la usan. `limpiar` la deja
+ * sin rastro; lo que se cree por el camino se va con ella.
+ */
+export async function preseleccionadaQueEntra(prefijo: string) {
+  const sello = Date.now();
+  const nombre = `${prefijo} ${sello}`;
+  const persona = `Fundadora ${prefijo} ${sello}`;
+  const correo = `e2e.${prefijo.toLowerCase().normalize("NFD").replace(/[^a-z]/g, "")}.${sello}@ejemplo.test`;
+  const candidatura = await insertar<{ id: string }>("candidaturas", {
+    cohort_id: "00000000-0000-0000-0003-000000000001",
+    nombre,
+    contacto_nombre: persona,
+    contacto_email: correo,
+    estado: "preseleccionada",
+    estado_verificado: "idea",
+    situacion_societaria: "sin_constituir",
+  });
+  let compania: string | null = null;
+  const limpiar = async () => {
+    await borrar("candidaturas", { id: candidatura.id });
+    if (compania) await borrar("companies", { id: compania });
+    await borrarCuenta(correo);
+  };
+  try {
+    const [admin] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.admin}` }, "id");
+    const nacida = await preseleccionar(candidatura.id);
+    compania = nacida.compania;
+    const acta = await insertar<{ id: string }>("comite_actas", {
+      candidatura_id: candidatura.id,
+      tipo: "seleccion",
+      decision: "entra",
+      resumen: "Encaja en la cohorte y el equipo está completo.",
+      advertencia_motivo: "Prueba de interfaz: el diagnóstico se revisa aparte.",
+    });
+    await insertar("comite_firmas", { acta_id: acta.id, profile_id: admin.id });
+    await llamar("firmar_acta", { p_acta: acta.id, p_profile: admin.id, p_ip: "1.2.3.4", p_ua: "prueba" });
+    const cuenta = await crearCuenta(correo);
+    await actualizar(
+      "profiles",
+      { id: `eq.${cuenta}` },
+      { role: "fundadora", full_name: persona, contrasena_cambiada_at: new Date().toISOString() },
+    );
+    await actualizar("candidaturas", { id: `eq.${candidatura.id}` }, { profile_id: cuenta });
+    await insertar("company_members", { company_id: compania, profile_id: cuenta, member_role: "fundadora" });
+    await actualizar("milestones", { company_id: `eq.${compania}`, origin: "eq.societario" }, { due_date: "2027-03-01" });
+    return { compania, slug: nacida.slug, nombre, persona, correo, cuenta, admin: admin.id, limpiar };
+  } catch (e) {
+    await limpiar();
+    throw e;
+  }
+}
+
+export const ACUERDO_DE_PRUEBA = `# Acuerdo de incorporación de prueba
+
+TEXTO DE PRUEBA. NO ES UN ACUERDO.
+
+En {{lugar}}, en la fecha de la última de las firmas del registro.
+
+### REUNIDOS
+
+De una parte, Inception Woman Lab. Y de otra, {{startup}}, {{sociedad}}, con CIF {{cif}}. Firman: {{firmantes}}.
+
+### CLÁUSULAS
+
+**1. Objeto.** Texto de prueba de la primera cláusula, sin ningún valor.
+
+**2. Anexo.** Las horas, la financiación, el equity y los hitos están en el Anexo.
+`;
+
+/**
+ * Con una plantilla del Acuerdo puesta. Una plantilla no se borra, ni con la
+ * clave de servicio: se quita por debajo de los disparadores, y así se ve.
+ */
+export async function conPlantillaDeAcuerdo<T>(hacer: () => Promise<T>): Promise<T> {
+  const { id } = await insertar<{ id: string }>("acuerdo_plantillas", { version: 0, texto: ACUERDO_DE_PRUEBA, hash: "" });
+  try {
+    return await hacer();
+  } finally {
+    const { default: postgres } = await import("postgres");
+    const sql = postgres(process.env.SUPABASE_DB_URL || "postgresql://postgres:postgres@127.0.0.1:54322/postgres", { max: 1, onnotice: () => {} });
+    try {
+      await sql.begin(async (tx) => {
+        await tx`set local session_replication_role = replica`;
+        await tx`delete from acuerdo_plantillas where id = ${id}`;
+      });
+    } finally {
+      await sql.end();
+    }
+  }
+}

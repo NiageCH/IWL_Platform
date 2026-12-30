@@ -1,8 +1,21 @@
-import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
+import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { leerSeguimiento } from "@/lib/datos/hoja";
 import { generarPdfAnexo, type DatosAnexoPdf, type TramoPdf } from "@/lib/anexo-pdf";
+import { generarPdfAcuerdo } from "@/lib/acuerdo-pdf";
+import { faltanPorFirmar } from "@/lib/acuerdo-texto";
+import type { CopiaAnexo } from "@/lib/anexo-cambios";
 import { plazoMaximoMeses } from "@/lib/tramos";
 import type { Estadio } from "@/lib/estadios";
+
+interface CopiaLeida {
+  /** Solo si se leyó de las copias, no de una compañía cerrada */
+  id?: string;
+  compania: string;
+  version: number;
+  contenido: Record<string, unknown>;
+}
+
+const NOMBRES = { anexo: "AnexoPrograma", hoja: "HojaDeRuta" } as const;
 
 /**
  * El Anexo de Programa en PDF (REVISION, 23 nov), con su sección I.
@@ -11,11 +24,19 @@ import type { Estadio } from "@/lib/estadios";
  * PDF. Propuesto o firmado, sale de la copia que hizo la base en ese
  * momento; en borrador, de lo que hay hoy.
  */
-export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!(await personaActual())) return new Response("Tu sesión ha caducado. Vuelve a entrar.", { status: 401 });
+  const persona = await personaActual();
+  if (!persona) return new Response("Tu sesión ha caducado. Vuelve a entrar.", { status: 401 });
 
+  const pedida = new URL(req.url).searchParams.get("parte");
+  const parte = pedida === "hoja" ? "hoja" : "anexo";
   const supabase = await clienteServidor();
+  if (pedida === "acuerdo") {
+    // Lleva las firmas con su documento: para quien lo firma y para IWL
+    if (persona.role !== "fundadora" && !esIwl(persona.role)) return noEstaElAcuerdo();
+    return pdfDelAcuerdo(supabase, id);
+  }
   const { data: anexo } = await supabase.from("annexes").select("*").eq("id", id).maybeSingle();
   if (!anexo) {
     // La fundadora de una compañía cerrada ya no la lee, pero conserva su
@@ -24,10 +45,10 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     if (!firmado) {
       // En borrador no ve el Anexo, pero sí lo último que se le propuso
       const propuesta = await ultimaPropuesta(supabase, id);
-      if (propuesta) return pdfDeCopia(propuesta, "propuesto");
+      if (propuesta) return pdfDeCopia(propuesta, "propuesto", parte);
     }
     if (!firmado) return new Response("Ese Anexo no está, o no lo puedes ver.", { status: 404 });
-    return pdfDeCopia(firmado as unknown as { compania: string; version: number; contenido: Record<string, unknown> });
+    return pdfDeCopia(firmado as unknown as CopiaLeida, "firmado", parte);
   }
 
   const { data: co } = await supabase
@@ -91,15 +112,15 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
     hoja,
   };
 
-  const pdf = await generarPdfAnexo(datos);
-  return respuestaPdf(pdf, co?.name ?? "compania", anexo.version);
+  const pdf = await generarPdfAnexo(datos, parte);
+  return respuestaPdf(pdf, NOMBRES[parte], co?.name ?? "compania", anexo.version);
 }
 
 /** La copia de la última propuesta, con lo que RLS deja leer a quien la pide */
 async function ultimaPropuesta(supabase: Awaited<ReturnType<typeof clienteServidor>>, annexId: string) {
   const { data } = await supabase
     .from("anexo_versiones")
-    .select("contenido, companies ( name )")
+    .select("id, contenido, companies ( name )")
     .eq("annex_id", annexId)
     .eq("momento", "propuesto")
     .order("created_at", { ascending: false })
@@ -108,13 +129,14 @@ async function ultimaPropuesta(supabase: Awaited<ReturnType<typeof clienteServid
   if (!data) return null;
   const contenido = data.contenido as Record<string, unknown>;
   const co = data.companies as unknown as { name: string } | null;
-  return { compania: co?.name ?? "Compañía", version: Number(contenido.version ?? 1), contenido };
+  return { id: data.id, compania: co?.name ?? "Compañía", version: Number(contenido.version ?? 1), contenido };
 }
 
 /** El PDF solo con una copia: la firmada, o la última propuesta mientras hay otra en borrador */
 async function pdfDeCopia(
-  f: { compania: string; version: number; contenido: Record<string, unknown> },
-  momento: "firmado" | "propuesto" = "firmado",
+  f: CopiaLeida,
+  momento: "firmado" | "propuesto",
+  parte: "anexo" | "hoja",
 ) {
   const c = f.contenido;
   const num = (x: unknown) => (x === null || x === undefined || x === "" ? null : Number(x));
@@ -134,13 +156,45 @@ async function pdfDeCopia(
     otros: (c.other_commitments as string | null) ?? null,
     plazoMeses: num(c.plazo_meses),
     hoja: (c.hoja_de_ruta as TramoPdf[] | undefined) ?? [],
-  });
-  return respuestaPdf(pdf, f.compania, f.version);
+  }, parte);
+  return respuestaPdf(pdf, NOMBRES[parte], f.compania, f.version);
 }
 
-function respuestaPdf(pdf: Uint8Array, compania: string, version: number) {
+const noEstaElAcuerdo = () => new Response("Ese Acuerdo no está, o no lo puedes ver.", { status: 404 });
+
+/**
+ * El Acuerdo de una propuesta, con sus firmas. De una compañía cerrada, la
+ * copia firmada: quien firmó un contrato conserva el suyo.
+ */
+async function pdfDelAcuerdo(supabase: Awaited<ReturnType<typeof clienteServidor>>, annexId: string) {
+  let copia: CopiaLeida | null = await ultimaPropuesta(supabase, annexId);
+  if (!copia) {
+    const { data } = await supabase.rpc("anexo_firmado_tras_cierre", { p_annex: annexId });
+    copia = data as unknown as CopiaLeida | null;
+  }
+  const contenido = copia?.contenido as CopiaAnexo | undefined;
+  if (!copia || !contenido?.acuerdo) return noEstaElAcuerdo();
+
+  // Solo las de la última copia firmada: las de una propuesta retirada no cuentan
+  const { data: todas } = await supabase.from("anexo_firmas").select("*").eq("annex_id", annexId).order("firmado_at");
+  const version = copia.id ?? todas?.at(-1)?.version_id;
+  const firmas = (todas ?? []).filter((f) => f.version_id === version);
+  const { data: a } = await supabase.from("annexes").select("status").eq("id", annexId).maybeSingle();
+  const cerrado = !copia.id || a?.status === "firmado" || a?.status === "cerrado";
+  const pdf = await generarPdfAcuerdo({
+    fuera: cerrado && !firmas.some((f) => f.parte === "iwl"),
+    compania: copia.compania,
+    acuerdo: contenido.acuerdo,
+    firmas,
+    faltan: faltanPorFirmar(contenido.firmantes, firmas),
+    generado: new Date().toISOString(),
+  });
+  return respuestaPdf(pdf, "AcuerdoIncorporacion", copia.compania, copia.version);
+}
+
+function respuestaPdf(pdf: Uint8Array, documento: string, compania: string, version: number) {
   // Una cabecera solo admite ASCII: «Raíz» rompía la respuesta
-  const nombre = `IWL_AnexoPrograma_${compania.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "")}_v${version}.pdf`;
+  const nombre = `IWL_${documento}_${compania.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "")}_v${version}.pdf`;
   return new Response(Buffer.from(pdf), {
     headers: {
       "content-type": "application/pdf",

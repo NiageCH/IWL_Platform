@@ -245,8 +245,14 @@ add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponerle el Acuerdo (com
     "Con el acta de selección en «Entra»: «Abrir el Anexo», rellenar duración, horas y equity, y «Proponerle el Acuerdo».",
     "Sin acta de selección en «Entra» la base no deja proponer, ni sin una fundadora con cuenta (sale «Crear su cuenta y enviar el acceso»). El campo de quién firma trae a la persona de contacto. Propuesto, ya no se edita y NO hay «Firmar el Anexo» suelto.")
 add(M, "/proyecto", "la fundadora", "Ver, comentar y aceptar la propuesta",
-    "Entrar: el resumen dice «te ha propuesto el Acuerdo». En Programa, comentar y después «Aceptar la propuesta».",
-    "Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")
+    "Abrir el enlace del correo. Volver al inicio: en «Te toca», «Revisa la propuesta de Acuerdo de IWL» y «Ver la propuesta». Comentar y después «Aceptar la propuesta».",
+    "El correo y el botón llevan a la pestaña «Propuesta de Acuerdo», con el Acuerdo, el Anexo y la hoja de ruta a la vista y en PDF. En «Te toca» sigue hasta que la acepta. Antes de proponerse no ve el borrador. El comentario llega a dirección como aviso con «Responder». Aceptada, dice «Falta firmarla».")
+add(M, "/admin/programa", "admin@iwl.test", "Cargar la plantilla del Acuerdo de incorporación",
+    "Pegar el texto con sus marcadores y «Guardar como versión nueva». Probar con un marcador inventado y con un hueco entre corchetes.",
+    "El marcador inventado no deja guardar. Con el hueco se guarda, pero dice «No se puede usar todavía» y las propuestas siguen saliendo sin él. Solo dirección.")
+add(M, "/proyecto/programa", "la fundadora", "Firmar el Acuerdo y contrafirmarlo",
+    "Con la plantilla cargada antes de proponer: aceptar, poner el documento, marcar la casilla y «Firmar el Acuerdo». Después, como quien contrafirma, «Contrafirmar el Acuerdo».",
+    "Hasta que firman todas, a dirección no le sale el aviso ni el botón. Contrafirmado, pasa a incubación, y el PDF del Acuerdo lleva las dos firmas con fecha, hora y huella.")
 add(M, "/cartera/<slug>/programa", "admin@iwl.test", "Proponer sin hoja de ruta",
     "Con el Anexo relleno y la fundadora con cuenta, pero sin generar la hoja de ruta.",
     "«Proponerle el Acuerdo» sale apagado, con «Falta generar la hoja de ruta» y un enlace al asistente. Generada, se enciende.")

@@ -3,6 +3,7 @@ import { Bloque, Metadato, TituloBloque } from "@/components/ui/primitivas";
 import { Estado } from "@/components/ui/estado";
 import { ConfirmarSituacion, DecirSituacion, DescartarPreseleccionada, MentorPrincipal } from "@/components/formularios/entrada";
 import { estadioYPrograma, type Estadio } from "@/lib/estadios";
+import { RUTA_PROPUESTA } from "@/lib/anexo-versiones";
 import { siguientePasoEntrada } from "@/lib/entrada";
 import { describirSituacion, type DatosSocietarios } from "@/lib/societario";
 import type { FichaEntrada, leerEntrada } from "@/lib/datos/entrada";
@@ -82,21 +83,26 @@ export function EntradaFundadora({
         {propuesta === "propuesto" || propuesta === "comentado" ? (
           <p className="text-sm text-titular">
             Inception Woman Lab te ha propuesto el Acuerdo.{" "}
-            <Link href="/proyecto/programa" className="enlace text-acento-texto">
-              Léelo en Programa
+            <Link href={RUTA_PROPUESTA} className="enlace text-acento-texto">
+              Lee la propuesta
             </Link>{" "}
-            para comentarlo y aceptarlo.
+            para comentarla y aceptarla.
           </p>
         ) : propuesta === "en_revision" ? (
           <p className="text-sm text-cuerpo">
             Inception Woman Lab está preparando una propuesta nueva del Acuerdo. La última la tienes{" "}
-            <Link href="/proyecto/programa" className="enlace text-acento-texto">
-              en Programa
+            <Link href={RUTA_PROPUESTA} className="enlace text-acento-texto">
+              en «Propuesta de Acuerdo»
             </Link>
             .
           </p>
         ) : propuesta === "aceptado" ? (
-          <p className="text-sm text-cuerpo">Has aceptado la propuesta de Acuerdo. Falta firmarla con IWL.</p>
+          <p className="text-sm text-cuerpo">
+            Has aceptado la propuesta de Acuerdo. Falta firmarla con IWL.{" "}
+            <Link href={RUTA_PROPUESTA} className="enlace text-acento-texto">
+              Ver cómo va
+            </Link>
+          </p>
         ) : (
           <p className="text-sm text-cuerpo">{siguientePasoEntrada(estadio)}</p>
         )}

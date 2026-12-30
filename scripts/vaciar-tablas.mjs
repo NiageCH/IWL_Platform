@@ -12,7 +12,7 @@
 
 /** Las que llevan `company_id` hacia `companies` */
 export const DE_LA_COMPANIA = [
-  "activity_log", "anexo_comentarios", "anexo_versiones", "annex_pillars", "annexes",
+  "activity_log", "anexo_comentarios", "anexo_firmas", "anexo_versiones", "annex_pillars", "annexes",
   "avisos", "baselines", "bp_section_versions", "bp_sections", "cap_table_entries",
   "cash_commitments", "cash_disbursements", "comments", "company_kpis", "company_members",
   "company_pillars", "contribution_hours", "contribution_items", "correos",

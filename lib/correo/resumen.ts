@@ -143,7 +143,7 @@ async function calculadosDe(
 ): Promise<Calculado[]> {
   if (p.role === "fundadora") {
     const companias = fundadoras.filter((f) => f.profile_id === p.id).map((f) => f.company_id);
-    const listas = await Promise.all(companias.map((id) => leerLoQueLeToca(id, servicio)));
+    const listas = await Promise.all(companias.map((id) => leerLoQueLeToca(id, p.id, servicio)));
     return listas.flat().map((c) => ({ clave: c.clave, estado: c.estado, linea: `${c.texto}. ${c.teToca}.` }));
   }
   // Los hitos vencidos de las compañías que coordina, sea del rol de IWL que sea

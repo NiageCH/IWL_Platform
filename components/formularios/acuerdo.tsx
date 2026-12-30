@@ -1,9 +1,16 @@
 "use client";
 
+import { useState } from "react";
+import { VistaPrevia } from "@/components/formularios/nda-iwl";
+import { erroresPlantillaAcuerdo } from "@/lib/acuerdo-texto";
+import { faltanMarcas } from "@/lib/nda-formato";
 import { firmarAnexo } from "@/lib/acciones/programa";
 import {
   aceptarAnexo,
   comentarAnexo,
+  contrafirmarPropuesta,
+  firmarPropuesta,
+  guardarPlantillaAcuerdo,
   firmarAcuerdo,
   cambiarEstadio,
   proponerAnexo,
@@ -186,6 +193,148 @@ export function AceptarAnexo({ id, version, slug }: { id: string; version: strin
   );
 }
 
+function EtapaYPerfil({ campos }: { campos?: Record<string, string> }) {
+  return (
+    <>
+      <Campo etiqueta="Etapa de inversión" obligatorio error={campos?.stage}>
+        <Seleccion name="stage" defaultValue="pre_semilla">
+          <option value="pre_semilla">Pre-semilla</option>
+          <option value="semilla">Semilla</option>
+          <option value="serie_a">Serie A</option>
+        </Seleccion>
+      </Campo>
+      <Campo etiqueta="Perfil técnico" obligatorio error={campos?.tech_profile}>
+        <Seleccion name="tech_profile" defaultValue="software">
+          <option value="software">Software</option>
+          <option value="software_ia">Software con IA</option>
+          <option value="hardware">Hardware</option>
+        </Seleccion>
+      </Campo>
+    </>
+  );
+}
+
+/**
+ * Firma ella lo que aceptó. Si firman varias personas, cada una desde su
+ * cuenta: dice quién es, y los nombres son los de la propuesta.
+ */
+export function FirmarPropuesta({
+  version,
+  slug,
+  nombres,
+  mio,
+}: {
+  version: string;
+  slug: string;
+  /** Quienes faltan por firmar */
+  nombres: string[];
+  /** El suyo, si coincide con el de su cuenta */
+  mio: string | null;
+}) {
+  return (
+    <Formulario accion={firmarPropuesta} className="gap-4">
+      {(r) => (
+        <>
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="slug" value={slug} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            {nombres.length === 1 ? (
+              <div>
+                <input type="hidden" name="nombre" value={nombres[0]} />
+                <p className="text-xs text-metadato">Firma</p>
+                <p className="mt-1 text-sm text-titular">{nombres[0]}</p>
+              </div>
+            ) : (
+              <Campo etiqueta="Quién eres" ayuda="Cada persona firma desde su cuenta" obligatorio error={r.ok ? undefined : r.campos?.nombre}>
+                <Seleccion name="nombre" required defaultValue={mio ?? ""}>
+                  <option value="">Elige…</option>
+                  {nombres.map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                    </option>
+                  ))}
+                </Seleccion>
+              </Campo>
+            )}
+            <Campo etiqueta="Tu DNI, NIE o pasaporte" obligatorio error={r.ok ? undefined : r.campos?.documento}>
+              <Texto name="documento" required autoComplete="off" />
+            </Campo>
+          </div>
+          <label className="flex items-start gap-3 text-sm text-titular">
+            <input type="checkbox" name="acepto" value="si" required className="mt-1 size-4" />
+            <span>He leído el Acuerdo, el Anexo y la hoja de ruta, y los firmo.</span>
+          </label>
+          <p className="text-xs text-metadato">
+            Quedan registrados tu nombre y tu documento, la fecha y la hora, tu dirección IP, tu navegador y la huella de
+            lo que firmas. Después firma IWL.
+          </p>
+          <div>
+            <Boton>Firmar el Acuerdo</Boton>
+          </div>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
+/** Firma IWL, con la cuenta elegida en Programa */
+export function ContrafirmarPropuesta({ version, slug, como }: { version: string; slug: string; como: string }) {
+  return (
+    <Formulario accion={contrafirmarPropuesta} className="gap-4">
+      {(r) => (
+        <>
+          <input type="hidden" name="version" value={version} />
+          <input type="hidden" name="slug" value={slug} />
+          <p className="text-xs text-secundario">
+            Al firmar, la compañía pasa a incubación y entra en la cartera, con sus KPI. Su hoja de ruta queda viva:
+            empieza su primer tramo y cuenta el plazo.
+          </p>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <EtapaYPerfil campos={r.ok ? undefined : r.campos} />
+          </div>
+          <div>
+            <Boton>Contrafirmar el Acuerdo</Boton>
+          </div>
+          <p className="text-xs text-metadato">
+            Firmas por Inception Woman Lab como {como}. Quedan registrados la fecha y la hora, tu dirección IP y tu
+            navegador.
+          </p>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
+/** La plantilla del Acuerdo, con el mismo editor que la del NDA y la del mentor */
+export function PlantillaAcuerdoEditor({ vigente }: { vigente: string }) {
+  const [texto, setTexto] = useState(vigente);
+  const problemas = [faltanMarcas(texto), ...erroresPlantillaAcuerdo(texto)].filter((p): p is string => !!p);
+  return (
+    <Formulario accion={guardarPlantillaAcuerdo} className="px-4 py-4">
+      {(r) => (
+        <>
+          <Campo
+            etiqueta="Texto del Acuerdo de incorporación"
+            ayuda="Sin el Anexo: lo pone la plataforma. Pega el .md abierto como texto, con sus marcas. Guardarlo crea una versión nueva."
+            error={r.ok ? undefined : r.campos?.texto}
+          >
+            <AreaTexto name="texto" rows={14} defaultValue={vigente} onChange={(e) => setTexto(e.currentTarget.value)} />
+          </Campo>
+          {texto.trim() ? (
+            <section aria-label="Vista previa del Acuerdo de incorporación" className="flex flex-col gap-3">
+              <h3 className="text-sm font-semibold text-titular">Vista previa, antes de guardar</h3>
+              <VistaPrevia problemas={problemas} texto={texto} />
+            </section>
+          ) : null}
+          <div>
+            <Boton>Guardar como versión nueva</Boton>
+          </div>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
 /**
  * Firmar el Acuerdo y su Anexo aceptado. Pasa la compañía a incubación:
  * fija etapa y perfil, y crea sus KPI. La hoja de ruta ya se preparó
@@ -195,12 +344,14 @@ export function AceptarAnexo({ id, version, slug }: { id: string; version: strin
 export function FirmarAcuerdoCompania({
   companyId,
   slug,
+  titulo = "Firmar el Acuerdo y el Anexo",
 }: {
   companyId: string;
   slug: string;
+  titulo?: string;
 }) {
   return (
-    <Desplegable titulo="Firmar el Acuerdo y el Anexo">
+    <Desplegable titulo={titulo}>
       <Formulario accion={firmarAcuerdo} className="gap-4">
         {(r) => (
           <>
@@ -211,20 +362,7 @@ export function FirmarAcuerdoCompania({
               Anexo, queda viva: empieza su primer tramo y cuenta el plazo.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Campo etiqueta="Etapa de inversión" obligatorio error={r.ok ? undefined : r.campos?.stage}>
-                <Seleccion name="stage" defaultValue="pre_semilla">
-                  <option value="pre_semilla">Pre-semilla</option>
-                  <option value="semilla">Semilla</option>
-                  <option value="serie_a">Serie A</option>
-                </Seleccion>
-              </Campo>
-              <Campo etiqueta="Perfil técnico" obligatorio error={r.ok ? undefined : r.campos?.tech_profile}>
-                <Seleccion name="tech_profile" defaultValue="software">
-                  <option value="software">Software</option>
-                  <option value="software_ia">Software con IA</option>
-                  <option value="hardware">Hardware</option>
-                </Seleccion>
-              </Campo>
+              <EtapaYPerfil campos={r.ok ? undefined : r.campos} />
               <Campo etiqueta="Firmado el" obligatorio error={r.ok ? undefined : r.campos?.firmado_on}>
                 <Texto type="date" name="firmado_on" required />
               </Campo>

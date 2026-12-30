@@ -9,6 +9,9 @@ import { cambiosAnexo, type Cambio, type CopiaAnexo } from "@/lib/anexo-cambios"
  * renovación, no una negociación.
  */
 
+/** Dónde lee ella la propuesta: el correo, su «Te toca» y su inicio llevan aquí */
+export const RUTA_PROPUESTA = "/proyecto/programa#propuesta";
+
 export interface VersionAnexo {
   id: string;
   annex_id: string;

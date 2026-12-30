@@ -63,18 +63,23 @@ export function lineaHito(h: HitoPdf): string {
   return `${h.fecha ? fecha(h.fecha) : "Sin fecha"} · ${h.titulo}${cola}`;
 }
 
-export async function generarPdfAnexo(d: DatosAnexoPdf): Promise<Uint8Array> {
+/**
+ * `hoja`: solo la hoja de ruta, para quien quiera llevársela suelta. El
+ * Anexo la lleva siempre dentro: es su apartado I, y no se separa de él.
+ */
+export async function generarPdfAnexo(d: DatosAnexoPdf, parte: "anexo" | "hoja" = "anexo"): Promise<Uint8Array> {
+  const nombre = parte === "hoja" ? "Hoja de ruta" : "Anexo de Programa";
   const doc = await DocumentoIwl.crear({
-    titulo: `Anexo de Programa · ${d.compania}`,
-    cabecera: `Anexo de Programa · ${d.compania} · versión ${d.version}`,
+    titulo: `${nombre} · ${d.compania}`,
+    cabecera: `${nombre} · ${d.compania} · versión ${d.version}`,
   });
 
-  doc.titulo("Anexo de Programa", [
+  doc.titulo(nombre, [
     `${d.compania} · versión ${d.version}`,
     d.firmadoEl ? `Firmado el ${fecha(d.firmadoEl)}` : ORIGEN[d.origen],
   ]);
 
-  doc.ficha([
+  if (parte === "anexo") doc.ficha([
     ["Duración", d.duracionMeses ? `${d.duracionMeses} meses` : "Sin fijar"],
     ["Del", d.inicio ? `${fecha(d.inicio)} al ${fecha(d.fin)}` : "Desde la firma"],
     ["Horas de IWL", d.horas ? `${numero(d.horas)} h${d.valorHoras ? `, valoradas en ${euros(d.valorHoras)}` : ""}` : "—"],
@@ -82,12 +87,12 @@ export async function generarPdfAnexo(d: DatosAnexoPdf): Promise<Uint8Array> {
     ["Equity", equity(d.equityPct)],
   ]);
 
-  if (d.otros) {
+  if (parte === "anexo" && d.otros) {
     doc.espacio(8);
     doc.parrafo([{ texto: d.otros, negrita: false }]);
   }
 
-  doc.seccion("I · Hitos y calendario");
+  doc.seccion(parte === "hoja" ? "Hitos y calendario" : "I · Hitos y calendario");
   doc.parrafo([
     {
       texto: d.plazoMeses

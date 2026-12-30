@@ -2,6 +2,9 @@ import { clienteServidor } from "@/lib/supabase/servidor";
 import { FormularioUmbralesAlta } from "@/components/formularios/umbrales-alta";
 import { LugarNda, MarcadoresNda, PlantillaNda } from "@/components/formularios/nda-iwl";
 import { PlantillaMentorEditor, QuienContrafirma } from "@/components/formularios/mentor-plantilla";
+import { PlantillaAcuerdoEditor } from "@/components/formularios/acuerdo";
+import { MARCADORES_ACUERDO, problemaAcuerdoParaProponer } from "@/lib/acuerdo-texto";
+import { leerPlantillaAcuerdo } from "@/lib/datos/acuerdo";
 import { comoContrafirmante, leerPlantillaMentor } from "@/lib/datos/mentor";
 import { MARCADORES_MENTOR, problemaMentorParaEnviar } from "@/lib/mentor-texto";
 import { nombrePersona } from "@/lib/etiquetas";
@@ -85,13 +88,15 @@ export default async function AdminPrograma() {
 
   const pesosMadurez = (ajuste("pesos_madurez") ?? {}) as Record<string, number>;
   const objetivos = (ajuste("objetivos_traccion") ?? {}) as Record<string, number>;
-  const [plantillaNda, personasIwl, comiteDefecto, plantillaMentor, direccion] = await Promise.all([
+  const [plantillaNda, personasIwl, comiteDefecto, plantillaMentor, direccion, plantillaAcuerdo] = await Promise.all([
     leerPlantillaVigente(),
     leerPersonasIwl(),
     leerComiteDefecto(),
     leerPlantillaMentor(),
     supabase.from("profiles").select("id, full_name, last_name, email").eq("role", "admin_iwl").eq("is_active", true).order("full_name"),
+    leerPlantillaAcuerdo(),
   ]);
+  const problemaAcuerdo = plantillaAcuerdo ? problemaAcuerdoParaProponer(plantillaAcuerdo.texto) : null;
   const contrafirmante = comoContrafirmante(ajuste("mentor_contrafirmante"));
   const problemaMentor = plantillaMentor ? problemaMentorParaEnviar(plantillaMentor.texto) : null;
   const umbralesAlta = (ajuste("onboarding_umbrales") ?? {}) as {
@@ -217,6 +222,55 @@ export default async function AdminPrograma() {
         <div className="border-t border-filete">
           <LugarNda lugar={typeof ajuste("nda_lugar") === "string" ? (ajuste("nda_lugar") as string) : "Málaga"} />
         </div>
+      </Bloque>
+
+      <Bloque id="acuerdo-incorporacion" className="scroll-mt-48">
+        <TituloBloque
+          accion={
+            <Metadato>
+              {plantillaAcuerdo
+                ? `Versión ${plantillaAcuerdo.version} · ${fecha(plantillaAcuerdo.created_at)}`
+                : "Sin texto todavía"}
+            </Metadato>
+          }
+        >
+          Plantilla del Acuerdo de incorporación
+        </TituloBloque>
+        <div className="flex flex-col gap-2 border-b border-filete px-4 py-3 text-sm text-secundario">
+          <p>
+            Las condiciones generales, iguales para toda la cohorte. Va dentro de cada propuesta, con su Anexo y su hoja
+            de ruta: la fundadora lo lee, lo acepta y lo firma en la plataforma, y después firma IWL.
+          </p>
+          <p>
+            La plataforma no redacta el texto: pega aquí el que valide Luciana. Las horas, el dinero, el equity y los
+            hitos no van en él: están en el Anexo.
+          </p>
+          {plantillaAcuerdo ? (
+            problemaAcuerdo ? (
+              <p className="text-cuerpo" role="status">
+                <strong className="text-titular">No se puede usar todavía.</strong> {problemaAcuerdo} Mientras tanto, las
+                propuestas salen sin él y el Acuerdo se firma fuera.
+              </p>
+            ) : (
+              <p className="text-cuerpo">Lista: no le queda ningún hueco sin marcador.</p>
+            )
+          ) : (
+            <p className="text-cuerpo">
+              Mientras esté vacía, las propuestas llevan solo el Anexo y la hoja de ruta, y el Acuerdo se firma fuera.
+            </p>
+          )}
+          <p>
+            Por IWL firma la misma persona que contrafirma los Acuerdos de mentor:{" "}
+            {contrafirmante ? contrafirmante.nombre : "todavía no está elegida"}. Se cambia en el bloque de abajo.
+          </p>
+          {plantillaAcuerdo ? (
+            <p className="cifra text-xs text-metadato [overflow-wrap:anywhere]">
+              Hash SHA-256 de la versión vigente: {plantillaAcuerdo.hash}
+            </p>
+          ) : null}
+          <MarcadoresNda marcadores={MARCADORES_ACUERDO} bloques={{}} />
+        </div>
+        <PlantillaAcuerdoEditor vigente={plantillaAcuerdo?.texto ?? ""} />
       </Bloque>
 
       <Bloque id="acuerdo-mentor" className="scroll-mt-48">

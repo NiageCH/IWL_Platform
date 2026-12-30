@@ -30,7 +30,8 @@ export const NO_SE_QUITAN = ["comite_firmas"];
 
 /** `on delete set null`: se quedan, sin autor */
 export const SIN_AUTOR = [
-  ["activity_log", "actor_id"], ["anexo_comentarios", "profile_id"],
+  ["activity_log", "actor_id"], ["acuerdo_plantillas", "created_by"],
+  ["anexo_comentarios", "profile_id"], ["anexo_firmas", "profile_id"],
   ["anexo_comentarios", "respondido_por"], ["anexo_versiones", "autor_id"],
   ["annexes", "aceptado_por"], ["annexes", "created_by"], ["annexes", "propuesto_por"],
   ["avisos", "cerrado_por"], ["baselines", "created_by"], ["bp_section_versions", "author_id"],

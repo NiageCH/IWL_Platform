@@ -7,8 +7,12 @@ import { clienteServidor, esIwl, personaActual } from "@/lib/supabase/servidor";
 import { clienteServicio } from "@/lib/supabase/servicio";
 import { error, ok, traducirError, validar, type Resultado } from "@/lib/acciones/resultado";
 import { leerFirmantes, type Situacion } from "@/lib/societario";
+import { erroresPlantillaAcuerdo, problemaAcuerdoParaProponer } from "@/lib/acuerdo-texto";
 import { notificar } from "@/lib/correo";
+import { faltanMarcas } from "@/lib/nda-formato";
+import { origen } from "@/lib/nda-servidor";
 import { direccionBase } from "@/lib/direccion";
+import { RUTA_PROPUESTA } from "@/lib/anexo-versiones";
 
 /** Las fundadoras de una compañía, con su correo: a quien se avisa del Acuerdo */
 async function fundadorasDe(companyId: string) {
@@ -145,7 +149,7 @@ export async function proponerAnexo(formData: FormData): Promise<Resultado> {
     await notificar(
       { correo: f.correo, nombre: f.nombre, profileId: f.profileId },
       "acuerdo_propuesto",
-      { nombre: f.nombre, startup: f.compania, propuesta: propuestas ?? 1, enlace: `${direccionBase()}/proyecto` },
+      { nombre: f.nombre, startup: f.compania, propuesta: propuestas ?? 1, enlace: `${direccionBase()}${RUTA_PROPUESTA}` },
       { companyId: anexo.company_id, autor: persona?.id },
     );
   }
@@ -226,7 +230,7 @@ export async function responderComentarioAnexo(formData: FormData): Promise<Resu
         nombre: ella.full_name,
         sobre: `el Acuerdo de ${(c.companies as unknown as { name: string } | null)?.name ?? "tu compañía"}`,
         respuesta: datos.respuesta,
-        enlace: `${direccionBase()}/proyecto`,
+        enlace: `${direccionBase()}${RUTA_PROPUESTA}`,
       },
       { companyId: c.company_id, autor: persona?.id },
     );
@@ -234,6 +238,49 @@ export async function responderComentarioAnexo(formData: FormData): Promise<Resu
 
   refrescar(datos.slug);
   return ok();
+}
+
+const esquemaPlantilla = z.object({
+  texto: z
+    .string()
+    .trim()
+    .min(200, "Eso es demasiado corto para un Acuerdo. Pega el texto entero de la plantilla validada.")
+    .superRefine((t, ctx) => {
+      const sinMarcas = faltanMarcas(t);
+      if (sinMarcas) return ctx.addIssue({ code: "custom", message: sinMarcas });
+      const errores = erroresPlantillaAcuerdo(t);
+      if (errores.length) ctx.addIssue({ code: "custom", message: `${errores.join(". ")}.` });
+    }),
+});
+
+/** El texto del Acuerdo, en Programa. Vale para lo que se proponga desde ahora */
+export async function guardarPlantillaAcuerdo(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(esquemaPlantilla, formData);
+  if (fallo) return fallo;
+  const supabase = await clienteServidor();
+  const { data: vigente } = await supabase
+    .from("acuerdo_plantillas")
+    .select("texto")
+    .order("version", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (vigente?.texto.trim() === datos.texto) return error("Es el mismo texto que la versión vigente. No hace falta otra.");
+  const { data, error: falloBase } = await supabase
+    .from("acuerdo_plantillas")
+    .insert({ texto: datos.texto, version: 0, hash: "" })
+    .select("version")
+    .single();
+  if (falloBase) {
+    if (falloBase.code === "42501") return error("La plantilla del Acuerdo la cambia la dirección de IWL.");
+    return traducirError(falloBase);
+  }
+  revalidatePath("/admin", "layout");
+  const problema = problemaAcuerdoParaProponer(datos.texto);
+  return ok(
+    problema
+      ? `Guardada como versión ${data.version}, pero no se puede usar todavía. ${problema}`
+      : `Guardada como versión ${data.version}. Va en las propuestas que se envíen desde ahora; las enviadas no cambian.`,
+  );
 }
 
 export async function aceptarAnexo(formData: FormData): Promise<Resultado> {
@@ -249,11 +296,72 @@ export async function aceptarAnexo(formData: FormData): Promise<Resultado> {
   return ok();
 }
 
+/**
+ * Firma ella la propuesta que aceptó (REVISION, 30 dic). Va con la clave de
+ * servicio porque la IP y el navegador solo los sabe el servidor; quién es
+ * sale de su sesión, y la base comprueba que es de esa compañía.
+ */
+export async function firmarPropuesta(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(
+    z.object({
+      version: uuid,
+      slug,
+      nombre: z.string({ message: "¿Quién eres de quienes firman?" }).trim().min(1, "¿Quién eres de quienes firman?"),
+      documento: z.string().trim().min(5, "Falta tu DNI, NIE o pasaporte.").max(40, "Demasiado largo."),
+      acepto: z.literal("si", { message: "Para firmar, marca que lo has leído." }),
+    }),
+    formData,
+  );
+  if (fallo) return fallo;
+  const persona = await personaActual();
+  if (!persona) return error("Tu sesión ha caducado. Vuelve a entrar.");
+
+  const { ip, ua } = await origen();
+  const { error: falloBase } = await clienteServicio().rpc("firmar_propuesta", {
+    p_version: datos.version,
+    p_profile: persona.id,
+    p_nombre: datos.nombre,
+    p_documento: datos.documento,
+    p_ip: ip ?? "",
+    p_ua: ua ?? "",
+  });
+  if (falloBase) return traducirError(falloBase);
+  refrescar(datos.slug);
+  return ok();
+}
+
+const etapaYPerfil = {
+  stage: z.enum(["pre_semilla", "semilla", "serie_a"], { message: "¿En qué etapa entra?" }),
+  tech_profile: z.enum(["software", "software_ia", "hardware"], { message: "¿Qué perfil técnico tiene?" }),
+};
+
+/** Firma IWL, cuando ya han firmado todas. Pasa la compañía a incubación */
+export async function contrafirmarPropuesta(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(z.object({ version: uuid, slug, ...etapaYPerfil }), formData);
+  if (fallo) return fallo;
+  const { persona, fallo: sinPermiso } = await soloIwl();
+  if (sinPermiso) return sinPermiso;
+
+  const { ip, ua } = await origen();
+  const servicio = clienteServicio();
+  const { error: falloBase } = await servicio.rpc("contrafirmar_propuesta", {
+    p_version: datos.version,
+    p_profile: persona.id,
+    p_stage: datos.stage,
+    p_tech_profile: datos.tech_profile,
+    p_ip: ip ?? "",
+    p_ua: ua ?? "",
+  });
+  if (falloBase) return traducirError(falloBase);
+
+  refrescar(datos.slug);
+  return ok();
+}
+
 const esquemaFirma = z.object({
   company_id: uuid,
   slug,
-  stage: z.enum(["pre_semilla", "semilla", "serie_a"], { message: "¿En qué etapa entra?" }),
-  tech_profile: z.enum(["software", "software_ia", "hardware"], { message: "¿Qué perfil técnico tiene?" }),
+  ...etapaYPerfil,
   firmado_on: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "¿Qué día se firma?"),
 });
 

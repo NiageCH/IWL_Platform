@@ -5,7 +5,6 @@ import { plazoMaximoMeses } from "@/lib/tramos";
 import Link from "next/link";
 import { clienteServidor } from "@/lib/supabase/servidor";
 import type { ResumenCompania } from "@/lib/datos/compania";
-import { estadoEquity } from "@/lib/entrada";
 import {
   Bloque,
   Metadato,
@@ -14,10 +13,11 @@ import {
 } from "@/components/ui/primitivas";
 import { AbrirAnexo, EditarAnexo } from "@/components/formularios/programa";
 import { BloqueEstadio, ESTADOS_ANEXO, PropuestaAcuerdo, PropuestaEnRevision } from "@/components/vistas/acuerdo";
-import { equity, euros, fecha, numero } from "@/lib/utils";
+import { CifrasAnexo, HistorialAnexo } from "@/components/vistas/anexo";
+import { PropuestaParaElla } from "@/components/vistas/propuesta";
+import { fecha } from "@/lib/utils";
 import { tarifaAnexo } from "@/lib/anexo";
-import type { CopiaAnexo } from "@/lib/anexo-cambios";
-import { leerVersiones, propuestaEnRevision, type VersionLeida } from "@/lib/anexo-versiones";
+import { leerVersiones, propuestaEnRevision, propuestaVigente } from "@/lib/anexo-versiones";
 
 /**
  * El programa visto desde dentro: en qué estadio está, qué se acordó y qué
@@ -81,6 +81,12 @@ export async function VistaPrograma({
   // Quien no ve borradores conserva la última propuesta mientras IWL prepara otra
   const enRevision = esIwl ? null : propuestaEnRevision(copias, anexo.data?.id);
 
+  // La que ella tiene por responder o por firmar. La renovación de un Anexo también
+  const suya =
+    resumen.permisos.esFundadora && !esIwl && ["propuesto", "comentado", "aceptado"].includes(anexo.data?.status ?? "")
+      ? propuestaVigente(copias, anexo.data?.id)
+      : null;
+
   const listaHitos = hitos.data ?? [];
   // La base no deja proponer con la lista a medio verificar (`annexes_guard_lista`)
   const porVerificar = lista ? resumenLista(lista.items).porVerificar : 0;
@@ -98,6 +104,40 @@ export async function VistaPrograma({
 
   return (
     <div className="flex flex-col gap-6">
+      {/*
+        Con una propuesta en sus manos, es lo primero y lo único que tiene
+        que hacer aquí (REVISION, 30 dic). Iba debajo del estadio y de los
+        dieciséis hitos, con el título «Anexo de Programa», y no se veía.
+      */}
+      {suya && anexo.data ? (
+        <PropuestaParaElla
+          anexo={anexo.data}
+          compania={compania}
+          propuesta={suya}
+          versiones={copias}
+          personaId={resumen.permisos.personaId}
+        />
+      ) : null}
+
+      {enRevision ? (
+        <Bloque id="propuesta" className="scroll-mt-48">
+          <TituloBloque accion={<Metadato>En revisión</Metadato>}>Propuesta de Acuerdo</TituloBloque>
+          <CifrasAnexo a={enRevision.copia} situacion={compania.situacion_societaria} materializado={null} />
+          <p className="border-t border-filete px-4 py-3 text-sm">
+            <a href={`/anexo/${enRevision.annex_id}`} className="enlace text-acento-texto" target="_blank" rel="noreferrer">
+              Descargar esta propuesta en PDF, con su hoja de ruta
+            </a>
+          </p>
+          {enRevision.copia.other_commitments ? (
+            <p className="border-t border-filete px-4 py-3 text-sm text-secundario">{enRevision.copia.other_commitments}</p>
+          ) : null}
+          <div id="anexo" className="scroll-mt-48">
+            <PropuestaEnRevision propuesta={enRevision} versiones={copias} slug={compania.slug} />
+          </div>
+          {anexo.data ? null : <HistorialAnexo versiones={copias} />}
+        </Bloque>
+      ) : null}
+
       <Bloque id="estadio" className="scroll-mt-48">
         <TituloBloque
           accion={
@@ -134,7 +174,7 @@ export async function VistaPrograma({
 
       {/* La sección I del Anexo: los tramos con sus hitos y el plazo máximo */}
       {/* Con la propuesta en revisión, la hoja viva es un borrador: la suya va en el PDF de abajo */}
-      {seguimiento.tramos.length && seguimiento.estadio && !(enRevision && !anexo.data) ? (
+      {seguimiento.tramos.length && seguimiento.estadio && !(enRevision && !anexo.data) && !suya ? (
         <Bloque id="anexo-hoja">
           <TituloBloque accion={<Metadato>Plazo máximo: {plazoMaximoMeses(seguimiento.estadio)} meses desde la firma</Metadato>}>
             I · Hitos y calendario
@@ -145,26 +185,7 @@ export async function VistaPrograma({
         </Bloque>
       ) : null}
 
-      {enRevision ? (
-        <Bloque>
-          <TituloBloque accion={<Metadato>En revisión</Metadato>}>Propuesta de Acuerdo</TituloBloque>
-          <CifrasAnexo a={enRevision.copia} situacion={compania.situacion_societaria} materializado={null} />
-          <p className="border-t border-filete px-4 py-3 text-sm">
-            <a href={`/anexo/${enRevision.annex_id}`} className="enlace text-acento-texto" target="_blank" rel="noreferrer">
-              Descargar esta propuesta en PDF, con su hoja de ruta
-            </a>
-          </p>
-          {enRevision.copia.other_commitments ? (
-            <p className="border-t border-filete px-4 py-3 text-sm text-secundario">{enRevision.copia.other_commitments}</p>
-          ) : null}
-          <div id="anexo" className="scroll-mt-48">
-            <PropuestaEnRevision propuesta={enRevision} versiones={copias} slug={compania.slug} />
-          </div>
-          {anexo.data ? null : <HistorialAnexo versiones={copias} />}
-        </Bloque>
-      ) : null}
-
-      {anexo.data ? (
+      {suya ? null : anexo.data ? (
         <Bloque>
           <TituloBloque
             accion={
@@ -189,6 +210,19 @@ export async function VistaPrograma({
             <a href={`/anexo/${anexo.data.id}`} className="enlace text-acento-texto" target="_blank" rel="noreferrer">
               Descargar el Anexo en PDF
             </a>
+            {(esIwl || resumen.permisos.esFundadora) && anexo.data.status !== "borrador" && propuestaVigente(copias, anexo.data.id)?.copia.acuerdo ? (
+              <>
+                {" · "}
+                <a
+                  href={`/anexo/${anexo.data.id}?parte=acuerdo`}
+                  className="enlace text-acento-texto"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Descargar el Acuerdo en PDF
+                </a>
+              </>
+            ) : null}
           </p>
 
           {anexo.data.other_commitments ? (
@@ -211,7 +245,6 @@ export async function VistaPrograma({
               anexo={anexo.data}
               compania={compania}
               esIwl={esIwl}
-              esFundadora={resumen.permisos.esFundadora}
               versiones={copias}
               bloqueo={porVerificar ? `Faltan ${porVerificar} por verificar en la lista de entrada: hasta entonces no se puede proponer.` : null}
               faltaHoja={faltaHoja}
@@ -297,162 +330,6 @@ export async function VistaPrograma({
         </p>
       </Bloque>
     </div>
-  );
-}
-
-/** Las cuatro cifras del Anexo: las de hoy o las de la copia de una propuesta */
-function CifrasAnexo({
-  a,
-  situacion,
-  materializado,
-}: {
-  a: Omit<CopiaAnexo, "firmantes">;
-  situacion: Parameters<typeof estadoEquity>[0];
-  materializado: string | null;
-}) {
-  return (
-    <div className="grid gap-4 px-4 py-4 sm:grid-cols-2 lg:grid-cols-4">
-      <Dato
-        etiqueta="Duración"
-        valor={
-          a.duration_months
-            ? `${a.duration_months} meses`
-            : "Sin fijar"
-        }
-        nota={
-          a.starts_on
-            ? `${fecha(a.starts_on)} — ${fecha(a.ends_on)}`
-            : undefined
-        }
-      />
-      <Dato
-        etiqueta="Horas comprometidas"
-        valor={
-          a.committed_hours
-            ? `${numero(Number(a.committed_hours), 0)} h`
-            : "—"
-        }
-        nota={
-          a.committed_hours_value
-            ? `Valoradas en ${euros(Number(a.committed_hours_value))}${
-                a.committed_hours_value_motivo
-                  ? `, no con la tarifa del programa: ${a.committed_hours_value_motivo}`
-                  : ""
-              }`
-            : undefined
-        }
-      />
-      <Dato
-        etiqueta="Financiación directa"
-        // Vacía o 0 es lo mismo: no hay financiación (REVISION, 10 nov)
-        valor={
-          Number(a.committed_cash ?? 0) > 0
-            ? euros(Number(a.committed_cash))
-            : "Sin financiación"
-        }
-      />
-      <Dato
-        etiqueta="Equity"
-        valor={
-          equity(a.equity_pct)
-        }
-        /*
-         * Sin sociedad no hay participaciones que comprar: el equity
-         * queda comprometido y se materializa al constituirla, con el
-         * hito «Constituir la sociedad». La cláusula la define
-         * Luciana con asesoría legal.
-         */
-        nota={
-          estadoEquity(situacion, materializado) === "materializado"
-            ? `Materializado el ${fecha(materializado)}`
-            : estadoEquity(situacion, null) === "comprometido"
-              ? "Comprometido · se materializa al constituir"
-              : undefined
-        }
-      />
-    </div>
-  );
-}
-
-function Dato({
-  etiqueta,
-  valor,
-  nota,
-}: {
-  etiqueta: string;
-  valor: string;
-  nota?: string;
-}) {
-  return (
-    <div className="flex flex-col gap-1">
-      <Metadato>{etiqueta}</Metadato>
-      <span className="cifra text-lg leading-none text-titular">{valor}</span>
-      {nota ? <span className="text-xs text-secundario">{nota}</span> : null}
-    </div>
-  );
-}
-
-/**
- * Las copias que hace la base al proponer y al firmar (REVISION, 11 nov).
- * Solo se leen: si ella comentó unas cifras y después cambiaron, aquí se
- * ve qué decía cada propuesta.
- */
-function HistorialAnexo({ versiones }: { versiones: VersionLeida[] }) {
-  if (versiones.length === 0) return null;
-  return (
-    <details className="border-t border-filete px-4 py-3">
-      <summary className="accion cursor-pointer text-xs">
-        Historial de versiones · {versiones.length}
-      </summary>
-      <ol className="mt-3 flex flex-col gap-3">
-        {versiones.toReversed().map((v) => {
-          const c = v.copia;
-          const firmantes = (Array.isArray(c.firmantes) ? c.firmantes : []).map((f) => f.nombre).filter(Boolean);
-          return (
-            <li key={v.id} className="flex flex-col gap-1 text-xs">
-              <p className="flex flex-wrap gap-x-3">
-                <span className="text-titular">
-                  {v.numero ? `${v.numero}.ª propuesta` : "Firmado"}
-                  {c.version ? ` · versión ${c.version}` : ""}
-                </span>
-                <span className="cifra text-metadato">
-                  {fecha(v.momento === "firmado" && c.signed_on ? c.signed_on : v.created_at)}
-                </span>
-                {v.autor_nombre ? <span className="text-secundario">{v.autor_nombre}</span> : null}
-              </p>
-              <p className="text-secundario">
-                {[
-                  c.equity_pct === null || c.equity_pct === undefined
-                    ? "Sin equity"
-                    : `Equity ${equity(c.equity_pct)}`,
-                  c.committed_hours
-                    ? `${numero(Number(c.committed_hours), 0)} h${
-                        c.committed_hours_value ? ` valoradas en ${euros(Number(c.committed_hours_value))}` : ""
-                      }`
-                    : "Sin horas",
-                  Number(c.committed_cash ?? 0) > 0 ? `Financiación ${euros(Number(c.committed_cash))}` : "Sin financiación",
-                  c.duration_months
-                    ? `${c.duration_months} meses${c.starts_on ? `, ${fecha(c.starts_on)} — ${fecha(c.ends_on)}` : ""}`
-                    : "Duración sin fijar",
-                ].join(" · ")}
-              </p>
-              {c.committed_hours_value_motivo ? (
-                <p className="text-secundario">Otro valor que el calculado: {c.committed_hours_value_motivo}</p>
-              ) : null}
-              {c.other_commitments ? <p className="text-secundario">{c.other_commitments}</p> : null}
-              {firmantes.length ? <p className="text-secundario">Firman: {firmantes.join(", ")}</p> : null}
-              {v.cambios ? (
-                <p className="text-secundario">
-                  {v.cambios.length
-                    ? `Cambió: ${v.cambios.map((x) => `${x.campo}, de ${x.antes} a ${x.despues}`).join("; ")}.`
-                    : "Sin cambios respecto a la anterior."}
-                </p>
-              ) : null}
-            </li>
-          );
-        })}
-      </ol>
-    </details>
   );
 }
 

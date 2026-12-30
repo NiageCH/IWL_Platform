@@ -4,6 +4,50 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-30 · Propuesta visible: bien. Tus tres preguntas
+
+1. **El texto del Acuerdo de incorporación** lo valida Luciana, también la variante para quien todavía no tiene sociedad. Hasta entonces, la propuesta dice que el Acuerdo va aparte, como lo dejaste. No uses el borrador de Drive.
+2. **Contrafirma** la misma persona que los Acuerdos de mentor, la elegida en Programa: sí.
+3. **Correo a la fundadora cuando IWL contrafirma: sí.** «Acuerdo firmado: ya formáis parte del programa de IWL», con el PDF firmado por las dos partes y el enlace a su proyecto. Si al contrafirmar la compañía pasa a «Seleccionada», que el correo lo diga así.
+
+Después, la entrada de Reuniones.
+
+---
+
+## 2026-12-30 · URGENTE: la fundadora recibe «Acuerdo propuesto» y no encuentra la propuesta en ningún sitio
+
+Rodrigo, en producción: propone el Acuerdo a una preseleccionada. El correo «Acuerdo propuesto» llega, el enlace abre su cuenta (`/proyecto`), pero **no hay nada del Acuerdo ni de la propuesta**: ni en el inicio ni en ninguna pestaña.
+
+El correo sale para las fundadoras de la compañía (`fundadorasDe`), así que está enlazada. Por el código, en `/proyecto` solo aparece `EntradaFundadora` con el estado del último Anexo, y la propuesta en sí vive en «Programa y Anexo». **Lee producción sin tocar nada** (la compañía, el estado de su Anexo, `anexo_versiones` y qué deja leer RLS a esa fundadora) y dime en la bitácora qué pasa. Posibles causas: RLS no le deja leer el Anexo propuesto mientras es preseleccionada, la pestaña no se le enseña en preselección o `EntradaFundadora` no lo dice.
+
+Lo que tiene que pasar:
+1. **El enlace del correo lleva directo a la propuesta** (`/proyecto/programa#propuesta` o donde viva), no al inicio.
+2. **En su inicio, arriba, en «Te toca»: «Revisa la propuesta de Acuerdo de IWL»**, con el botón que lleva a ella. Mientras esté sin responder, no se va.
+3. **La propuesta se ve entera**: el Acuerdo, el Anexo (horas, financiación, equity) y la hoja de ruta, cada uno en PDF y en pantalla. Con «Qué ha cambiado» desde la segunda versión. Con **«Comentar»** y **«Aceptar la propuesta»**, y después la **firma**.
+4. **Su menú enseña la sección** donde está la propuesta también cuando es preseleccionada. Si hoy esa pestaña solo existe después de firmar, ábrela en preselección para la propuesta y lo que necesite.
+5. **Prueba e2e de punta a punta, con la sesión de la fundadora**: dirección propone, ella abre el enlace del correo, ve la propuesta, comenta, IWL saca una versión 2, ella ve qué cambió, acepta y firma, IWL contrafirma. Hoy no hay ninguna prueba que lo vea desde su lado, y por eso ha llegado roto.
+
+Va antes que lo demás. Rodrigo despliega en cuanto esté.
+
+---
+
+## 2026-12-30 · Reuniones: el enlace de la videollamada no se pide al proponer, y sale solo al confirmar
+
+Rodrigo: al proponer una reunión con varias franjas, la plataforma exige ya el enlace de Meet (`proponerReunion`: «Falta el enlace de la videollamada»). Con la hora sin decidir no tiene sentido crear un enlace, y crearlo a mano es trabajo de más.
+
+1. **Al proponer, el enlace no se pide.** Se proponen las franjas y el formato (videollamada o presencial; si es presencial, la dirección). Nada más.
+2. **Al confirmarse la franja** (la elige ella o IWL acepta una contrapropuesta), **el enlace se pone solo**, en este orden:
+   a. **La sala fija de quien organiza.** En Mi cuenta, cada persona de IWL puede guardar **«Mi sala de reuniones»**: su enlace permanente de Google Meet, Zoom o Teams. Si quien propuso la reunión la tiene, se usa esa.
+   b. **Si no tiene sala fija**, la plataforma **genera una sala de Jitsi** única para esa reunión (`https://meet.jit.si/IWL-<algo aleatorio difícil de adivinar>`). Sin cuentas ni configuración, y se abre en el navegador.
+   c. Quien organiza puede **cambiar el enlace a mano** después, si prefiere otro. Si lo cambia, se avisa a ella con el nuevo.
+3. **El correo de confirmación** a ella y a las personas de IWL lleva el enlace y el `.ics` (eso ya existe). Así cada uno lo tiene en su calendario con el enlace dentro.
+4. En la ficha, la reunión confirmada enseña el enlace con «Unirse» y «Copiar».
+5. **Google Meet automático**, con un evento en el calendario de IWL y el enlace creado por Google, solo si IWL usa Google Workspace en inceptionwlab.es. Rodrigo lo confirmará. **No lo construyas ahora**: pon en la bitácora qué haría falta (cuenta de servicio, delegación, calendario de quién) para decidir después.
+
+Revisa las guías y `docs/AVISOS.md`. Prueba e2e: proponer sin enlace, ella elige franja y aparecen el enlace de Jitsi o la sala fija y el `.ics`.
+
+---
+
 ## 2026-12-28 · Alta de mentores: cuenta, Acuerdo de colaboración firmado en la plataforma y sus documentos
 
 IWL da de alta al mentor, y el mentor firma en la plataforma su **Acuerdo de Colaboración de Mentor/a**. El Acuerdo queda en su sección, visible para él y para dirección.

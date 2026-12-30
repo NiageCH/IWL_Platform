@@ -2,8 +2,7 @@ import Link from "next/link";
 import { clienteServidor, personaActual } from "@/lib/supabase/servidor";
 import { nombreCompleto } from "@/lib/etiquetas";
 import {
-  AceptarAnexo,
-  ComentarAnexo,
+  ContrafirmarPropuesta,
   FirmarAnexoAceptado,
   FirmarAcuerdoCompania,
   CambiarEstadio,
@@ -17,7 +16,11 @@ import { leerAcceso } from "@/lib/datos/acceso-candidata";
 import { Boton } from "@/components/ui/formulario";
 import { Metadato } from "@/components/ui/primitivas";
 import type { Situacion } from "@/lib/societario";
-import { fecha } from "@/lib/utils";
+import { Estado } from "@/components/ui/estado";
+import { faltanPorFirmar, type FirmaAcuerdo } from "@/lib/acuerdo-texto";
+import { leerFirmasAcuerdo } from "@/lib/datos/acuerdo";
+import { leerContrafirmante } from "@/lib/datos/mentor";
+import { diaYHora, fecha } from "@/lib/utils";
 import { horquillaDe } from "@/lib/entrada";
 import type { Cambio } from "@/lib/anexo-cambios";
 import { propuestaComentada, propuestaVigente, type VersionLeida } from "@/lib/anexo-versiones";
@@ -71,7 +74,6 @@ export async function PropuestaAcuerdo({
   anexo,
   compania,
   esIwl,
-  esFundadora,
   versiones,
   bloqueo,
   faltaHoja = null,
@@ -79,7 +81,6 @@ export async function PropuestaAcuerdo({
   anexo: AnexoLeido;
   compania: Compania;
   esIwl: boolean;
-  esFundadora: boolean;
   /** Las copias de cada propuesta, de la más antigua a la más reciente */
   versiones: VersionLeida[];
   /** Por qué todavía no se puede proponer, si hay algo que lo impide */
@@ -94,6 +95,7 @@ export async function PropuestaAcuerdo({
 
   const borrador = esIwl && anexo.status === "borrador";
   const vigente = propuestaVigente(versiones, anexo.id);
+  const conAcuerdo = Boolean(vigente?.copia.acuerdo);
   const [candidatura, fundadoras, horquillas, hito] = await Promise.all([
     borrador
       ? supabase.from("candidaturas").select("id, contacto_nombre, contacto_apellidos").eq("company_id", compania.id).maybeSingle()
@@ -124,7 +126,7 @@ export async function PropuestaAcuerdo({
         <p className="text-sm text-cuerpo">
           {aceptado
             ? `Propuesta de Acuerdo aceptada el ${fecha(anexo.aceptado_at)}. Falta firmarla.`
-            : `Propuesta de Acuerdo del ${fecha(anexo.propuesto_at)}${(vigente?.numero ?? 1) > 1 ? `, la ${vigente!.numero}.ª` : ""}.${esFundadora ? " Léela, coméntala si algo no te encaja y acéptala cuando esté bien." : " Falta que ella la acepte."}`}
+            : `Propuesta de Acuerdo del ${fecha(anexo.propuesto_at)}${(vigente?.numero ?? 1) > 1 ? `, la ${vigente!.numero}.ª` : ""}. Falta que ella la acepte.`}
         </p>
       ) : null}
 
@@ -154,13 +156,6 @@ export async function PropuestaAcuerdo({
       ) : null}
 
       <ComentariosAcuerdo annexId={anexo.id} slug={compania.slug} versiones={versiones} responde={esIwl} />
-
-      {esFundadora && propuesto ? (
-        <>
-          <ComentarAnexo annexId={anexo.id} companyId={compania.id} slug={compania.slug} />
-          {vigente ? <AceptarAnexo id={anexo.id} version={vigente.id} slug={compania.slug} /> : null}
-        </>
-      ) : null}
 
       {/*
         El acceso se queda puesto mientras es un borrador, y no solo mientras
@@ -224,15 +219,79 @@ export async function PropuestaAcuerdo({
 
       {esIwl && !enEntrada && aceptado ? <FirmarAnexoAceptado id={anexo.id} slug={compania.slug} /> : null}
 
+      {esIwl && enEntrada && aceptado && conAcuerdo ? (
+        <FirmasAcuerdo propuesta={vigente!} slug={compania.slug} />
+      ) : null}
+
+      {/* Con el texto en la plataforma, firmar fuera es la excepción: alguien sin cuenta, o ante notario */}
       {esIwl && enEntrada && aceptado ? (
         <div className="-mx-4 -mb-4">
           <FirmarAcuerdoCompania
             companyId={compania.id}
             slug={compania.slug}
+            titulo={conAcuerdo ? "Se ha firmado fuera de la plataforma" : undefined}
           />
         </div>
       ) : null}
     </div>
+  );
+}
+
+/** Quién ha firmado y quién falta. A IWL le toca cuando están todas */
+async function FirmasAcuerdo({ propuesta, slug }: { propuesta: VersionLeida; slug: string }) {
+  const [firmas, contrafirmante, persona] = await Promise.all([
+    leerFirmasAcuerdo(propuesta.id),
+    leerContrafirmante(),
+    personaActual(),
+  ]);
+  const faltan = faltanPorFirmar(propuesta.copia.firmantes, firmas);
+  return (
+    <div className="flex flex-col gap-3">
+      <ListaFirmas firmas={firmas} faltan={faltan} />
+      {faltan.length ? (
+        <p className="text-sm text-secundario">Cuando firme{faltan.length > 1 ? "n todas" : ""}, le toca a IWL.</p>
+      ) : !contrafirmante ? (
+        <p className="text-sm text-cuerpo" role="status">
+          Falta decir quién contrafirma por IWL.{" "}
+          <Link href="/admin/programa#acuerdo-mentor" className="enlace text-acento-texto">
+            Elígelo en Programa
+          </Link>
+          .
+        </p>
+      ) : persona?.id === contrafirmante.profile_id ? (
+        <ContrafirmarPropuesta
+          version={propuesta.id}
+          slug={slug}
+          como={[contrafirmante.nombre, contrafirmante.cargo].filter(Boolean).join(", ")}
+        />
+      ) : (
+        <p className="text-sm text-secundario">Falta la firma de IWL: la pone {contrafirmante.nombre}, desde su cuenta.</p>
+      )}
+    </div>
+  );
+}
+
+/** Las firmas con su fecha, para las dos partes */
+export function ListaFirmas({ firmas, faltan }: { firmas: FirmaAcuerdo[]; faltan: string[] }) {
+  return (
+    <ul className="flex flex-col gap-1.5 text-sm" aria-label="Firmas del Acuerdo">
+      {firmas.map((f) => (
+        <li key={f.id} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Estado valor="hecho" rotulo="Firmado" />
+          <span className="text-titular">
+            {f.nombre}
+            {f.parte === "iwl" ? " · por IWL" : f.calidad === "representante" ? " · en nombre de la sociedad" : ""}
+          </span>
+          <span className="text-xs text-metadato">{diaYHora(f.firmado_at)}</span>
+        </li>
+      ))}
+      {faltan.map((n) => (
+        <li key={n} className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <Estado valor="pendiente" rotulo="Falta su firma" />
+          <span className="text-titular">{n}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -262,7 +321,7 @@ export function QueHaCambiado({ cambios, numero }: { cambios: Cambio[]; numero: 
 }
 
 /** Los comentarios con su respuesta, y sobre qué propuesta se hizo cada uno */
-async function ComentariosAcuerdo({
+export async function ComentariosAcuerdo({
   annexId,
   slug,
   versiones,

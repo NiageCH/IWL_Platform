@@ -7,6 +7,42 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-30 · URGENTE: la fundadora no encontraba la propuesta de Acuerdo · commit (este)
+
+**Qué pasaba** (leído en producción, sin tocar nada)
+- **La propuesta estaba y ella la podía leer.** El Anexo está en «propuesto», con su copia. Ella es fundadora de esa compañía, y con su identidad la base le deja leer el Anexo, la copia y la hoja de ruta. No era RLS ni faltaba la pestaña.
+- **Estaba enterrada.** En el inicio, una línea de texto sin botón y nada en «Te toca». En «Programa y Anexo», debajo de los hitos y con el título «Anexo de Programa»: en una reproducción local empezaba casi al final de la pantalla, y en el móvil, fuera de ella. El correo llevaba al inicio.
+- **Lo que vio exactamente no lo puedo confirmar**: no hay registros de Vercel de ese rato. Es la explicación que encaja con los datos.
+- **Sí había pruebas con su sesión**, pero iban a la pestaña sabiendo dónde estaba. Ninguna abría el enlace del correo.
+
+**Qué cambió**
+- **El correo lleva a la propuesta**, y también el de la respuesta a un comentario.
+- **«Revisa la propuesta de Acuerdo de IWL», arriba en «Te toca»**, con su botón y en el resumen diario. No se va por leerla ni por comentarla.
+- **La pestaña se llama «Propuesta de Acuerdo» y va la segunda** hasta que se firma.
+- **La propuesta es lo primero de la página y se ve entera**: Acuerdo, Anexo y hoja de ruta, en pantalla y cada uno en PDF; qué ha cambiado, comentar y aceptar.
+- **La firma en la plataforma**, de ella y de IWL, con documento, fecha y hora, IP, navegador y huella. Funciona cuando haya un texto del Acuerdo cargado en Programa, en el bloque nuevo «Plantilla del Acuerdo de incorporación».
+- Una migración: `20261231130000_firma_de_la_propuesta.sql`. Guías, `docs/AVISOS.md`, `DECISIONES.md` y lista de pruebas, al día.
+
+**Qué decidí yo**
+- **La plataforma no redacta el Acuerdo.** El documento de Drive es un borrador con huecos (equity, vesting) y dice que no vincula. Sin texto validado, la propuesta dice que el Acuerdo se envía aparte, y la firma se anota como hasta ahora.
+- **La propuesta que ya está enviada no lleva ese texto.** Para firmarla en la plataforma hay que cargar la plantilla, volver a borrador y proponerla otra vez.
+- **Contrafirma la misma persona que los Acuerdos de mentor**, y solo cuando han firmado todas. Hasta entonces a dirección no le sale el aviso de firmar.
+- **Si IWL cambia la propuesta después de una firma, hay que aceptar y firmar la nueva.**
+- **«Se ha firmado fuera de la plataforma» se queda** como segunda opción.
+- **A ella no le llega un correo cuando IWL contrafirma.** No estaba pedido; lo ve al entrar.
+
+**Qué necesito que decidas**
+1. El texto validado del Acuerdo de incorporación, de Luciana, también para quien no tiene sociedad.
+2. ¿Contrafirma los Acuerdos de incorporación la misma persona que los de mentor?
+3. ¿Quieres un correo a la fundadora cuando IWL contrafirma?
+
+**Estado**
+- Unitarias 402, permisos 427, interfaz 528 en verde y 6 saltadas. El recorrido completo de ella se prueba en Chrome y Safari de escritorio; en móvil, con capturas y no con la suite.
+- **Sin desplegar**: falta aplicar la migración y publicar.
+- De la tanda anterior, el 29 dic: subidos los dos commits, aplicada `20261231120000_acuerdo_mentor.sql` y desplegado en producción, sin errores.
+
+**Siguiente** · La entrada de Reuniones del 30 dic.
+
 ## 2026-12-29 · Alta de mentores: cuenta, Acuerdo firmado por los dos y sus documentos · commit (este)
 
 **Qué va a pasar con los mentores que ya existen** (antes de hacerlo)

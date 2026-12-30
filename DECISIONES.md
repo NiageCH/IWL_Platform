@@ -2265,3 +2265,15 @@ Luciana creó una cuenta desde el bloque del Acuerdo y no vio nada: tener cuenta
 - **La semana de los mentores que ya estaban empieza al guardar la primera plantilla que se puede firmar.** Contarla desde el despliegue les quitaba días en los que no había nada que firmar.
 - **Un acta redactada antes de esta regla se cierra igual.** Si su mentor no ha firmado, la compañía nace sin él y queda en «Qué ha pasado». La decisión del comité no se para por eso.
 - **Quien es de IWL o de Niage no lo firma**, aunque acompañe a una compañía: su relación con IWL es otra.
+
+## 2026-12-30 · La propuesta de Acuerdo se lee y se firma en un solo sitio
+
+La primera fundadora con una propuesta real no la encontró. Estaba en su pestaña, debajo de los hitos y con el título «Anexo de Programa».
+
+- **Ella tiene su propia vista de la propuesta**, la primera de la página, y sale entera de la copia que se hizo al proponer. No de la hoja de ruta ni del Anexo de hoy: lee lo mismo que acepta y firma.
+- **La plataforma no escribe el texto del Acuerdo.** Lo pone dirección en Programa, ya validado. Con huecos sin rellenar no se usa: la propuesta sale sin él, lo dice, y se firma fuera como hasta ahora.
+- **El texto se congela al proponer**, dentro de la copia, con su huella. Cargar otra plantilla no toca lo enviado.
+- **Aceptar y firmar son dos pasos.** La firma se ata a la copia: si IWL la cambia, hay que aceptar y firmar la nueva.
+- **Cada firmante, desde su cuenta y una sola vez.** Dos personas no firman con la misma cuenta.
+- **Contrafirma la misma persona que los Acuerdos de mentor**, después de todas las demás.
+- **«Se ha firmado fuera de la plataforma» se queda**, para el notario o para alguien sin cuenta.

@@ -78,6 +78,37 @@ isOneToOne: false
       referencedColumns: ["company_id"]
     }
                   ]
+                },"acuerdo_plantillas": {
+                  Row: {
+                    "created_at": string,"created_by": string | null,"hash": string,"id": string,"texto": string,"version": number
+                  }
+                  Insert: {
+                    "created_at"?: string,"created_by"?: string | null,"hash": string,"id"?: string,"texto": string,"version": number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string | null,"hash"?: string,"id"?: string,"texto"?: string,"version"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "acuerdo_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "acuerdo_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "acuerdo_plantillas_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"alert_rules": {
                   Row: {
                     "code": string,"config": NonNullable<Json>,"created_at": string,"description": string | null,"id": string,"is_active": boolean,"name": string,"updated_at": string
@@ -173,6 +204,79 @@ isOneToOne: false
       columns: ["respondido_por"]
 isOneToOne: false
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"anexo_firmas": {
+                  Row: {
+                    "annex_id": string,"calidad": string,"cargo": string | null,"company_id": string,"contenido_hash": string,"correo": string | null,"documento": string | null,"firmado_at": string,"id": string,"ip": string | null,"nombre": string,"parte": string,"profile_id": string | null,"ua": string | null,"version_id": string
+                  }
+                  Insert: {
+                    "annex_id": string,"calidad": string,"cargo"?: string | null,"company_id": string,"contenido_hash": string,"correo"?: string | null,"documento"?: string | null,"firmado_at"?: string,"id"?: string,"ip"?: string | null,"nombre": string,"parte": string,"profile_id"?: string | null,"ua"?: string | null,"version_id": string
+                  }
+                  Update: {
+                    "annex_id"?: string,"calidad"?: string,"cargo"?: string | null,"company_id"?: string,"contenido_hash"?: string,"correo"?: string | null,"documento"?: string | null,"firmado_at"?: string,"id"?: string,"ip"?: string | null,"nombre"?: string,"parte"?: string,"profile_id"?: string | null,"ua"?: string | null,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "anexo_firmas_annex_id_fkey"
+      columns: ["annex_id"]
+isOneToOne: false
+      referencedRelation: "annexes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_annex_id_fkey"
+      columns: ["annex_id"]
+isOneToOne: false
+      referencedRelation: "commitment_counter"
+      referencedColumns: ["annex_id"]
+    },{
+      foreignKeyName: "anexo_firmas_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "admin_companias"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "commitment_counter"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "anexo_firmas_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "companies"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_company_id_fkey"
+      columns: ["company_id"]
+isOneToOne: false
+      referencedRelation: "tech_score_input"
+      referencedColumns: ["company_id"]
+    },{
+      foreignKeyName: "anexo_firmas_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "anexo_firmas_version_id_fkey"
+      columns: ["version_id"]
+isOneToOne: false
+      referencedRelation: "anexo_versiones"
       referencedColumns: ["id"]
     }
                   ]
@@ -5473,6 +5577,9 @@ isOneToOne: false
 "contrafirmar_documento_mentor":
 { Args: { "p_documento": string,"p_ip": string,"p_profile": string,"p_ua": string }; Returns: undefined
                            },
+"contrafirmar_propuesta":
+{ Args: { "p_ip": string,"p_profile": string,"p_stage": Database["public"]['Enums']["company_stage"],"p_tech_profile": Database["public"]['Enums']["company_tech_profile"],"p_ua": string,"p_version": string }; Returns: undefined
+                           },
 "convocatoria_abierta":
 { Args: Record<PropertyKey, never>; Returns: {
               "cierra": string,"nombre": string,"texto": string
@@ -5542,6 +5649,9 @@ isOneToOne: false
                            },
 "firmar_documento_mentor":
 { Args: { "p_apellidos": string,"p_datos": Json,"p_ip": string,"p_nombre": string,"p_plantilla": string,"p_profile": string,"p_texto": string,"p_tipo": string,"p_ua": string }; Returns: string
+                           },
+"firmar_propuesta":
+{ Args: { "p_documento": string,"p_ip": string,"p_nombre": string,"p_profile": string,"p_ua": string,"p_version": string }; Returns: undefined
                            },
 "generar_hoja_de_ruta":
 { Args: { "p_company": string,"p_inicio"?: string }; Returns: number

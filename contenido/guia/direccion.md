@@ -61,7 +61,11 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 4. Si comenta, te llega el aviso: responde con **Responder**.
 5. Si hay que cambiar algo, pulsa **Volver a borrador para cambiarlo**, cámbialo y propónselo otra vez. Mientras, ella sigue viendo la última. En la nueva se ve **qué ha cambiado**, y ella tiene que aceptarla aunque ya hubiera aceptado la anterior.
 6. La hoja de ruta va dentro: con la propuesta enviada no se cambia. Para hacerlo, también se vuelve a borrador.
-7. Cuando lo acepte, te llega el aviso: pulsa **Firmar**, abre **Firmar el Acuerdo y el Anexo** y pulsa **Firmar el Acuerdo**. La compañía pasa a Seleccionada y entra en la Cartera.
+7. Con el texto del Acuerdo cargado en **Programa y umbrales**, ella lo firma en la plataforma. Cuando han firmado todas, te llega el aviso: pulsa **Firmar** y, desde la cuenta de quien contrafirma, **Contrafirmar el Acuerdo**. Si se firmó de otra forma, está **Se ha firmado fuera de la plataforma**.
+8. Sin ese texto, el aviso llega cuando acepta. Se firma fuera y lo anotas en **Firmar el Acuerdo y el Anexo**, con **Firmar el Acuerdo**.
+9. Con la firma, la compañía pasa a Seleccionada y entra en la Cartera.
+
+Una propuesta lleva el texto que hubiera al enviarla. Si lo cargas después, vuelve a borrador y propónselo otra vez.
 
 ### Cerrar una compañía
 
@@ -94,6 +98,6 @@ En [Administración](/admin):
 - **Personas y accesos**: dos pestañas. En **Internos**, dirección, equipo, Niage y mentores; ahí están **Dar de alta a una persona** y **Dar de alta a un mentor**. En **Fundadoras**, las cuentas agrupadas por proyecto; se abre en las que están en curso, y al final salen las que se han quedado sin proyecto. Lo que se hace con cada persona está en su menú **⋯**: sus datos, su rol, sus proyectos, su contraseña y su acceso.
 - **Hoja de ruta**: los hitos fundamentales de los cuatro tramos. Se añaden, se retiran, se ordenan con **Subir** y **Bajar** y se cambian sus textos. Nada de esto toca las hojas de ruta ya hechas ni las firmadas. Retirar un hito no lo borra: deja de salir en las nuevas, y se puede volver a usar. En **Editar** marcas si **condiciona invertible**: una compañía solo se gradúa con todos los suyos validados. Por defecto lo llevan los cuatro del tramo 4.
 - **Evaluación técnica**: los criterios del due diligence técnico.
-- **Programa y umbrales**: el NDA, la plantilla del Acuerdo de mentor y quién lo contrafirma, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.
+- **Programa y umbrales**: el NDA, la plantilla del Acuerdo de incorporación, la del Acuerdo de mentor y quién contrafirma los dos, la tarifa, la horquilla de equity, el tope del diagnóstico, los plazos de una reunida sin acta y los días del avance del mes.
 - **Correos**: los que no salieron, con **Reintentar**.
 - **Histórico**: las compañías cerradas, en solo lectura, con **Reabrir la compañía** por si se cerró una por error.
