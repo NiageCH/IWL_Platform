@@ -147,6 +147,13 @@ test("abre el enlace del correo, ve la propuesta, la comenta, la acepta y la fir
       expect(despues.tramo).toBe("incubacion");
       expect(await porFirmar()).toHaveLength(0);
 
+      // Se le dice por correo, con el PDF firmado por las dos partes
+      const firmadoCorreo = (await correosRecibidos(c.correo, { esperar: 3 })).find((m) => /^Acuerdo firmado/.test(m.asunto));
+      expect(firmadoCorreo?.asunto).toBe("Acuerdo firmado: ya formáis parte del programa de IWL");
+      expect(firmadoCorreo?.texto).toContain(`${c.nombre} pasa a Seleccionada`);
+      expect(firmadoCorreo?.texto).toMatch(/Ver mi proyecto: https?:\/\/\S+\/proyecto\s/);
+      expect(firmadoCorreo?.adjuntos).toEqual(["Acuerdo firmado.pdf"]);
+
       // Y ella conserva su Acuerdo firmado
       await ella.goto("/proyecto/programa");
       const firmado = await ella.getByRole("link", { name: "Descargar el Acuerdo en PDF" }).getAttribute("href");

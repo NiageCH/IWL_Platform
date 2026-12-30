@@ -163,6 +163,9 @@ add(M, "/embudo/<id>", "admin@iwl.test", "Los pasos avanzan solos",
 add(M, "/embudo/<id>", "admin@iwl.test", "Corregir el paso",
     "Abrir «Corregir el paso», elegir otro y escribir el motivo. Entrar luego como el equipo.",
     "Cambia y el motivo queda en el historial. No ofrece Preseleccionada, Propuesta de Acuerdo ni Seleccionada. Al equipo no le sale.")
+add(M, "/embudo/<id>", "equipo@iwl.test", "La videollamada, sin poner enlace",
+    "Proponer una reunión por videollamada. Que ella elija fecha. Repetirlo con «Mi sala de reuniones» puesta en Mi cuenta, y después «Cambiar el enlace».",
+    "Al proponer no se pide enlace. Al confirmarse sale solo, de Jitsi o de la sala, en la ficha, en su página y en los correos con el .ics. Al cambiarlo, a ella le llega el nuevo.")
 add(M, "/embudo/<id>", "admin@iwl.test", "Anotar lo que pasó en la reunión",
     "Anotar un evento con lo hablado en la reunión y en el comité.",
     "Queda en el historial, lo más reciente arriba.")

@@ -4253,6 +4253,37 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"salas_reuniones": {
+                  Row: {
+                    "enlace": string,"profile_id": string,"updated_at": string
+                  }
+                  Insert: {
+                    "enlace": string,"profile_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "enlace"?: string,"profile_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salas_reuniones_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "admin_personas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salas_reuniones_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "personas_asignables"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salas_reuniones_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"session_agreements": {
                   Row: {
                     "body": string,"company_id": string,"created_at": string,"created_by": string | null,"due_on": string | null,"id": string,"milestone_id": string | null,"owner_id": string | null,"owner_name": string | null,"session_id": string,"task_id": string | null

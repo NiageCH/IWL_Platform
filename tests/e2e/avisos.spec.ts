@@ -128,7 +128,6 @@ test("si pasan todas las fechas sin elegir, el aviso es proponer otras; al propo
     await form.getByLabel("Fecha 1").fill(local(9, "10:00"));
     await form.getByLabel("Fecha 2").fill(local(10, "16:30"));
     await form.getByLabel("Dirección IWL de Prueba").check();
-    await form.getByLabel("Enlace de la videollamada").fill("https://meet.ejemplo.test/nueva");
     await form.getByRole("button", { name: "Proponer las fechas" }).click();
 
     await expect(page.getByRole("region", { name: "Hecho" })).toContainText("Siguiente: elegir una fecha · lo hace ella");

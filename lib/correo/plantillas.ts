@@ -30,6 +30,8 @@ export const EVENTOS = [
   "filtro_no_pasa",
   "acceso_mentor",
   "mentor_firmado",
+  "acuerdo_firmado",
+  "reunion_enlace",
 ] as const;
 export type Evento = (typeof EVENTOS)[number];
 
@@ -55,6 +57,8 @@ export const NOMBRE_EVENTO: Record<Evento, string> = {
   filtro_no_pasa: "No pasa el filtro",
   acceso_mentor: "Cuenta de mentor",
   mentor_firmado: "Acuerdo de mentor, firmado por IWL",
+  acuerdo_firmado: "Acuerdo firmado, con su PDF",
+  reunion_enlace: "Enlace de la reunión cambiado",
 };
 
 export type DatosCorreo = Record<string, string | number | null | undefined>;
@@ -116,6 +120,10 @@ function donde(d: DatosCorreo, tambienEnLaQueElijas = false): Parrafo | null {
       { texto: s(d.enlace_reunion), url: s(d.enlace_reunion) },
       ...(tambienEnLaQueElijas ? [" Es el mismo para la fecha que elijas."] : []),
     ];
+  }
+  // Sin fecha todavía no hay enlace: sale al confirmarse (REVISION, 30 dic)
+  if (d.formato === "videollamada" && tambienEnLaQueElijas) {
+    return "Será por videollamada. El enlace te llega al confirmarse la fecha.";
   }
   if (d.formato === "presencial" && s(d.direccion)) {
     return ["En persona, en ", { texto: s(d.direccion), url: mapa(s(d.direccion)) }, "."];
@@ -220,6 +228,21 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
       `Nos vemos el ${s(d.cuando)} (hora de Madrid)${d.formato === "presencial" ? ", en persona" : d.formato === "videollamada" ? ", por videollamada" : ""}.`,
       ...quienVa(d),
       "Te adjuntamos la invitación para tu calendario, con el enlace dentro.",
+    ],
+    boton: botonReunion(d),
+    trasBoton: [
+      ...[donde(d)].filter((p): p is Parrafo => p !== null),
+      ["También la tienes en la plataforma: ", { texto: "ver la reunión", url: s(d.enlace) }, "."],
+    ],
+    adjuntos: invitacion(d),
+  }),
+  /** La misma reunión, con otro enlace. La invitación nueva sustituye a la anterior: lleva el mismo identificador */
+  reunion_enlace: (d) => ({
+    asunto: `Nuevo enlace para la reunión del ${s(d.cuando)} · ${s(d.startup)}`,
+    parrafos: [
+      saludo(d),
+      `Ha cambiado el enlace de la videollamada del ${s(d.cuando)} (hora de Madrid). La fecha sigue igual. Usa este, el anterior ya no vale.`,
+      "Te adjuntamos otra vez la invitación para tu calendario, con el enlace nuevo dentro.",
     ],
     boton: botonReunion(d),
     trasBoton: [
@@ -357,6 +380,16 @@ const PIEZAS: Record<Evento, (d: DatosCorreo) => Pieza> = {
         : `Te hemos propuesto el Acuerdo de ${s(d.startup)}. Léelo con calma: puedes comentarlo antes de aceptarlo.`,
     ],
     boton: { texto: "Ver la propuesta", url: s(d.enlace) },
+  }),
+  // Al contrafirmar IWL. El PDF se adjunta al enviarlo (`adjuntosDe`)
+  acuerdo_firmado: (d) => ({
+    asunto: "Acuerdo firmado: ya formáis parte del programa de IWL",
+    parrafos: [
+      saludo(d),
+      `Inception Woman Lab ha firmado el Acuerdo de ${s(d.startup)}: ya está firmado por las dos partes. Te lo adjuntamos en PDF, con el registro de las firmas.`,
+      `Con la firma, ${s(d.startup)} pasa a Seleccionada: ya formáis parte del programa. Tu hoja de ruta está en marcha, y el plazo cuenta desde hoy.`,
+    ],
+    boton: { texto: "Ver mi proyecto", url: s(d.enlace) },
   }),
   // El mensaje ya lo ha escrito IWL: va tal cual, sin botón
   descarte: (d) => ({

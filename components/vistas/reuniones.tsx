@@ -4,7 +4,9 @@ import { AbrirDocumento } from "@/components/formularios/expediente";
 import {
   AceptarFranja,
   AnotarReunion,
+  CambiarEnlace,
   CancelarReunion,
+  EnlaceReunion,
   ProponerReunion,
 } from "@/components/formularios/reuniones";
 import type { Reunion } from "@/lib/datos/reuniones";
@@ -101,6 +103,13 @@ export function BloqueReuniones({
                     {r.enlace || r.direccion ? (
                       <p className="text-xs text-secundario [overflow-wrap:anywhere]">{r.enlace ?? r.direccion}</p>
                     ) : null}
+                    {r.enlace ? <EnlaceReunion enlace={r.enlace} /> : null}
+                    {r.enlace?.startsWith("https://meet.jit.si/") ? (
+                      <p className="text-xs text-secundario">
+                        Entra tú primero: Jitsi pide a quien abre la sala que inicie sesión con Google, GitHub o
+                        Facebook. {contacto || "Ella"} entra sin cuenta.
+                      </p>
+                    ) : null}
                     {abierta ? (
                       <div className="flex flex-col gap-1">
                         <AnotarReunion candidaturaId={candidaturaId} reunionId={r.id} contacto={contacto} />
@@ -110,6 +119,9 @@ export function BloqueReuniones({
                           titulo="Cambiar la reunión"
                           cambio
                         />
+                        {r.formato === "videollamada" && new Date(r.elegida.fin) > new Date() ? (
+                          <CambiarEnlace reunionId={r.id} candidaturaId={candidaturaId} />
+                        ) : null}
                         <CancelarReunion reunionId={r.id} candidaturaId={candidaturaId} />
                       </div>
                     ) : null}

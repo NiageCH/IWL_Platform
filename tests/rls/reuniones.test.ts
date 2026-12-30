@@ -194,6 +194,41 @@ describe("la reunión se acuerda en la plataforma", () => {
     expect(avisos).toEqual([{ tipo: "reunion_contrapropuesta" }]);
   });
 
+  it("al elegir ella, el enlace sale solo: el de la sala de quien propuso o uno de Jitsi", async () => {
+    const servicio = clienteServicio();
+    const equipo = await entrarComo(USUARIOS.equipoIwl);
+    const quien = (await servicio.from("profiles").select("id").eq("email", USUARIOS.equipoIwl).single()).data!.id;
+    const { data: antes } = await servicio.from("salas_reuniones").select("*").eq("profile_id", quien).maybeSingle();
+    const elegir = async () => {
+      const { c, id, franjas } = await propuesta();
+      expect((await servicio.from("candidatura_reuniones").update({ enlace: null, propuesta_por: quien }).eq("id", id)).error).toBeNull();
+      expect((await clienteAnonimo().rpc("reunion_elegir", { p_reunion: id, p_inicio: franjas[0].inicio, p_token: c.token! })).error).toBeNull();
+      return (await servicio.from("candidatura_reuniones").select("enlace").eq("id", id).single()).data!.enlace;
+    };
+    try {
+      await servicio.from("salas_reuniones").delete().eq("profile_id", quien);
+      const [una, otra] = [await elegir(), await elegir()];
+      expect(una).toMatch(/^https:\/\/meet\.jit\.si\/IWL-[0-9a-f]{32}$/);
+      expect(otra).not.toBe(una);
+
+      expect((await equipo.from("salas_reuniones").insert({ profile_id: quien, enlace: "https://meet.ejemplo.test/sala" })).error).toBeNull();
+      expect(await elegir()).toBe("https://meet.ejemplo.test/sala");
+      // La sala es de cada cual: ni otra persona de IWL ni una fundadora la leen
+      for (const u of [USUARIOS.admin, USUARIOS.fundadoraMarea]) {
+        expect((await (await entrarComo(u)).from("salas_reuniones").select("enlace").eq("profile_id", quien)).data).toEqual([]);
+      }
+    } finally {
+      await servicio.from("salas_reuniones").delete().eq("profile_id", quien);
+      if (antes) await servicio.from("salas_reuniones").insert(antes);
+    }
+  });
+
+  it("una fundadora no tiene sala", async () => {
+    const ella = await entrarComo(USUARIOS.fundadoraMarea);
+    const { data } = await ella.auth.getUser();
+    expect((await ella.from("salas_reuniones").insert({ profile_id: data.user!.id, enlace: "https://x.test/a" })).error?.code).toBe("42501");
+  });
+
   it("lo que cada estado pide lo exige la base, también sin sesión", async () => {
     const { id, franjas } = await propuesta();
     const servicio = clienteServicio();
@@ -206,11 +241,12 @@ describe("la reunión se acuerda en la plataforma", () => {
     expect(otra.error?.message).toMatch(/no es una de las propuestas/);
     const sinMotivo = await servicio.from("candidatura_reuniones").update({ estado: "cancelada" }).eq("id", id);
     expect(sinMotivo.error?.message).toMatch(/lleva su motivo/);
-    const sinEnlace = await servicio.from("candidatura_reuniones").update({ enlace: "" }).eq("id", id);
-    expect(sinEnlace.error?.message).toMatch(/lleva su enlace/);
     expect(
       (await servicio.from("candidatura_reuniones").update({ estado: "confirmada", elegida: franjas[0] }).eq("id", id)).error,
     ).toBeNull();
+    // Confirmada, ya no se queda sin enlace
+    const sinEnlace = await servicio.from("candidatura_reuniones").update({ enlace: "" }).eq("id", id);
+    expect(sinEnlace.error?.message).toMatch(/lleva su enlace/);
 
     // Confirmada, cambiarla —volver a propuesta— también lleva su motivo
     const cambioSinMotivo = await servicio

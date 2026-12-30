@@ -1,4 +1,5 @@
 import { Estado } from "@/components/ui/estado";
+import { EnlaceReunion } from "@/components/formularios/reuniones";
 import { ElegirFranja, ProponerOtras } from "@/components/formularios/reunion-candidata";
 import type { ReunionDeElla } from "@/lib/datos/reuniones";
 import { estadoVisual } from "@/lib/estados";
@@ -120,7 +121,8 @@ export function TarjetaReunion({ reunion: r, token }: { reunion: ReunionDeElla; 
             ) : null}
             {quien ? <p className="text-cuerpo">{quien}</p> : null}
           </dl>
-          <div>
+          <div className="flex flex-wrap items-center gap-2">
+            {r.enlace ? <EnlaceReunion enlace={r.enlace} /> : null}
             <a
               href={`data:text/calendar;charset=utf-8,${encodeURIComponent(
                 ics({

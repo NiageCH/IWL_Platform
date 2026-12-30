@@ -12,7 +12,7 @@ export const SE_BORRAN = [
   ["avisos", "para"], ["avisos", "profile_id"], ["comments", "author_id"],
   ["company_members", "profile_id"], ["digest_computed_notices", "profile_id"],
   ["mentor_documentos", "profile_id"], ["mentor_margenes", "profile_id"],
-  ["objections", "raised_by"],
+  ["objections", "raised_by"], ["salas_reuniones", "profile_id"],
 ];
 
 /**

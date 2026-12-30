@@ -1,6 +1,7 @@
 "use client";
 
 import { cambiarMiContrasena, estrenarContrasena, guardarMisDatos, guardarResumenAvisos } from "@/lib/acciones/admin";
+import { guardarMiSala } from "@/lib/acciones/reuniones";
 import { useId, useState } from "react";
 import { Boton, Campo, Formulario, Texto } from "@/components/ui/formulario";
 import { CampoContrasena } from "@/components/ui/campo-contrasena";
@@ -115,6 +116,28 @@ export function MisDatos({
           </Campo>
           <div>
             <Boton variante="secundario">Guardar mis datos</Boton>
+          </div>
+        </>
+      )}
+    </Formulario>
+  );
+}
+
+/** La sala fija de una persona de IWL. Vacía, cada videollamada tiene la suya */
+export function MiSala({ actual }: { actual: string }) {
+  return (
+    <Formulario accion={guardarMiSala} className="gap-4">
+      {(r) => (
+        <>
+          <Campo
+            etiqueta="Enlace de mi sala"
+            ayuda="El permanente, no el de una reunión suelta. Déjalo vacío para no usar ninguna"
+            error={!r.ok ? r.campos?.sala : undefined}
+          >
+            <Texto name="sala" inputMode="url" autoComplete="off" defaultValue={actual} placeholder="meet.google.com/…" />
+          </Campo>
+          <div>
+            <Boton variante="secundario">Guardar mi sala</Boton>
           </div>
         </>
       )}

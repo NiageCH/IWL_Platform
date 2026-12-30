@@ -37,7 +37,8 @@ async function proponer(page: Page, fechas: [string, string]) {
   await form.getByLabel("Fecha 1").fill(fechas[0]);
   await form.getByLabel("Fecha 2").fill(fechas[1]);
   await form.getByRole("checkbox").first().check();
-  await form.getByLabel("Enlace de la videollamada").fill("https://meet.ejemplo.test/iwl");
+  // El enlace no se pide: sale al confirmarse
+  await expect(form.getByLabel(/Enlace/)).toHaveCount(0);
   await form.getByLabel("Nota para ella").fill("Media hora para conocernos y otra para el producto.");
   await form.getByRole("button", { name: "Proponer las fechas" }).click();
   // El acuse es la reunión en la lista, y el correo, en «Correos»
@@ -65,12 +66,10 @@ test("ella propone otras fechas, IWL acepta una, y se anota", async ({ page, bro
     const [aviso] = await correosRecibidos(correo);
     expect(aviso.asunto).toMatch(/Te proponemos fecha para reunirnos/);
     expect(aviso.texto).toContain(`/candidatura/${c.token}`);
-    // Con las fechas y el enlace de la videollamada, que se puede pulsar
+    // Con las fechas. El enlace todavía no existe, y lo dice
     expect(aviso.texto).toContain(`· ${dice(nuestras[0])}`);
-    expect(aviso.texto).toContain("Enlace de la videollamada:");
-    // En su línea: Mailpit deja espacios al final de cada una
-    expect(aviso.texto.split("\n").map((l) => l.trim())).toContain("https://meet.ejemplo.test/iwl");
-    expect(aviso.html).toContain('<a href="https://meet.ejemplo.test/iwl"');
+    expect(aviso.texto).toContain("El enlace te llega al confirmarse la fecha.");
+    expect(aviso.texto).not.toContain("meet.jit.si");
 
     // En su página, arriba: las franjas, y «Ninguna me va»
     await suya.reload();
@@ -116,16 +115,29 @@ test("ella propone otras fechas, IWL acepta una, y se anota", async ({ page, bro
     await suya.reload();
     await expect(tarjeta.getByRole("heading", { name: "Reunión confirmada" })).toBeVisible();
     await expect(tarjeta.getByText(new RegExp(dice(suyas[0]), "i"))).toBeVisible();
-    await expect(tarjeta.getByRole("link", { name: "https://meet.ejemplo.test/iwl" })).toBeVisible();
+    // Sin sala fija, una de Jitsi, la misma para todos
+    const [{ enlace: sala }] = await consultar<{ enlace: string }>("candidatura_reuniones", { candidatura_id: `eq.${c.id}` }, "enlace");
+    expect(sala).toMatch(/^https:\/\/meet\.jit\.si\/IWL-[0-9a-f]{32}$/);
+    await expect(tarjeta.getByRole("link", { name: sala })).toBeVisible();
+    await expect(tarjeta.getByRole("link", { name: "Unirse" })).toHaveAttribute("href", sala);
+    await expect(bloque.getByRole("link", { name: "Unirse" })).toHaveAttribute("href", sala);
+    await expect(bloque.getByRole("button", { name: "Copiar" })).toBeVisible();
+    await expect(bloque.getByText(/Entra tú primero: Jitsi/)).toBeVisible();
     const calendario = tarjeta.getByRole("link", { name: "Añadir a mi calendario" });
     await expect(calendario).toHaveAttribute("href", /^data:text\/calendar/);
     expect(decodeURIComponent((await calendario.getAttribute("href"))!)).toContain("DTSTART:");
     const confirmacion = (await correosRecibidos(correo, { esperar: 2 })).find((m) => /Reunión confirmada/.test(m.asunto));
     expect(confirmacion?.texto).toContain("por videollamada");
     // El botón para unirse, el enlace escrito y la invitación de calendario adjunta
-    expect(confirmacion?.html).toMatch(/<a href="https:\/\/meet\.ejemplo\.test\/iwl"[^>]*>Unirse a la videollamada<\/a>/);
-    expect(confirmacion?.texto).toContain("Unirse a la videollamada: https://meet.ejemplo.test/iwl");
+    expect(confirmacion?.html).toContain(`<a href="${sala}"`);
+    expect(confirmacion?.texto).toContain(`Unirse a la videollamada: ${sala}`);
     expect(confirmacion?.adjuntos).toEqual(["reunion-iwl.ics"]);
+    // Y a quien va de IWL, que tampoco tenía el enlace
+    const deIwlConfirmada = (await correosRecibidos(deIwl.email, { esperar: 2 })).find(
+      (m) => /Reunión confirmada/.test(m.asunto) && m.asunto.includes(`Reunión Prueba ${sello}`),
+    );
+    expect(deIwlConfirmada?.texto).toContain(sala);
+    expect(deIwlConfirmada?.adjuntos).toEqual(["reunion-iwl.ics"]);
     await ajena.close();
 
     // Y se anota cómo quedó
@@ -184,7 +196,7 @@ test("ella elige una franja y queda confirmada; IWL la cancela con motivo", asyn
     const suyaIwl = (await correosRecibidos(deIwl.email, { esperar: 1 })).find(
       (m) => /Reunión confirmada/.test(m.asunto) && m.asunto.includes(`Reunión Prueba ${sello}`),
     );
-    expect(suyaIwl?.texto).toContain("Unirse a la videollamada: https://meet.ejemplo.test/iwl");
+    expect(suyaIwl?.texto).toMatch(/Unirse a la videollamada: https:\/\/meet\.jit\.si\/IWL-[0-9a-f]{32}/);
     expect(suyaIwl?.texto).toContain(`/embudo/${c.id}`);
     expect(suyaIwl?.adjuntos).toEqual(["reunion-iwl.ics"]);
 
@@ -198,7 +210,6 @@ test("ella elige una franja y queda confirmada; IWL la cancela con motivo", asyn
     await cambio.getByLabel("Fecha 1").fill(nuevas[0]);
     await cambio.getByLabel("Fecha 2").fill(nuevas[1]);
     await cambio.getByRole("checkbox").first().check();
-    await cambio.getByLabel("Enlace de la videollamada").fill("https://meet.ejemplo.test/iwl");
     // Sin motivo no sale: el navegador no deja enviarlo vacío
     await expect(cambio.getByLabel(/Por qué se cambia/)).toHaveAttribute("required", "");
     await cambio.getByLabel(/Por qué se cambia/).fill("Se nos ha juntado con el comité.");
@@ -229,36 +240,56 @@ test("ella elige una franja y queda confirmada; IWL la cancela con motivo", asyn
   }
 });
 
-test("el enlace de Meet se pega como se copia, sin https, y se guarda completo", async ({ page }) => {
-  const sello = `${Date.now()}`;
+test("con sala fija se usa esa; y se puede cambiar el enlace después, con aviso a ella", async ({ page }) => {
+  const sello = `${Date.now()}s`;
   const c = await nueva(sello);
+  const correo = `e2e.reunion.${sello}@ejemplo.test`;
+  const [quien] = await consultar<{ id: string }>("profiles", { email: `eq.${USUARIOS.equipoIwl}` }, "id");
+  const [antes] = await consultar<{ enlace: string }>("salas_reuniones", { profile_id: `eq.${quien.id}` }, "enlace");
+  const enlace = async () =>
+    (await consultar<{ enlace: string }>("candidatura_reuniones", { candidatura_id: `eq.${c.id}` }, "enlace"))[0].enlace;
   try {
-    await entrarComo(page, USUARIOS.equipoIwl, `/embudo/${c.id}`);
-    await page.getByText("Proponer reunión", { exact: true }).click();
-    const form = page.locator("form", { has: page.getByRole("button", { name: "Proponer las fechas" }) });
-    await form.getByLabel("Fecha 1").fill(local(20, "10:00"));
-    await form.getByLabel("Fecha 2").fill(local(21, "16:30"));
-    await form.getByRole("checkbox").first().check();
+    // Mi sala, en Mi cuenta. Como se copia de Meet, sin https
+    await entrarComo(page, USUARIOS.equipoIwl, "/perfil");
+    const sala = page.locator("#sala");
+    await sala.getByLabel("Enlace de mi sala").fill("mañana a las diez");
+    await sala.getByRole("button", { name: "Guardar mi sala" }).click();
+    await expect(sala.getByText(/No reconozco ese enlace/).first()).toBeVisible();
+    await sala.getByLabel("Enlace de mi sala").fill("meet.google.com/abc-defg-hij");
+    await sala.getByRole("button", { name: "Guardar mi sala" }).click();
+    await expect(sala.getByText(/^Guardada\./)).toBeVisible();
 
-    // Lo que no es un enlace se dice, con el mensaje de la REVISION
-    await form.getByLabel("Enlace de la videollamada").fill("mañana a las diez");
-    await form.getByRole("button", { name: "Proponer las fechas" }).click();
-    await expect(
-      page.getByText("No reconozco ese enlace. Pégalo tal como lo copias de Meet, Zoom o Teams.").first(),
-    ).toBeVisible();
+    await page.goto(`/embudo/${c.id}`);
+    const fechas: [string, string] = [local(20, "10:00"), local(21, "16:30")];
+    await proponer(page, fechas);
+    expect(await enlace()).toBeNull();
 
-    // Como se copia de Meet: el navegador ya no lo rechaza
-    await form.getByLabel("Enlace de la videollamada").fill("meet.google.com/abc-defg-hij");
-    await form.getByRole("button", { name: "Proponer las fechas" }).click();
-    await expect(page.getByText(/Esperando a que elija/)).toBeVisible();
+    // Ella elige, desde su enlace privado
+    const suya = await page.context().newPage();
+    await suya.goto(`/candidatura/${c.token}`);
+    const tarjeta = suya.getByRole("region", { name: "Reunión" });
+    await tarjeta.getByRole("button", { name: "Elegir esta" }).first().click();
+    await expect(tarjeta.getByRole("link", { name: "https://meet.google.com/abc-defg-hij" })).toBeVisible();
+    const confirmada = (await correosRecibidos(correo, { esperar: 2 })).find((m) => /Reunión confirmada/.test(m.asunto));
+    expect(confirmada?.texto).toContain("https://meet.google.com/abc-defg-hij");
+    expect(confirmada?.adjuntos).toEqual(["reunion-iwl.ics"]);
 
-    const [reunion] = await consultar<{ enlace: string }>(
-      "candidatura_reuniones",
-      { candidatura_id: `eq.${c.id}` },
-      "enlace",
-    );
-    expect(reunion.enlace).toBe("https://meet.google.com/abc-defg-hij");
+    // IWL lo cambia a mano: a ella le llega el nuevo, con su invitación
+    await page.reload();
+    const bloque = page.locator("#reunion");
+    await expect(bloque.getByText(/Entra tú primero/)).toHaveCount(0);
+    await bloque.getByText("Cambiar el enlace", { exact: true }).first().click();
+    await bloque.getByLabel("Enlace nuevo").fill("teams.ejemplo.test/otra");
+    await bloque.getByRole("button", { name: "Cambiar el enlace" }).click();
+    await expect(bloque.getByText("Enlace cambiado. Le ha llegado un correo con el nuevo.")).toBeVisible();
+    await expect(bloque.getByRole("link", { name: "Unirse" })).toHaveAttribute("href", "https://teams.ejemplo.test/otra");
+    expect(await enlace()).toBe("https://teams.ejemplo.test/otra");
+    const nuevo = (await correosRecibidos(correo, { esperar: 3 })).find((m) => /Nuevo enlace/.test(m.asunto));
+    expect(nuevo?.texto).toContain("https://teams.ejemplo.test/otra");
+    expect(nuevo?.adjuntos).toEqual(["reunion-iwl.ics"]);
   } finally {
+    await borrar("salas_reuniones", { profile_id: quien.id });
+    if (antes) await insertar("salas_reuniones", { profile_id: quien.id, enlace: antes.enlace });
     await borrar("candidaturas", { id: c.id });
   }
 });

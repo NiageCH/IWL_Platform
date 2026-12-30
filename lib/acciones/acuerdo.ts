@@ -354,6 +354,20 @@ export async function contrafirmarPropuesta(formData: FormData): Promise<Resulta
   });
   if (falloBase) return traducirError(falloBase);
 
+  /*
+   * A cada fundadora, el Acuerdo firmado por las dos partes (REVISION, 30
+   * dic). Si no sale, la firma vale igual, y queda en «Correos» para reintentar.
+   */
+  const { data: v } = await servicio.from("anexo_versiones").select("annex_id, company_id").eq("id", datos.version).single();
+  for (const f of v ? await fundadorasDe(v.company_id) : []) {
+    await notificar(
+      { correo: f.correo, nombre: f.nombre, profileId: f.profileId },
+      "acuerdo_firmado",
+      { nombre: f.nombre, startup: f.compania, annex_id: v!.annex_id, enlace: `${direccionBase()}/proyecto` },
+      { companyId: v!.company_id, autor: persona.id },
+    );
+  }
+
   refrescar(datos.slug);
   return ok();
 }

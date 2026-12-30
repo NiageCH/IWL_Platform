@@ -80,7 +80,7 @@ Es lo primero que te pide la plataforma después del NDA.
 2. Léela con calma: el Acuerdo, el Anexo y la hoja de ruta, cada uno con su PDF. Si quieres comentar algo, escríbelo y pulsa **Enviar el comentario**: IWL te responde ahí.
 3. Si IWL la cambia, te llega otro correo. Arriba verás **qué ha cambiado** respecto a la anterior. Mientras la preparan, sigues viendo la última, pero no la puedes aceptar.
 4. Cuando estés de acuerdo, pulsa **Aceptar la propuesta**.
-5. Si el Acuerdo está en la propuesta, lo firmas ahí mismo: tu DNI, NIE o pasaporte, la casilla y **Firmar el Acuerdo**. Si firmáis varias personas, cada una desde su cuenta. Después firma IWL. Si no está, IWL te lo envía aparte para firmarlo.
+5. Si el Acuerdo está en la propuesta, lo firmas ahí mismo: tu DNI, NIE o pasaporte, la casilla y **Firmar el Acuerdo**. Si firmáis varias personas, cada una desde su cuenta. Después firma IWL, y te llega un correo con el Acuerdo firmado por las dos partes. Si no está, IWL te lo envía aparte para firmarlo.
 6. Firmado, lo tienes en **Programa y Anexo**, para bajarlo en PDF tal como se firmó.
 
 ### Cuando termina el programa

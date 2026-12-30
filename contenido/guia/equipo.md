@@ -29,7 +29,12 @@ Lo que decide dirección no te toca, pero lo ves: el comité de selección, las 
 
 1. En **Avisos para ti**, pulsa **Abrir** en el aviso de la candidatura.
 2. Al abrirla pasa sola a En revisión. En **Qué ha pasado** queda quién la abrió.
-3. Para proponerle una reunión, abre **Proponer reunión**: con la primera pasa a Reunión. Cuando haya pasado, abre **Anotar esta reunión** y pulsa **Anotar**.
+3. Para proponerle una reunión, abre **Proponer reunión**: con la primera pasa a Reunión. Solo pones las fechas y si es por videollamada o en persona: el enlace sale al confirmarse, y le llega a ella y a quien va de IWL. En la ficha está con **Unirse** y **Copiar**, y con **Cambiar el enlace** pones otro. Cuando haya pasado, abre **Anotar esta reunión** y pulsa **Anotar**.
+
+### Usar mi sala de reuniones
+
+1. En [Mi cuenta](/perfil), en **Mi sala de reuniones**, pega tu enlace permanente de Meet, Zoom o Teams y pulsa **Guardar mi sala**. Se usa en las videollamadas que propongas.
+2. Sin sala, cada reunión tiene la suya en Jitsi. Entra antes que ella: Jitsi le pide a quien abre la sala que inicie sesión con Google, GitHub o Facebook.
 
 ### Del comité a su cuenta
 

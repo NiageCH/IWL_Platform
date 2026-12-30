@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { aceptarFranja, anotarReunion, cancelarReunion, proponerReunion } from "@/lib/acciones/reuniones";
+import { aceptarFranja, anotarReunion, cambiarEnlaceReunion, cancelarReunion, proponerReunion } from "@/lib/acciones/reuniones";
 import {
   AreaTexto,
   Boton,
@@ -113,9 +113,10 @@ export function ProponerReunion({
                   </Seleccion>
                 </Campo>
                 {formato === "videollamada" ? (
-                  <Campo etiqueta="Enlace de la videollamada" obligatorio error={campos?.enlace}>
-                    <Texto name="enlace" inputMode="url" autoComplete="off" placeholder="meet.google.com/…" required />
-                  </Campo>
+                  <p className="self-end text-xs text-secundario">
+                    El enlace se pone solo al confirmarse la fecha: tu sala de Mi cuenta o, si no tienes, una de Jitsi.
+                    Después lo puedes cambiar.
+                  </p>
                 ) : (
                   <Campo etiqueta="Dirección" obligatorio error={campos?.direccion}>
                     <Texto name="direccion" required />
@@ -169,6 +170,56 @@ export function AceptarFranja({
         </>
       )}
     </Formulario>
+  );
+}
+
+/** El enlace de una videollamada confirmada: entrar, o copiarlo para mandarlo por otro lado */
+export function EnlaceReunion({ enlace }: { enlace: string }) {
+  const [copiado, setCopiado] = useState(false);
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <a href={enlace} className="accion text-sm font-medium text-titular" target="_blank" rel="noreferrer">
+        Unirse
+      </a>
+      <button
+        type="button"
+        className="accion text-sm text-titular"
+        onClick={async () => {
+          await navigator.clipboard.writeText(enlace);
+          setCopiado(true);
+          setTimeout(() => setCopiado(false), 2000);
+        }}
+      >
+        <span aria-live="polite">{copiado ? "Copiado" : "Copiar"}</span>
+      </button>
+    </span>
+  );
+}
+
+/** Otro enlace para la misma reunión. El acuse es su mensaje: dice si el correo salió */
+export function CambiarEnlace({ reunionId, candidaturaId }: { reunionId: string; candidaturaId: string }) {
+  return (
+    <Desplegable titulo="Cambiar el enlace">
+      <Formulario accion={cambiarEnlaceReunion} className="gap-3 px-4 pb-4">
+        {(r) => (
+          <>
+            <input type="hidden" name="reunion_id" value={reunionId} />
+            <input type="hidden" name="candidatura_id" value={candidaturaId} />
+            <Campo
+              etiqueta="Enlace nuevo"
+              ayuda="La fecha no cambia. Le llega un correo con el enlace y la invitación"
+              obligatorio
+              error={r.ok ? undefined : r.campos?.enlace}
+            >
+              <Texto name="enlace" inputMode="url" autoComplete="off" placeholder="meet.google.com/…" required />
+            </Campo>
+            <div>
+              <Boton variante="secundario">Cambiar el enlace</Boton>
+            </div>
+          </>
+        )}
+      </Formulario>
+    </Desplegable>
   );
 }
 

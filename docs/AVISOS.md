@@ -92,7 +92,7 @@ revisión en comité y el alta detenida no van.
 | Aviso | Por qué | Dónde queda |
 |---|---|---|
 | **Primer acceso** (`primer_acceso`) | No pide nada: es un hecho. | En «Altas en curso» y en el recorrido de la candidata |
-| **Ha elegido fecha** (`reunion_elegida`) | La reunión quedó confirmada al elegir, y el correo con la invitación ya llega a IWL. Lo que toca después es anotarla, y eso es «Anota la reunión». | En «Qué ha pasado» de la candidatura |
+| **Ha elegido fecha** (`reunion_elegida`) | La reunión quedó confirmada al elegir, y el correo con la invitación ya llega a IWL, con el enlace, que sale en ese momento (30 dic). Lo que toca después es anotarla, y eso es «Anota la reunión». | En «Qué ha pasado» de la candidatura |
 | **NDA firmado** (`nda_firmado`), **22 nov** | El NDA se acepta con una casilla al presentarse, sin contrafirma de IWL: no queda nada que hacer. | En la candidatura, con el PDF del NDA aceptado |
 | **Comentario al NDA** (`nda_comentario`), **22 nov** | Ya no se comenta: se acepta antes de presentar nada. Si tiene dudas, escribe antes de aceptarlo. | — |
 

@@ -34,6 +34,12 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 5. Si el filtro la dejó en «no pasa» o en revisión manual, abre su decisión, escribe el **Motivo** y pulsa **Pasa el filtro** o **No pasa**. Queda registrado.
 6. Si un paso está mal, abre **Corregir el paso**, elige el bueno y escribe por qué. Es para arreglar un error, y solo entre los pasos de antes de la preselección.
 
+### Proponer una reunión
+
+1. En su ficha, abre **Proponer reunión**: dos o tres fechas, y si es por videollamada o en persona. El enlace no se pone.
+2. Al confirmarse la fecha, el enlace sale solo: el de tu sala, si la has guardado en [Mi cuenta](/perfil), en **Mi sala de reuniones**; si no, uno de Jitsi. Le llega a ella y a quien va de IWL, con la invitación de calendario.
+3. En la ficha tienes **Unirse**, **Copiar** y **Cambiar el enlace**. Si es de Jitsi, entra antes que ella: pide iniciar sesión con Google, GitHub o Facebook a quien abre la sala.
+
 ### Preseleccionarla y que tenga su cuenta
 
 1. En su ficha, abre **Redactar el acta del comité de preselección**, elige el estadio y el **Mentor principal**, y pulsa **Guardar el acta para firmar**.
@@ -63,7 +69,7 @@ Decides, firmas y vigilas lo vencido. Tu inicio es la [Cartera](/cartera): arrib
 6. La hoja de ruta va dentro: con la propuesta enviada no se cambia. Para hacerlo, también se vuelve a borrador.
 7. Con el texto del Acuerdo cargado en **Programa y umbrales**, ella lo firma en la plataforma. Cuando han firmado todas, te llega el aviso: pulsa **Firmar** y, desde la cuenta de quien contrafirma, **Contrafirmar el Acuerdo**. Si se firmó de otra forma, está **Se ha firmado fuera de la plataforma**.
 8. Sin ese texto, el aviso llega cuando acepta. Se firma fuera y lo anotas en **Firmar el Acuerdo y el Anexo**, con **Firmar el Acuerdo**.
-9. Con la firma, la compañía pasa a Seleccionada y entra en la Cartera.
+9. Con la firma, la compañía pasa a Seleccionada y entra en la Cartera. Si se contrafirma en la plataforma, a ella le llega un correo con el Acuerdo firmado en PDF.
 
 Una propuesta lleva el texto que hubiera al enviarla. Si lo cargas después, vuelve a borrador y propónselo otra vez.
 

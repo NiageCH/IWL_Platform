@@ -4,6 +4,30 @@ Respuestas y encargos para Claude Code. La entrada más reciente arriba. Se trab
 
 ---
 
+## 2026-12-30 · IWL usa Google Workspace en inceptionwlab.es: enlaces de Meet automáticos
+
+Rodrigo lo confirma. Con esto, **el enlace de la reunión lo crea Google** al confirmarse la fecha, y es la primera opción. La sala fija y Jitsi quedan de reserva, en ese orden, por si la integración falla o no está configurada.
+
+**Cómo**
+1. **Una sola cuenta organizadora en inceptionwlab.es**, por ejemplo `iwl@inceptionwlab.es` (o una `reuniones@` si Rodrigo prefiere crearla). En su calendario se crean todos los eventos. Ojo: las cuentas del equipo en la plataforma son `@niage.es`, otro Workspace, así que no se puede crear el evento en el calendario de cada uno. Van como invitados.
+2. **Cuenta de servicio de Google Cloud con delegación de dominio**, limitada al alcance `https://www.googleapis.com/auth/calendar.events` y usada **solo** en nombre de esa cuenta organizadora.
+3. **Al confirmarse la franja**: evento en ese calendario con título «Reunión IWL · {startup}», la hora elegida en hora de Madrid, la descripción con el enlace a la ficha (solo para IWL) y **`conferenceData.createRequest` de Meet**. El enlace que devuelve Google se guarda en la reunión.
+   · Invitados: la candidata y las personas de IWL de esa reunión.
+   · **Quién manda la invitación:** decide entre el correo de la plataforma con su `.ics` o la invitación de Google (`sendUpdates`), pero que no lleguen dos. Propón uno y explícalo.
+4. **Si cambia la hora o se cancela**, se actualiza o se borra el evento.
+5. **Si Google falla**, no se bloquea nada: se usa la sala fija o Jitsi, queda en «Qué ha pasado» y dirección recibe un aviso.
+6. **Claves:** el JSON de la cuenta de servicio va **solo en las variables de entorno de Vercel**. Nunca en el repositorio, en la bitácora ni en el chat.
+
+**Lo que tiene que hacer Rodrigo** (dale los pasos exactos, en orden y con los nombres de los menús, en la bitácora):
+· en Google Cloud, crear el proyecto, activar la API de Calendar y crear la cuenta de servicio con su clave;
+· en la consola de administración de Google Workspace de inceptionwlab.es, autorizar la delegación de dominio para ese cliente y ese alcance;
+· confirmar qué cuenta organizadora se usa;
+· pegar las variables en Vercel y desplegar.
+
+Constrúyelo con la integración apagada por defecto. Se enciende sola cuando existen las variables. Prueba con Google simulado en local y una prueba manual en producción que hará Rodrigo.
+
+---
+
 ## 2026-12-30 · Propuesta visible: bien. Tus tres preguntas
 
 1. **El texto del Acuerdo de incorporación** lo valida Luciana, también la variante para quien todavía no tiene sociedad. Hasta entonces, la propuesta dice que el Acuerdo va aparte, como lo dejaste. No uses el borrador de Drive.

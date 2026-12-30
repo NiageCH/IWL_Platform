@@ -84,15 +84,19 @@ describe("los correos de reunión (REVISION, 13 nov)", () => {
     expect(c.texto.split("\n")).toContain(url);
   }
 
-  it("la propuesta lleva las fechas, una por línea, el enlace, quién va y «Elegir fecha»", () => {
-    const c = escribirCorreo("reunion_propuesta", base);
+  it("la propuesta lleva las fechas, una por línea, que el enlace llega después, quién va y «Elegir fecha»", () => {
+    const c = escribirCorreo("reunion_propuesta", { ...base, enlace_reunion: null });
     expect(c.texto).toContain("· lunes, 17 de noviembre, de 10:00 a 10:45\n· martes, 18 de noviembre, de 16:30 a 17:15");
-    expect(c.texto).toContain("Enlace de la videollamada:");
-    enlaceEnLosDos(c, MEET);
+    expect(c.texto).toContain("El enlace te llega al confirmarse la fecha.");
+    expect(c.texto).not.toContain(MEET);
     expect(c.texto).toContain("De IWL estaremos: Laura Gómez, Marta Ruiz.");
     expect(c.texto).toContain(`Elegir fecha: ${PLATAFORMA}`);
     expect(c.html).toContain(`href="${PLATAFORMA}"`);
     expect(c.adjuntos).toBeUndefined();
+  });
+
+  it("un correo de antes, con el enlace ya puesto, lo conserva al reintentarse", () => {
+    enlaceEnLosDos(escribirCorreo("reunion_propuesta", base), MEET);
   });
 
   it("en persona, la dirección enlaza a Google Maps", () => {
@@ -127,12 +131,20 @@ describe("los correos de reunión (REVISION, 13 nov)", () => {
     expect(c.texto).toContain("Cómo llegar: https://www.google.com/maps/search/?api=1&query=Calle%20Larios%201");
   });
 
-  it("la cambiada: las fechas nuevas, el motivo y el enlace, sin invitación hasta que elija", () => {
-    const c = escribirCorreo("reunion_cambiada", { ...base, motivo: "Coincide con el comité." });
+  it("la cambiada: las fechas nuevas y el motivo, sin enlace ni invitación hasta que elija", () => {
+    const c = escribirCorreo("reunion_cambiada", { ...base, enlace_reunion: null, motivo: "Coincide con el comité." });
     expect(c.texto).toContain("El motivo: Coincide con el comité.");
     expect(c.texto).toContain("· martes, 18 de noviembre");
-    enlaceEnLosDos(c, MEET);
+    expect(c.texto).not.toContain(MEET);
     expect(c.adjuntos).toBeUndefined();
+  });
+
+  it("con el enlace cambiado: el nuevo, y la misma invitación rehecha", () => {
+    const c = escribirCorreo("reunion_enlace", conFecha);
+    expect(c.asunto).toContain("Nuevo enlace para la reunión");
+    enlaceEnLosDos(c, MEET);
+    const ics = new TextDecoder().decode(Uint8Array.from(atob(c.adjuntos![0].contenido), (x) => x.charCodeAt(0)));
+    expect(ics).toContain("UID:r1@inceptionwlab.es");
   });
 
   it("a IWL, cuando ella propone otras: sus fechas, su nota y el enlace a la ficha", () => {
@@ -151,9 +163,18 @@ describe("los correos de reunión (REVISION, 13 nov)", () => {
 
   it("un enlace con & no se rompe en el HTML", () => {
     const zoom = "https://zoom.us/j/123?pwd=a&b=c";
-    const c = escribirCorreo("reunion_propuesta", { ...base, enlace_reunion: zoom });
+    const c = escribirCorreo("reunion_confirmada", { ...conFecha, enlace_reunion: zoom });
     expect(c.html).toContain('href="https://zoom.us/j/123?pwd=a&amp;b=c"');
     expect(c.texto.split("\n")).toContain(zoom);
+  });
+});
+
+describe("el Acuerdo firmado", () => {
+  it("dice que pasa a Seleccionada y lleva a su proyecto", () => {
+    const c = escribirCorreo("acuerdo_firmado", { nombre: "Ana", startup: "Brezo", enlace: "https://x.test/proyecto" });
+    expect(c.asunto).toBe("Acuerdo firmado: ya formáis parte del programa de IWL");
+    expect(c.texto).toContain("Brezo pasa a Seleccionada");
+    expect(c.texto).toContain("Ver mi proyecto: https://x.test/proyecto");
   });
 });
 

@@ -2,6 +2,7 @@ import "server-only";
 import { clienteServicio } from "@/lib/supabase/servicio";
 import { direccionBase } from "@/lib/direccion";
 import { escribirCorreo, type Adjunto, type DatosCorreo, type Evento } from "@/lib/correo/plantillas";
+import { pdfDelAcuerdo } from "@/lib/acuerdo-documento";
 import { proveedor } from "@/lib/correo/proveedores";
 import { leerAjusteModoPruebas, seRetiene, type ModoPruebas } from "@/lib/correo/modo-pruebas";
 
@@ -75,10 +76,15 @@ async function preparar(evento: Evento, datos: DatosCorreo, para: Destinatario):
 
 /**
  * Lo que se adjunta al enviar y no se guarda con el correo: el PDF del NDA
- * aceptado, que se lee del que guardó la plataforma. Así un reintento
- * adjunta lo mismo.
+ * aceptado, que se lee del que guardó la plataforma, y el del Acuerdo
+ * firmado, que sale de la copia congelada. Así un reintento adjunta lo mismo.
  */
 async function adjuntosDe(evento: Evento, datos: DatosCorreo): Promise<Adjunto[]> {
+  if (evento === "acuerdo_firmado") {
+    const acuerdo = datos.annex_id ? await pdfDelAcuerdo(clienteServicio(), String(datos.annex_id)) : null;
+    if (!acuerdo) throw new Error("no se ha podido preparar el PDF del Acuerdo firmado");
+    return [{ nombre: "Acuerdo firmado.pdf", tipo: "application/pdf", contenido: Buffer.from(acuerdo.pdf).toString("base64") }];
+  }
   if (evento !== "nda_aceptado" || !datos.candidatura_id) return [];
   const servicio = clienteServicio();
   const { data: firma } = await servicio

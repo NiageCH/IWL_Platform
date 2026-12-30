@@ -186,7 +186,6 @@ const esquemaPropuesta = z.object({
   candidatura_id: uuid,
   duracion: z.coerce.number().int().min(15).max(240),
   formato: z.enum(["videollamada", "presencial"], { message: "¿Por videollamada o en persona?" }),
-  enlace: z.string().trim().optional(),
   direccion: z.string().trim().optional(),
   nota: z.string().trim().max(600).optional(),
   motivo: z.string().trim().max(600).optional(),
@@ -211,14 +210,6 @@ export async function proponerReunion(formData: FormData): Promise<Resultado> {
   }
   if (franjas.some((f) => new Date(f.inicio) <= new Date())) {
     return error("Alguna de las franjas ya ha pasado.", { franja_1: "Tienen que ser fechas por venir." });
-  }
-  if (datos.formato === "videollamada" && !datos.enlace) {
-    return error("Falta el enlace de la videollamada.", { enlace: "¿Dónde os conectáis?" });
-  }
-  // Como se copie de Meet, Zoom o Teams: sin https, o la invitación entera
-  const enlace = datos.formato === "videollamada" ? normalizarEnlace(datos.enlace) : null;
-  if (datos.formato === "videollamada" && !enlace) {
-    return error(ENLACE_REUNION_NO_VALE, { enlace: ENLACE_REUNION_NO_VALE });
   }
   if (datos.formato === "presencial" && !datos.direccion) {
     return error("Falta la dirección.", { direccion: "¿Dónde os veis?" });
@@ -256,7 +247,8 @@ export async function proponerReunion(formData: FormData): Promise<Resultado> {
     propuesta_por: persona!.id,
     franjas,
     formato: datos.formato,
-    enlace: datos.formato === "videollamada" ? enlace : null,
+    // Lo pone la base al confirmarse (`app.guard_reunion`)
+    enlace: null,
     direccion: datos.formato === "presencial" ? datos.direccion : null,
     nota: datos.nota || null,
     personas_iwl: personasIwl,
@@ -326,14 +318,71 @@ export async function aceptarFranja(formData: FormData): Promise<Resultado> {
   });
   await cerrarAvisos(datos.candidatura_id, persona!.id);
 
+  const datosCorreo = await datosReunion(datos.reunion_id);
   await avisarla(
     datos.candidatura_id,
     "reunion_confirmada",
-    await datosReunion(datos.reunion_id),
+    datosCorreo,
     persona!.id,
   );
+  // A quien va de IWL también: el enlace acaba de salir, y no lo tenía nadie
+  await avisarIwl(datos.reunion_id, datos.candidatura_id, "reunion_confirmada", datosCorreo);
   refrescar(datos.candidatura_id);
   return ok();
+}
+
+/**
+ * Otro enlace para una videollamada confirmada. La fecha no cambia: no hay
+ * que volver a elegir. Le llega a ella y a quien va de IWL, con la
+ * invitación de calendario rehecha.
+ */
+export async function cambiarEnlaceReunion(formData: FormData): Promise<Resultado> {
+  const { datos, fallo } = validar(
+    z.object({ reunion_id: uuid, candidatura_id: uuid, enlace: z.string().trim().min(1, "Falta el enlace.") }),
+    formData,
+  );
+  if (fallo) return fallo;
+  const { persona, fallo: sinPermiso } = await soloIwl();
+  if (sinPermiso) return sinPermiso;
+  // Como se copie de Meet, Zoom o Teams: sin https, o la invitación entera
+  const enlace = normalizarEnlace(datos.enlace);
+  if (!enlace) return error(ENLACE_REUNION_NO_VALE, { enlace: ENLACE_REUNION_NO_VALE });
+
+  const supabase = await clienteServidor();
+  const { data: r } = await supabase
+    .from("candidatura_reuniones")
+    .select("estado, formato, enlace, elegida")
+    .eq("id", datos.reunion_id)
+    .eq("candidatura_id", datos.candidatura_id)
+    .maybeSingle();
+  if (r?.estado !== "confirmada" || r.formato !== "videollamada") {
+    return error("Esa reunión ya no es una videollamada confirmada. Vuelve a cargar la página.");
+  }
+  if (r.enlace === enlace) return error("Es el mismo enlace que ya tiene.", { enlace: "Es el que ya tiene." });
+  if (new Date((r.elegida as unknown as Franja).fin) <= new Date()) return error("Esa reunión ya ha pasado.");
+
+  const { error: falloBase } = await supabase
+    .from("candidatura_reuniones")
+    .update({ enlace })
+    .eq("id", datos.reunion_id);
+  if (falloBase) return traducirError(falloBase);
+
+  await supabase.from("candidatura_eventos").insert({
+    candidatura_id: datos.candidatura_id,
+    tipo: "reunion",
+    titulo: "Enlace de la reunión cambiado",
+    detalle: enlace,
+    created_by: persona!.id,
+  });
+  const datosCorreo = await datosReunion(datos.reunion_id);
+  const salio = await avisarla(datos.candidatura_id, "reunion_enlace", datosCorreo, persona!.id);
+  await avisarIwl(datos.reunion_id, datos.candidatura_id, "reunion_enlace", datosCorreo);
+  refrescar(datos.candidatura_id);
+  return ok(
+    salio === "enviado"
+      ? "Enlace cambiado. Le ha llegado un correo con el nuevo."
+      : "Enlace cambiado, pero el correo a ella no ha salido. Mira por qué en «Correos».",
+  );
 }
 
 /** Cancelar, con motivo. Se le avisa */
@@ -564,4 +613,30 @@ export async function anotarReunion(formData: FormData): Promise<Resultado> {
 
   refrescar(datos.candidatura_id);
   return ok();
+}
+
+// -----------------------------------------------------------------------------
+// La sala fija de cada persona de IWL, en Mi cuenta
+// -----------------------------------------------------------------------------
+
+/** Guardar la propia sala, o quitarla dejándola vacía */
+export async function guardarMiSala(formData: FormData): Promise<Resultado> {
+  const { persona, fallo } = await soloIwl();
+  if (fallo) return fallo;
+  const enlace = normalizarEnlace(String(formData.get("sala") ?? ""));
+  if (enlace === null) return error(ENLACE_REUNION_NO_VALE, { sala: ENLACE_REUNION_NO_VALE });
+
+  const supabase = await clienteServidor();
+  const { error: falloBase } = enlace
+    ? await supabase
+        .from("salas_reuniones")
+        .upsert({ profile_id: persona!.id, enlace, updated_at: new Date().toISOString() })
+    : await supabase.from("salas_reuniones").delete().eq("profile_id", persona!.id);
+  if (falloBase) return traducirError(falloBase);
+  revalidatePath("/perfil");
+  return ok(
+    enlace
+      ? "Guardada. Se usará en las videollamadas que propongas desde ahora y en las que estén por confirmar."
+      : "Sin sala fija: cada videollamada tendrá la suya, en Jitsi.",
+  );
 }

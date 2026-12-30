@@ -7,6 +7,46 @@ resultó estar mal, se dice en la entrada siguiente.
 Complementa a `DECISIONES.md`: aquí **qué pasó**, allí **por qué algo es
 como es**.
 
+## 2026-12-30 · Correo del Acuerdo firmado, y el enlace de las reuniones sale solo · commit (este)
+
+**Despliegue de la entrada anterior**: commit `88aad17` en main, migración `20261231130000` aplicada y producción publicada. Las páginas públicas responden y no hay errores registrados en los minutos siguientes.
+
+**Qué cambió**
+- **«Acuerdo firmado: ya formáis parte del programa de IWL»**: a cada fundadora con cuenta, al contrafirmar IWL, con el PDF firmado por las dos partes y el enlace a su proyecto. Dice que pasa a Seleccionada.
+- **Al proponer una reunión ya no se pide el enlace.** Sale al confirmarse la fecha, elija ella o acepte IWL.
+- **«Mi sala de reuniones», en Mi cuenta**, para cada persona de IWL. Sin sala, una de Jitsi por reunión.
+- **«Cambiar el enlace»** en la ficha, sin mover la fecha. A ella le llega el nuevo con la invitación rehecha.
+- **«Unirse» y «Copiar»** en la ficha, y también en la página de ella.
+- Una migración: `20261231140000_enlace_de_reunion.sql`. Guías, `docs/AVISOS.md`, `DECISIONES.md` y lista de pruebas, al día.
+
+**Ojo con Jitsi.** No es del todo «sin cuentas»: desde agosto de 2023, `meet.jit.si` pide a quien abre la sala que inicie sesión con Google, GitHub o Facebook. Hasta entonces, los demás esperan. Ella entra sin cuenta. Por eso la ficha le dice a IWL que entre primero. Con una sala fija en Mi cuenta no pasa.
+
+**Qué decidí yo**
+- **Si IWL acepta una fecha de ella, ahora también llega el correo a quien va de IWL.** Antes no salía, y el enlace nuevo no lo habría tenido nadie de IWL.
+- **El enlace cambiado también le llega a quien va de IWL**, no solo a ella.
+- **Lo puede cambiar cualquiera de IWL**, igual que cancelar o mover la reunión.
+- **Las reuniones que ya tenían enlace lo conservan** al confirmarse.
+- **Un Acuerdo firmado fuera de la plataforma no manda este correo**: no hay un PDF con las dos firmas.
+- **El texto del Acuerdo sigue pendiente de Luciana.** No he usado el borrador.
+
+**Google Meet automático: qué haría falta** (sin construir)
+1. Que inceptionwlab.es esté en Google Workspace.
+2. Un proyecto en Google Cloud con la API de Calendar y una **cuenta de servicio**.
+3. **Delegación en todo el dominio**: quien administra Workspace autoriza a esa cuenta, solo con el permiso de eventos de calendario.
+4. **De quién es el calendario.** Propongo uno solo, de una cuenta de IWL como `reuniones@`, con quien va como invitado. Usar el de cada persona obliga a que la plataforma pueda escribir en todos.
+5. La clave de esa cuenta, en Vercel. Es sensible: con ella se escribe en los calendarios del dominio.
+6. Mover o cancelar la reunión tendría que mover o cancelar el evento, y habría que elegir entre la invitación de Google y nuestro `.ics` para que no lleguen dos.
+
+**Qué necesito que decidas**
+1. ¿Os vale Jitsi con ese inicio de sesión, o preferís que cada persona de IWL ponga su sala fija?
+2. ¿IWL usa Google Workspace en inceptionwlab.es?
+
+**Estado**
+- Unitarias 405, permisos 429. Interfaz: 528 en verde y 6 saltadas, que no aplican a ese dispositivo o navegador.
+- **Sin desplegar**: falta aplicar la migración y publicar.
+
+**Siguiente** · Cargar el texto del Acuerdo cuando lo valide Luciana.
+
 ## 2026-12-30 · URGENTE: la fundadora no encontraba la propuesta de Acuerdo · commit (este)
 
 **Qué pasaba** (leído en producción, sin tocar nada)

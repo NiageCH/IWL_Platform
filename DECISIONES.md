@@ -2277,3 +2277,11 @@ La primera fundadora con una propuesta real no la encontró. Estaba en su pesta�
 - **Cada firmante, desde su cuenta y una sola vez.** Dos personas no firman con la misma cuenta.
 - **Contrafirma la misma persona que los Acuerdos de mentor**, después de todas las demás.
 - **«Se ha firmado fuera de la plataforma» se queda**, para el notario o para alguien sin cuenta.
+
+## 2026-12-30 · El enlace de la videollamada lo pone la base al confirmarse
+
+- **En el disparador, no en la acción.** Una reunión se confirma por dos caminos: elige ella, o acepta IWL. En `app.guard_reunion` ninguno se lo salta, y ella no puede confirmar sin enlace.
+- **La sala de quien propuso, y si no, Jitsi** con 128 bits al azar. La dirección no lleva el nombre de la compañía: la lee un tercero.
+- **La sala fija vive en `salas_reuniones`, no en `profiles`.** El perfil lo leen las personas de una misma compañía, y con ese enlace se entra en cualquier reunión de su dueño.
+- **Cambiar el enlace no es cambiar la reunión.** La fecha sigue igual y ella no vuelve a elegir. La invitación lleva el mismo identificador.
+- **Cambiar la reunión sí borra el enlace**: al confirmarse la fecha nueva sale otro.

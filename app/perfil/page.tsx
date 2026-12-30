@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { MarcoDeRol } from "@/components/marco-con-menu";
-import { CambiarContrasena, MisDatos, ResumenAvisos } from "@/components/formularios/perfil";
+import { CambiarContrasena, MiSala, MisDatos, ResumenAvisos } from "@/components/formularios/perfil";
 import { MiFoto } from "@/components/formularios/foto";
 import { FirmarDocumentoMentor } from "@/components/formularios/mentor";
 import { DocumentosMentor, SinDocumentos } from "@/components/vistas/mentor";
@@ -38,6 +38,9 @@ export default async function Perfil() {
     .select("resumen_avisos, linkedin_url, resumen_elegido_at")
     .eq("id", persona.id)
     .single();
+  const { data: sala } = esIwl(persona.role)
+    ? await (await clienteServidor()).from("salas_reuniones").select("enlace").eq("profile_id", persona.id).maybeSingle()
+    : { data: null };
   const modo = await leerModoPruebasPantalla();
   const foto = persona.photo_path
     ? (await firmarFotos([persona.photo_path])).get(persona.photo_path)
@@ -109,6 +112,20 @@ export default async function Perfil() {
                 </details>
               </div>
             ) : null}
+          </Bloque>
+        ) : null}
+
+        {esIwl(persona.role) ? (
+          <Bloque id="sala" className="mb-6 scroll-mt-24">
+            <TituloBloque>Mi sala de reuniones</TituloBloque>
+            <p className="border-b border-filete px-4 py-3 text-sm text-secundario">
+              Tu enlace permanente de Google Meet, Zoom o Teams. Se pone solo en las videollamadas con candidatas que
+              propongas, al confirmarse la fecha. Sin sala, la plataforma crea una de Jitsi para
+              cada reunión, y al abrirla Jitsi te pide iniciar sesión con Google, GitHub o Facebook.
+            </p>
+            <div className="px-4 py-4">
+              <MiSala actual={sala?.enlace ?? ""} />
+            </div>
           </Bloque>
         ) : null}
 
